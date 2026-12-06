@@ -1,7 +1,7 @@
 # Prompt 2: board and PGN viewer
 
 Run this only after prompt 1 works (you can sign in as the coach and the redirects are right).
-Before you run it, copy the `public/pieces/cburnett/` folder from the zip into your project.
+Before you run it, in your terminal: `npm uninstall react-chessground` and `npm install chessground`. Then replace the stack line in AGENTS.md with the one from the zip.
 
 ```
 Read AGENTS.md first, then docs/design/tokens.md, docs/screens/coach-studies.md (study editor
@@ -12,17 +12,20 @@ Do build step 2 from docs/product/roadmap.md: the board component and a read-onl
 with move navigation. Do not build studies, chapters, the editor or any database screens yet.
 
 Packages
-- The project has react-chessground (a React wrapper of chessground) and chess.js. First check that
-  react-chessground works with React 19 and Next.js 16. If it does not, stop and tell me before
-  replacing it with the chessground package used directly in a small client component.
-- You may add @mliebelt/pgn-parser to parse PGN into a tree with variations, comments and NAGs.
-  Tell me if you need any other package.
+- Use the `chessground` package (the Lichess board) directly in a small client component. Do not use
+  react-chessground or any React wrapper (they lag behind React 19). If `react-chessground` is still
+  in package.json, remove it.
+- chess.js is already installed. You may add @mliebelt/pgn-parser to parse PGN into a tree with
+  variations, comments and NAGs. Tell me if you need any other package.
 
 Board look (from docs/design/tokens.md)
-- Squares: light #e7e7e7, dark #7c8bb4. Frame: #3e4961, about 12px, radius 6px.
-- Pieces: the SVG files in public/pieces/cburnett/ (wP, wN, wB, wR, wQ, wK and the b versions).
-  Write the CSS that maps chessground's piece classes (piece.pawn.white and so on) to those files.
-- Use the board colors above instead of chessground's default brown theme.
+- Import chessground/assets/chessground.base.css and chessground/assets/chessground.cburnett.css.
+  The cburnett CSS contains the piece images, so no image files are needed. Do NOT import
+  chessground.brown.css.
+- Write your own board theme CSS: light squares #e7e7e7, dark squares #7c8bb4, frame #3e4961 about
+  12px with radius 6px. Chessground draws the board from a background image, so replace the
+  board background with a CSS checkerboard in those colors (for example a repeating conic-gradient
+  or an SVG data URI) on the `cg-board` element.
 - Arrows use the arrow color #e8a33d. Highlight the last move with a light yellow overlay.
 
 Build

@@ -13,3 +13,4 @@ Do not change without asking the owner.
 - Students are invited by email; they set a password on the accept-invite screen. There is no public sign-up.
 - Demo mode: the real app is invite-only and has no public sign-up. For the portfolio, a separate demo deployment on its own Supabase project (`NEXT_PUBLIC_DEMO_MODE=true`) shows "Try as coach" and "Try as student" buttons, uses fake data that resets every night, and blocks destructive actions. See `docs/product/demo-mode.md`.
 - Invites expire after 7 days (`invites.expires_at`) and can be used once. The email entered on the accept-invite screen must match the invite.
+- Board and pieces use the `chessground` package (Lichess) and its default `cburnett` piece CSS. Because it is GPL, the project source stays public under a GPL-compatible license.
