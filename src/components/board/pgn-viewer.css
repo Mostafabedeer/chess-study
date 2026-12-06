@@ -1,0 +1,44 @@
+.pgn-viewer-layout {
+  display: grid;
+  grid-template-areas:
+    "board"
+    "navigation"
+    "aside";
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.pgn-viewer-board {
+  grid-area: board;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.pgn-viewer-navigation {
+  grid-area: navigation;
+}
+
+.pgn-viewer-aside {
+  grid-area: aside;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .pgn-viewer-layout {
+    grid-template-areas:
+      "board aside"
+      "navigation aside";
+    grid-template-columns: minmax(0, 560px) minmax(300px, 360px);
+    align-items: start;
+    justify-content: center;
+    gap: 16px 24px;
+  }
+
+  .pgn-viewer-aside {
+    flex-direction: column;
+  }
+}

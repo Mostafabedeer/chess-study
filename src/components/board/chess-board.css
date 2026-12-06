@@ -1,0 +1,31 @@
+.chess-board-frame {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  padding: 12px;
+  border-radius: 18px;
+  background: #3e4961;
+}
+
+.chess-board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.chess-board cg-board {
+  background: conic-gradient(
+      #e7e7e7 25%,
+      #7c8bb4 0 50%,
+      #e7e7e7 0 75%,
+      #7c8bb4 0
+    )
+    0 0 / 25% 25%;
+}
+
+.chess-board cg-board square.last-move,
+.chess-board cg-board square.selected {
+  background-color: rgb(255 230 100 / 48%);
+}
