@@ -173,7 +173,8 @@ export async function renameCategoryAction(
     .maybeSingle();
 
   if (error) return { error: categoryMutationError(error.message, error.code) };
-  if (!category) return { error: "Category not found or you do not have access." };
+  if (!category)
+    return { error: "Category not found or you do not have access." };
 
   revalidateStudies();
   return { message: "Category renamed." };
@@ -247,7 +248,9 @@ export async function deleteCategoryAction(
     .order("position")
     .order("name");
   if (listError) {
-    return { error: `Category deleted, but ordering failed: ${listError.message}` };
+    return {
+      error: `Category deleted, but ordering failed: ${listError.message}`,
+    };
   }
 
   const normalizationError = await normalizeCategoryPositions(
@@ -338,7 +341,8 @@ export async function renameChapterAction(
     .maybeSingle();
 
   if (error) return { error: `Could not rename chapter: ${error.message}` };
-  if (!chapter) return { error: "Chapter not found or you do not have access." };
+  if (!chapter)
+    return { error: "Chapter not found or you do not have access." };
 
   revalidateStudies(studyId);
   return { message: "Chapter renamed." };
@@ -408,7 +412,8 @@ export async function deleteChapterAction(
     .maybeSingle();
 
   if (error) return { error: `Could not delete chapter: ${error.message}` };
-  if (!chapter) return { error: "Chapter could not be deleted or was not found." };
+  if (!chapter)
+    return { error: "Chapter could not be deleted or was not found." };
 
   const { data: remaining, error: listError } = await supabase
     .from("chapters")
@@ -417,7 +422,9 @@ export async function deleteChapterAction(
     .order("position")
     .order("created_at");
   if (listError) {
-    return { error: `Chapter deleted, but ordering failed: ${listError.message}` };
+    return {
+      error: `Chapter deleted, but ordering failed: ${listError.message}`,
+    };
   }
 
   const normalizationError = await normalizeChapterPositions(
@@ -461,7 +468,8 @@ export async function updateChapterPgnAction(
     .maybeSingle();
 
   if (error) return { error: `Could not save PGN: ${error.message}` };
-  if (!chapter) return { error: "Chapter not found or you do not have access." };
+  if (!chapter)
+    return { error: "Chapter not found or you do not have access." };
 
   revalidateStudies(studyId);
   return { message: "PGN saved." };
@@ -497,13 +505,16 @@ export async function importPgnAction(
     .select("id,position")
     .eq("study_id", studyId)
     .order("position");
-  if (listError) return { error: `Could not load chapters: ${listError.message}` };
+  if (listError)
+    return { error: `Could not load chapters: ${listError.message}` };
   firstPosition = existingChapters.length;
 
   for (const [index, game] of games.entries()) {
     const parsed = parsePgn(game);
     if (!parsed.ok) {
-      skipped.push(`game ${index + 1}: ${parsed.error.replace(/^Invalid PGN:\s*/, "")}`);
+      skipped.push(
+        `game ${index + 1}: ${parsed.error.replace(/^Invalid PGN:\s*/, "")}`,
+      );
       continue;
     }
 
@@ -535,7 +546,8 @@ export async function importPgnAction(
   if (normalizationError) return { error: normalizationError };
 
   const { error } = await supabase.from("chapters").insert(chaptersToImport);
-  if (error) return { error: `Could not import PGN chapters: ${error.message}` };
+  if (error)
+    return { error: `Could not import PGN chapters: ${error.message}` };
 
   revalidateStudies(studyId);
   return {
