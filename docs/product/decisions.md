@@ -1,0 +1,15 @@
+# Product decisions
+
+Do not change without asking the owner.
+
+- Two roles: `coach` and `student`. Students only see studies assigned to them.
+- Every study has exactly one category (opening, middlegame, endgame, strategy, tactics, and more). Categories are rows in a table the coach can edit.
+- The engine is for the coach only. Students never see engine output. Session mode starts with the engine off.
+- Games database features: PGN import, search by player, opening, event and result, "Add to study" from a game, open a game in session mode, games from students. There is NO search by position.
+- Studies can be shared with several students at once (from the study) or assigned from a student's page.
+- Comments: students comment on a move (`ply`) of a chapter; the coach replies in the comments inbox. A reply is a comment with `parent_id`.
+- The coach sees when each student last viewed each study (`assignments.last_viewed_at`).
+- Board look: blue-grey squares (like ChessBase) with the Lichess default piece set (cburnett). Keep the credit to Colin M.L. Burnett (GPLv2+) on an About or licenses page.
+- Students are invited by email; they set a password on the accept-invite screen. There is no public sign-up.
+- Demo mode: the real app is invite-only and has no public sign-up. For the portfolio, a separate demo deployment on its own Supabase project (`NEXT_PUBLIC_DEMO_MODE=true`) shows "Try as coach" and "Try as student" buttons, uses fake data that resets every night, and blocks destructive actions. See `docs/product/demo-mode.md`.
+- Invites expire after 7 days (`invites.expires_at`) and can be used once. The email entered on the accept-invite screen must match the invite.

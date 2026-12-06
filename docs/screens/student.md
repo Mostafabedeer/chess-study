@@ -1,0 +1,18 @@
+# Student screens
+
+Students only. Responsive: every student screen has a phone layout and a desktop layout (students may use a phone, laptop or computer). Build one responsive page per route that switches layout at about 1024px. No engine anywhere. Data names refer to `supabase/migrations/0001_init.sql`.
+
+### Student: my studies: `/my-studies`
+![Student: my studies, phone](../design/images/my-studies-phone.png)
+![Student: my studies, desktop](../design/images/my-studies-desktop.png)
+![Student: my studies](../design/images/my-studies-empty.png)
+Title "My studies", category chips, cards with category, title, "N chapters" and when it was updated. Empty state: "No studies yet. Your coach has not shared a study with you."
+
+**Layouts.** Phone: single column, category chips scroll sideways, cards stacked. Desktop: top bar (ChessStudy, My studies, Student label), page title, category chips in a row, a 3-column card grid. Each card also shows "Last viewed 2 days ago" or "New".
+
+### Student: study viewer: `/my-studies/[id]`
+![Student: study viewer, phone](../design/images/student-viewer-phone.png)
+![Student: study viewer, desktop](../design/images/student-viewer-desktop.png)
+Header with study and chapter titles, full-width board, big "Prev" and "Next" buttons, the coach's comment for the current move, the coach's reply (labelled "Coach reply") when there is one, and an input "Ask your coach about this move" with "Send". No engine. Call `mark_study_viewed(study_id)` when opened. Show a chapter switcher.
+
+**Layouts.** Phone: header, full-width board, big Prev and Next buttons, then the coach comment, reply and the ask box stacked below. Desktop: three columns. Left (260px): study title and chapter list. Center: board (560px with the blue frame) and Prev and Next buttons. Right (360px): move list, the coach's comment for the move, the coach reply, and the ask box. Keyboard: left and right arrows move through the moves.
