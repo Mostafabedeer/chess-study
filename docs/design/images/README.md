@@ -4,7 +4,6 @@ Export each screen from the design canvas as a PNG and save it in `images/` with
 
 - `login.png`
 - `forgot-password.png`
-- `accept-invite.png`
 - `dashboard.png`
 - `studies.png`
 - `new-study.png`
@@ -15,6 +14,7 @@ Export each screen from the design canvas as a PNG and save it in `images/` with
 - `session-mode.png`
 - `session-mode-engine-on.png`
 - `games.png`
+- `game-empty.png`
 - `game-detail.png`
 - `students.png`
 - `invite-student.png`
@@ -25,4 +25,5 @@ Export each screen from the design canvas as a PNG and save it in `images/` with
 - `my-studies-empty.png`
 - `student-viewer-phone.png`
 - `student-viewer-desktop.png`
-- `states.png`
+- `student-accept-invite.png`
+- `states-loading-error.png`
