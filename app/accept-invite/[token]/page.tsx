@@ -26,18 +26,18 @@ export default async function AcceptInvitePage({
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-36px)] items-center px-6 py-12 sm:justify-center">
-      <section className="w-full max-w-[640px]">
-        <h1 className="text-[28px] font-semibold sm:text-[32px]">
+    <main className='flex min-h-[calc(100vh-36px)] items-center px-6 py-12 sm:justify-center'>
+      <section className='w-full max-w-[640px]'>
+        <h1 className='text-[28px] font-semibold sm:text-[32px]'>
           Join your coach on ChessStudy
         </h1>
-        <p className="mt-3 mb-6 text-[15px] text-text-soft">
+        <p className='mt-3 mb-6 text-[15px] text-text-soft'>
           You were invited to view studies. Set a password to continue.
         </p>
         {message ? (
           <div
-            role="alert"
-            className="rounded-lg border border-error-border bg-error-bg px-5 py-4"
+            role='alert'
+            className='rounded-lg border border-error-border bg-error-bg px-5 py-4'
           >
             {message}
           </div>

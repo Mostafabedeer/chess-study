@@ -3,13 +3,17 @@
 Coach only. Desktop first. The import dialog is also reachable from the study editor. Data names refer to `supabase/migrations/0001_init.sql`.
 
 ### Coach: games database: `/games`
+
 ![Coach: games database](../design/images/games.png)
-Title, "Import PGN". Search box plus filters (result, opening, year). Table: white, black, result, opening, event, date, source (Coach or a student's name), "Add to study" button on each row. Empty state: "No games yet" with "Import PGN". No search by position.
+Title, "Import PGN". Search box plus filters (result, opening, year). Table: white, black, result, opening, event, date, source (Coach or a student's name), "Add to study" button on each row. Empty state: "No games yet" with "Import PGN".
+![Coach: games database, empty](../design/images/game-empty.png) No search by position.
 
 ### Coach: game detail: `/games/[id]`
+
 ![Coach: game detail](../design/images/game-detail.png)
 Board (520px) with player names, game title and details, move list. Buttons: "Add to study" (choose a study, creates a chapter), "Open in session". Engine row (off).
 
 ### Dialog: import PGN
+
 ![Dialog: import PGN](../design/images/import-pgn.png)
 Drop zone or "Choose file". Choose destination: add to the games database or add as chapters of a study. "Cancel" and "Import".

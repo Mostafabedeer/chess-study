@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/src/lib/supabase/server";
-import { createAdminClient } from "@/src/lib/supabase/admin";
 import { getCurrentProfile, homeForRole } from "@/src/lib/auth/profile";
+import { createAdminClient } from "@/src/lib/supabase/admin";
 
 export async function signInAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
@@ -65,14 +65,15 @@ export async function acceptInviteAction(token: string, formData: FormData) {
     return { error: "Password must be at least 8 characters." };
   }
 
-  const { data: created, error: createError } = await admin.auth.admin.createUser({
-    email: invite.email,
-    password,
-    email_confirm: true,
-    user_metadata: {
-      full_name: invite.full_name,
-    },
-  });
+  const { data: created, error: createError } =
+    await admin.auth.admin.createUser({
+      email: invite.email,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        full_name: invite.full_name,
+      },
+    });
 
   if (createError || !created.user) {
     return { error: "We could not create this account. It may already exist." };
@@ -85,7 +86,10 @@ export async function acceptInviteAction(token: string, formData: FormData) {
     .is("accepted_at", null);
 
   if (updateError) {
-    return { error: "The account was created, but the invitation could not be marked as accepted." };
+    return {
+      error:
+        "The account was created, but the invitation could not be marked as accepted.",
+    };
   }
 
   const supabase = await createClient();
@@ -107,7 +111,9 @@ export async function demoSignInAction(role: "coach" | "student") {
   }
 
   const email =
-    role === "coach" ? process.env.DEMO_COACH_EMAIL : process.env.DEMO_STUDENT_EMAIL;
+    role === "coach"
+      ? process.env.DEMO_COACH_EMAIL
+      : process.env.DEMO_STUDENT_EMAIL;
   const password =
     role === "coach"
       ? process.env.DEMO_COACH_PASSWORD
@@ -136,7 +142,9 @@ export async function switchDemoRoleAction() {
 
   const nextRole = profile?.role === "coach" ? "student" : "coach";
   const email =
-    nextRole === "coach" ? process.env.DEMO_COACH_EMAIL : process.env.DEMO_STUDENT_EMAIL;
+    nextRole === "coach"
+      ? process.env.DEMO_COACH_EMAIL
+      : process.env.DEMO_STUDENT_EMAIL;
   const password =
     nextRole === "coach"
       ? process.env.DEMO_COACH_PASSWORD
