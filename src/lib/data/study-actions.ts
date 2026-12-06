@@ -1,0 +1,609 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { parsePgn, splitPgnGames } from "@/src/lib/chess/pgn";
+import {
+  isUuid,
+  isValidOrientation,
+  requireCoach,
+  validateText,
+  type CategoryRow,
+  type ChapterRow,
+} from "@/src/lib/data/studies";
+import type { ActionState } from "@/src/lib/data/types";
+
+const MAX_PGN_BYTES = 1_048_576;
+
+export async function createStudyAction(
+  _previousState: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  const { supabase, user } = await requireCoach();
+  const title = validateText(formData, "title", "Title", 120);
+  const description = validateText(
+    formData,
+    "description",
+    "Description",
+    2000,
+    false,
+  );
+  const categoryId = String(formData.get("categoryId") ?? "");
+
+  if (title.error) return { error: title.error };
+  if (description.error) return { error: description.error };
+  if (!isUuid(categoryId)) return { error: "Choose a valid category." };
+
+  const categoryError = await checkCategory(supabase, categoryId);
+  if (categoryError) return { error: categoryError };
+
+  const { data: study, error } = await supabase
+    .from("studies")
+    .insert({
+      owner_id: user.id,
+      title: title.value,
+      description: description.value || null,
+      category_id: categoryId,
+    })
+    .select("id")
+    .single();
+
+  if (error) return { error: `Could not create study: ${error.message}` };
+
+  revalidateStudies(study.id);
+  redirect(`/studies/${study.id}/edit`);
+}
+
+export async function updateStudyDetailsAction(
+  studyId: string,
+  _previousState: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isUuid(studyId)) return { error: "Invalid study." };
+  const { supabase } = await requireCoach();
+  const title = validateText(formData, "title", "Title", 120);
+  const description = validateText(
+    formData,
+    "description",
+    "Description",
+    2000,
+    false,
+  );
+  const categoryId = String(formData.get("categoryId") ?? "");
+
+  if (title.error) return { error: title.error };
+  if (description.error) return { error: description.error };
+  if (!isUuid(categoryId)) return { error: "Choose a valid category." };
+
+  const categoryError = await checkCategory(supabase, categoryId);
+  if (categoryError) return { error: categoryError };
+
+  const { data: study, error } = await supabase
+    .from("studies")
+    .update({
+      title: title.value,
+      description: description.value || null,
+      category_id: categoryId,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", studyId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { error: `Could not save study details: ${error.message}` };
+  if (!study) return { error: "Study not found or you do not have access." };
+
+  revalidateStudies(studyId);
+  return { message: "Study details saved." };
+}
+
+export async function deleteStudyAction(
+  studyId: string,
+  _previousState: ActionState | null,
+  _formData: FormData,
+): Promise<ActionState> {
+  void _previousState;
+  void _formData;
+  if (!isUuid(studyId)) return { error: "Invalid study." };
+  const { supabase } = await requireCoach();
+  if (isDemoMode()) {
+    return { error: "Studies cannot be deleted in demo mode." };
+  }
+
+  const { data: study, error } = await supabase
+    .from("studies")
+    .delete()
+    .eq("id", studyId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { error: `Could not delete study: ${error.message}` };
+  if (!study) return { error: "Study could not be deleted or was not found." };
+
+  revalidateStudies(studyId);
+  redirect("/studies");
+}
+
+export async function createCategoryAction(
+  _previousState: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  const { supabase } = await requireCoach();
+  const name = validateText(formData, "name", "Category name", 60);
+  if (name.error) return { error: name.error };
+
+  const { data: categories, error: listError } = await supabase
+    .from("categories")
+    .select("id,position")
+    .order("position");
+  if (listError) {
+    return { error: `Could not load categories: ${listError.message}` };
+  }
+
+  const normalizationError = await normalizeCategoryPositions(
+    supabase,
+    categories,
+  );
+  if (normalizationError) return { error: normalizationError };
+
+  const { error } = await supabase
+    .from("categories")
+    .insert({ name: name.value, position: categories.length + 1 });
+  if (error) return { error: categoryMutationError(error.message, error.code) };
+
+  revalidateStudies();
+  return { message: "Category added." };
+}
+
+export async function renameCategoryAction(
+  categoryId: string,
+  _previousState: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isUuid(categoryId)) return { error: "Invalid category." };
+  const { supabase } = await requireCoach();
+  const name = validateText(formData, "name", "Category name", 60);
+  if (name.error) return { error: name.error };
+
+  const { data: category, error } = await supabase
+    .from("categories")
+    .update({ name: name.value })
+    .eq("id", categoryId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { error: categoryMutationError(error.message, error.code) };
+  if (!category) return { error: "Category not found or you do not have access." };
+
+  revalidateStudies();
+  return { message: "Category renamed." };
+}
+
+export async function moveCategoryAction(
+  categoryId: string,
+  direction: "up" | "down",
+): Promise<ActionState> {
+  if (!isUuid(categoryId) || !["up", "down"].includes(direction)) {
+    return { error: "Invalid category reorder request." };
+  }
+  const { supabase } = await requireCoach();
+  const { data: categories, error } = await supabase
+    .from("categories")
+    .select("id,position")
+    .order("position")
+    .order("name");
+
+  if (error) return { error: `Could not load categories: ${error.message}` };
+
+  const index = categories.findIndex((category) => category.id === categoryId);
+  const targetIndex = index + (direction === "up" ? -1 : 1);
+  if (index < 0 || targetIndex < 0 || targetIndex >= categories.length) {
+    return { message: "Category order unchanged." };
+  }
+
+  const reordered = [...categories];
+  [reordered[index], reordered[targetIndex]] = [
+    reordered[targetIndex],
+    reordered[index],
+  ];
+  const normalizationError = await normalizeCategoryPositions(
+    supabase,
+    reordered,
+  );
+  if (normalizationError) return { error: normalizationError };
+
+  revalidateStudies();
+  return { message: "Category order saved." };
+}
+
+export async function deleteCategoryAction(
+  categoryId: string,
+  _previousState: ActionState | null,
+  _formData: FormData,
+): Promise<ActionState> {
+  void _previousState;
+  void _formData;
+  if (!isUuid(categoryId)) return { error: "Invalid category." };
+  const { supabase } = await requireCoach();
+  if (isDemoMode()) {
+    return { error: "Categories cannot be deleted in demo mode." };
+  }
+
+  const { data: category, error } = await supabase
+    .from("categories")
+    .delete()
+    .eq("id", categoryId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { error: `Could not delete category: ${error.message}` };
+  if (!category) {
+    return { error: "Category could not be deleted or was not found." };
+  }
+
+  const { data: remaining, error: listError } = await supabase
+    .from("categories")
+    .select("id,position")
+    .order("position")
+    .order("name");
+  if (listError) {
+    return { error: `Category deleted, but ordering failed: ${listError.message}` };
+  }
+
+  const normalizationError = await normalizeCategoryPositions(
+    supabase,
+    remaining,
+  );
+  if (normalizationError) return { error: normalizationError };
+
+  revalidateStudies();
+  return { message: "Category deleted." };
+}
+
+export async function createChapterAction(
+  studyId: string,
+  _previousState: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isUuid(studyId)) return { error: "Invalid study." };
+  const { supabase } = await requireCoach();
+  const title = validateText(formData, "title", "Chapter title", 120);
+  const pgn = validateText(formData, "pgn", "PGN", MAX_PGN_BYTES, false);
+  const orientation = String(formData.get("orientation") ?? "white");
+
+  if (title.error) return { error: title.error };
+  if (pgn.error) return { error: pgn.error };
+  if (!isValidOrientation(orientation)) {
+    return { error: "Choose a valid board orientation." };
+  }
+  if (pgn.value && exceedsPgnLimit(pgn.value)) {
+    return { error: "PGN must be 1 MB or smaller." };
+  }
+
+  const parsed = pgn.value ? parsePgn(pgn.value) : null;
+  if (parsed && !parsed.ok) return { error: parsed.error };
+
+  const { data: chapters, error: chaptersError } = await supabase
+    .from("chapters")
+    .select("id,position")
+    .eq("study_id", studyId)
+    .order("position");
+  if (chaptersError) {
+    return { error: `Could not load chapters: ${chaptersError.message}` };
+  }
+  const normalizationError = await normalizeChapterPositions(
+    supabase,
+    chapters,
+  );
+  if (normalizationError) return { error: normalizationError };
+
+  const { data: chapter, error } = await supabase
+    .from("chapters")
+    .insert({
+      study_id: studyId,
+      title: title.value,
+      position: chapters.length,
+      pgn: pgn.value,
+      orientation,
+      start_fen: parsed?.ok ? (parsed.tree.headers.FEN ?? null) : null,
+    })
+    .select("id")
+    .single();
+
+  if (error) return { error: `Could not add chapter: ${error.message}` };
+
+  revalidateStudies(studyId);
+  redirect(`/studies/${studyId}/edit?chapter=${chapter.id}`);
+}
+
+export async function renameChapterAction(
+  studyId: string,
+  chapterId: string,
+  _previousState: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isUuid(studyId) || !isUuid(chapterId)) {
+    return { error: "Invalid chapter." };
+  }
+  const { supabase } = await requireCoach();
+  const title = validateText(formData, "title", "Chapter title", 120);
+  if (title.error) return { error: title.error };
+
+  const { data: chapter, error } = await supabase
+    .from("chapters")
+    .update({ title: title.value })
+    .eq("id", chapterId)
+    .eq("study_id", studyId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { error: `Could not rename chapter: ${error.message}` };
+  if (!chapter) return { error: "Chapter not found or you do not have access." };
+
+  revalidateStudies(studyId);
+  return { message: "Chapter renamed." };
+}
+
+export async function moveChapterAction(
+  studyId: string,
+  chapterId: string,
+  direction: "up" | "down",
+): Promise<ActionState> {
+  if (
+    !isUuid(studyId) ||
+    !isUuid(chapterId) ||
+    !["up", "down"].includes(direction)
+  ) {
+    return { error: "Invalid chapter reorder request." };
+  }
+  const { supabase } = await requireCoach();
+  const { data: chapters, error } = await supabase
+    .from("chapters")
+    .select("id,position")
+    .eq("study_id", studyId)
+    .order("position")
+    .order("created_at");
+
+  if (error) return { error: `Could not load chapters: ${error.message}` };
+
+  const index = chapters.findIndex((chapter) => chapter.id === chapterId);
+  const targetIndex = index + (direction === "up" ? -1 : 1);
+  if (index < 0 || targetIndex < 0 || targetIndex >= chapters.length) {
+    return { message: "Chapter order unchanged." };
+  }
+
+  const reordered = [...chapters];
+  [reordered[index], reordered[targetIndex]] = [
+    reordered[targetIndex],
+    reordered[index],
+  ];
+  const normalizationError = await normalizeChapterPositions(
+    supabase,
+    reordered,
+  );
+  if (normalizationError) return { error: normalizationError };
+
+  revalidateStudies(studyId);
+  return { message: "Chapter order saved." };
+}
+
+export async function deleteChapterAction(
+  studyId: string,
+  chapterId: string,
+): Promise<ActionState> {
+  if (!isUuid(studyId) || !isUuid(chapterId)) {
+    return { error: "Invalid chapter." };
+  }
+  const { supabase } = await requireCoach();
+  if (isDemoMode()) {
+    return { error: "Chapters cannot be deleted in demo mode." };
+  }
+
+  const { data: chapter, error } = await supabase
+    .from("chapters")
+    .delete()
+    .eq("id", chapterId)
+    .eq("study_id", studyId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { error: `Could not delete chapter: ${error.message}` };
+  if (!chapter) return { error: "Chapter could not be deleted or was not found." };
+
+  const { data: remaining, error: listError } = await supabase
+    .from("chapters")
+    .select("id,position")
+    .eq("study_id", studyId)
+    .order("position")
+    .order("created_at");
+  if (listError) {
+    return { error: `Chapter deleted, but ordering failed: ${listError.message}` };
+  }
+
+  const normalizationError = await normalizeChapterPositions(
+    supabase,
+    remaining,
+  );
+  if (normalizationError) return { error: normalizationError };
+
+  revalidateStudies(studyId);
+  return { message: "Chapter deleted." };
+}
+
+export async function updateChapterPgnAction(
+  studyId: string,
+  chapterId: string,
+  _previousState: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isUuid(studyId) || !isUuid(chapterId)) {
+    return { error: "Invalid chapter." };
+  }
+  const { supabase } = await requireCoach();
+  const pgn = validateText(formData, "pgn", "PGN", MAX_PGN_BYTES, false);
+  if (pgn.error) return { error: pgn.error };
+  if (exceedsPgnLimit(pgn.value)) {
+    return { error: "PGN must be 1 MB or smaller." };
+  }
+
+  const parsed = parsePgn(pgn.value);
+  if (!parsed.ok) return { error: parsed.error };
+
+  const { data: chapter, error } = await supabase
+    .from("chapters")
+    .update({
+      pgn: pgn.value,
+      start_fen: parsed.tree.headers.FEN ?? null,
+    })
+    .eq("id", chapterId)
+    .eq("study_id", studyId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { error: `Could not save PGN: ${error.message}` };
+  if (!chapter) return { error: "Chapter not found or you do not have access." };
+
+  revalidateStudies(studyId);
+  return { message: "PGN saved." };
+}
+
+export async function importPgnAction(
+  studyId: string,
+  _previousState: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isUuid(studyId)) return { error: "Invalid study." };
+  const { supabase } = await requireCoach();
+  const text = String(formData.get("pgnText") ?? "").trim();
+  if (!text) return { error: "Choose a PGN file or paste PGN text." };
+  if (exceedsPgnLimit(text)) return { error: "PGN must be 1 MB or smaller." };
+
+  const games = splitPgnGames(text);
+  if (games.length === 0) return { error: "No PGN games were found." };
+
+  const chaptersToImport: Array<{
+    study_id: string;
+    title: string;
+    position: number;
+    pgn: string;
+    orientation: "white";
+    start_fen: string | null;
+  }> = [];
+  const skipped: string[] = [];
+  let firstPosition = 0;
+
+  const { data: existingChapters, error: listError } = await supabase
+    .from("chapters")
+    .select("id,position")
+    .eq("study_id", studyId)
+    .order("position");
+  if (listError) return { error: `Could not load chapters: ${listError.message}` };
+  firstPosition = existingChapters.length;
+
+  for (const [index, game] of games.entries()) {
+    const parsed = parsePgn(game);
+    if (!parsed.ok) {
+      skipped.push(`game ${index + 1}: ${parsed.error.replace(/^Invalid PGN:\s*/, "")}`);
+      continue;
+    }
+
+    const { Event: event, White: white, Black: black } = parsed.tree.headers;
+    const fallbackTitle =
+      white?.trim() && black?.trim()
+        ? `${white.trim()} - ${black.trim()}`
+        : `Chapter ${index + 1}`;
+    chaptersToImport.push({
+      study_id: studyId,
+      title: (event?.trim() || fallbackTitle).slice(0, 120),
+      position: firstPosition + chaptersToImport.length,
+      pgn: game,
+      orientation: "white",
+      start_fen: parsed.tree.headers.FEN ?? null,
+    });
+  }
+
+  if (chaptersToImport.length === 0) {
+    return {
+      error: `No valid games were imported. ${skipped.slice(0, 3).join("; ")}`,
+    };
+  }
+
+  const normalizationError = await normalizeChapterPositions(
+    supabase,
+    existingChapters,
+  );
+  if (normalizationError) return { error: normalizationError };
+
+  const { error } = await supabase.from("chapters").insert(chaptersToImport);
+  if (error) return { error: `Could not import PGN chapters: ${error.message}` };
+
+  revalidateStudies(studyId);
+  return {
+    message: `Imported ${chaptersToImport.length} chapters${
+      skipped.length
+        ? `, ${skipped.length} skipped: ${skipped.slice(0, 3).join("; ")}`
+        : "."
+    }`,
+  };
+}
+
+async function checkCategory(
+  supabase: Awaited<ReturnType<typeof requireCoach>>["supabase"],
+  categoryId: string,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id")
+    .eq("id", categoryId)
+    .maybeSingle();
+
+  if (error) return `Could not validate category: ${error.message}`;
+  return data ? null : "Choose an existing category.";
+}
+
+async function normalizeCategoryPositions(
+  supabase: Awaited<ReturnType<typeof requireCoach>>["supabase"],
+  categories: Pick<CategoryRow, "id">[],
+): Promise<string | null> {
+  for (const [index, category] of categories.entries()) {
+    const { error } = await supabase
+      .from("categories")
+      .update({ position: index + 1 })
+      .eq("id", category.id);
+    if (error) return `Could not save category order: ${error.message}`;
+  }
+  return null;
+}
+
+async function normalizeChapterPositions(
+  supabase: Awaited<ReturnType<typeof requireCoach>>["supabase"],
+  chapters: Pick<ChapterRow, "id">[],
+): Promise<string | null> {
+  for (const [index, chapter] of chapters.entries()) {
+    const { error } = await supabase
+      .from("chapters")
+      .update({ position: index })
+      .eq("id", chapter.id);
+    if (error) return `Could not save chapter order: ${error.message}`;
+  }
+  return null;
+}
+
+function categoryMutationError(message: string, code: string): string {
+  if (code === "23505") return "A category with that name already exists.";
+  return `Could not save category: ${message}`;
+}
+
+function exceedsPgnLimit(value: string): boolean {
+  return new TextEncoder().encode(value).byteLength > MAX_PGN_BYTES;
+}
+
+function isDemoMode(): boolean {
+  return process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+}
+
+function revalidateStudies(studyId?: string): void {
+  revalidatePath("/studies");
+  revalidatePath("/studies/[id]/edit", "page");
+  if (studyId) revalidatePath(`/studies/${studyId}/edit`);
+}

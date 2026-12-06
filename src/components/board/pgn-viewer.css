@@ -27,7 +27,16 @@
   min-width: 0;
 }
 
+.study-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @media (min-width: 1024px) {
+  .study-editor-grid {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
   .pgn-viewer-layout {
     grid-template-areas:
       "board aside"

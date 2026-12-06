@@ -230,6 +230,49 @@ export function getPreviousNode(
   return previousPath ? getNodeForPath(tree, previousPath) : null;
 }
 
+export function splitPgnGames(pgn: string): string[] {
+  const games: string[] = [];
+  let currentLines: string[] = [];
+  let hasMoves = false;
+  let lastLineWasResult = false;
+  const lines = pgn.replace(/^\uFEFF/, "").split(/\r?\n/);
+
+  const saveCurrent = () => {
+    const game = currentLines.join("\n").trim();
+    if (game) games.push(game);
+    currentLines = [];
+    hasMoves = false;
+    lastLineWasResult = false;
+  };
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const isHeader = /^\[[A-Za-z0-9_]+\s+"/.test(trimmed);
+
+    if (!trimmed) {
+      if (lastLineWasResult) {
+        saveCurrent();
+      } else {
+        currentLines.push(line);
+      }
+      continue;
+    }
+
+    if (isHeader && hasMoves) saveCurrent();
+    currentLines.push(line);
+
+    if (trimmed && !isHeader && !trimmed.startsWith("%")) {
+      hasMoves = true;
+      lastLineWasResult = /(?:^|\s)(?:1-0|0-1|1\/2-1\/2|\*)\s*$/.test(trimmed);
+    } else {
+      lastLineWasResult = false;
+    }
+  }
+
+  saveCurrent();
+  return games;
+}
+
 function getLineForPath(
   tree: PgnTree,
   linePath: PgnPath,

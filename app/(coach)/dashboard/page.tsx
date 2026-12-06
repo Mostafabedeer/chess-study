@@ -1,14 +1,10 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/src/lib/supabase/server";
-import { getCurrentProfile } from "@/src/lib/auth/profile";
 import { signOutAction } from "@/src/lib/auth/actions";
+import { requireCoach } from "@/src/lib/data/studies";
 
 export const instant = false;
 
 export default async function DashboardPlaceholder() {
-  const supabase = await createClient();
-  const profile = await getCurrentProfile(supabase);
-  if (!profile) redirect("/login");
+  const { profile } = await requireCoach();
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">

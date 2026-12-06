@@ -1,0 +1,71 @@
+import { notFound } from "next/navigation";
+import PgnViewer from "@/src/components/board/PgnViewer";
+import ChapterManager from "@/src/components/coach/studies/ChapterManager";
+import StudyEditorHeader from "@/src/components/coach/studies/StudyEditorHeader";
+import { AddChapterDialog, ImportPgnDialog } from "@/src/components/coach/studies/ChapterDialogs";
+import { getStudyEditorData, isUuid } from "@/src/lib/data/studies";
+
+export const instant = false;
+
+export default async function StudyEditorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ chapter?: string | string[] }>;
+}) {
+  const [{ id }, search] = await Promise.all([params, searchParams]);
+  if (!isUuid(id)) notFound();
+
+  const data = await getStudyEditorData(id);
+  if (!data) notFound();
+
+  const requestedChapter = Array.isArray(search.chapter)
+    ? search.chapter[0]
+    : search.chapter;
+  const activeChapter =
+    data.chapters.find((chapter) => chapter.id === requestedChapter) ??
+    data.chapters[0] ??
+    null;
+  const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
+  return (
+    <main className="mx-auto max-w-[1600px]">
+      <StudyEditorHeader
+        study={data.study}
+        categories={data.categories}
+        demoMode={demoMode}
+      />
+      <div className="study-editor-grid">
+        <ChapterManager
+          studyId={data.study.id}
+          chapters={data.chapters}
+          activeChapterId={activeChapter?.id ?? null}
+          demoMode={demoMode}
+        />
+        <section className="min-w-0 p-4 sm:p-6">
+          {activeChapter ? (
+            <>
+              <h1 className="mb-4 text-xl font-semibold">{activeChapter.title}</h1>
+              <PgnViewer
+                pgn={activeChapter.pgn}
+                orientation={activeChapter.orientation === "black" ? "black" : "white"}
+              />
+            </>
+          ) : (
+            <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-border bg-panel px-5 py-12 text-center">
+              <h1 className="text-xl font-semibold">No chapters yet</h1>
+              <p className="mt-2 max-w-md text-sm text-text-muted">
+                Add a chapter or import one or more PGN games to this study.
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                <AddChapterDialog studyId={data.study.id} />
+                <ImportPgnDialog studyId={data.study.id} />
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
