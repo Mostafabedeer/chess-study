@@ -1,26 +1,39 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #14171c;
+  --panel: #1c2027;
+  --panel-2: #232932;
+  --border: #2a2f38;
+  --text: #e8eaed;
+  --text-soft: #c4cad2;
+  --text-muted: #9aa3ae;
+  --accent: #4fb3a3;
+  --accent-text: #0b1a17;
+  --arrow: #e8a33d;
+  --error-bg: #2a1a1a;
+  --error-border: #6b2f2f;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  --color-background: #14171c;
+  --color-panel: #1c2027;
+  --color-panel-2: #232932;
+  --color-border: #2a2f38;
+  --color-text: #e8eaed;
+  --color-text-soft: #c4cad2;
+  --color-text-muted: #9aa3ae;
+  --color-accent: #4fb3a3;
+  --color-accent-text: #0b1a17;
+  --color-arrow: #e8a33d;
+  --color-error-bg: #2a1a1a;
+  --color-error-border: #6b2f2f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
 }
 
 body {
   background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
