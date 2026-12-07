@@ -318,7 +318,12 @@
     overflow-y: auto;
   }
 
+  main.game-detail-page .pgn-viewer-board {
+    min-height: 0;
+  }
+
   main.game-detail-page .pgn-viewer-layout-with-context {
+    grid-template-rows: minmax(0, 1fr);
     height: calc(100vh - 65px);
     row-gap: 4px;
   }
