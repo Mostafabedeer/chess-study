@@ -15,12 +15,15 @@ export interface StudyCard extends Pick<
 > {
   categoryName: string | null;
   chapterCount: number;
+  studentCount: number;
 }
 
 export interface StudyEditorData {
   study: Study;
   chapters: Chapter[];
   categories: Category[];
+  students: Pick<Profile, "id" | "full_name">[];
+  assignedStudentIds: string[];
 }
 
 export async function requireCoach(): Promise<{
@@ -79,23 +82,37 @@ export async function getStudiesPageData(categoryId?: string | null) {
   }
 
   const chapterCounts = new Map<string, number>();
+  const assignmentCounts = new Map<string, number>();
   if (studies.length > 0) {
-    const { data: chapters, error: chaptersError } = await supabase
-      .from("chapters")
-      .select("study_id")
-      .in(
-        "study_id",
-        studies.map((study) => study.id),
-      );
+    const studyIds = studies.map((study) => study.id);
+    const [
+      { data: chapters, error: chaptersError },
+      { data: assignments, error: assignmentsError },
+    ] = await Promise.all([
+      supabase.from("chapters").select("study_id").in("study_id", studyIds),
+      supabase
+        .from("assignments")
+        .select("study_id")
+        .in("study_id", studyIds),
+    ]);
 
     if (chaptersError) {
       throw new Error(`Could not count chapters: ${chaptersError.message}`);
+    }
+    if (assignmentsError) {
+      throw new Error(`Could not count assigned students: ${assignmentsError.message}`);
     }
 
     for (const chapter of chapters) {
       chapterCounts.set(
         chapter.study_id,
         (chapterCounts.get(chapter.study_id) ?? 0) + 1,
+      );
+    }
+    for (const assignment of assignments) {
+      assignmentCounts.set(
+        assignment.study_id,
+        (assignmentCounts.get(assignment.study_id) ?? 0) + 1,
       );
     }
   }
@@ -107,6 +124,7 @@ export async function getStudiesPageData(categoryId?: string | null) {
       ? (categoriesById.get(study.category_id) ?? null)
       : null,
     chapterCount: chapterCounts.get(study.id) ?? 0,
+    studentCount: assignmentCounts.get(study.id) ?? 0,
   }));
 
   return { categories, studies: cards };
@@ -127,7 +145,12 @@ export async function getStudyEditorData(
   }
   if (!study) return null;
 
-  const [{ data: chapters, error: chaptersError }, { data: categories, error: categoriesError }] =
+  const [
+    { data: chapters, error: chaptersError },
+    { data: categories, error: categoriesError },
+    { data: students, error: studentsError },
+    { data: assignments, error: assignmentsError },
+  ] =
     await Promise.all([
       supabase
         .from("chapters")
@@ -140,6 +163,15 @@ export async function getStudyEditorData(
         .select("*")
         .order("position")
         .order("name"),
+      supabase
+        .from("profiles")
+        .select("id,full_name")
+        .eq("role", "student")
+        .order("full_name"),
+      supabase
+        .from("assignments")
+        .select("student_id")
+        .eq("study_id", study.id),
     ]);
 
   if (chaptersError) {
@@ -148,8 +180,20 @@ export async function getStudyEditorData(
   if (categoriesError) {
     throw new Error(`Could not load categories: ${categoriesError.message}`);
   }
+  if (studentsError) {
+    throw new Error(`Could not load students: ${studentsError.message}`);
+  }
+  if (assignmentsError) {
+    throw new Error(`Could not load study assignments: ${assignmentsError.message}`);
+  }
 
-  return { study, chapters, categories };
+  return {
+    study,
+    chapters,
+    categories,
+    students,
+    assignedStudentIds: assignments.map((assignment) => assignment.student_id),
+  };
 }
 
 export function isUuid(value: string): boolean {

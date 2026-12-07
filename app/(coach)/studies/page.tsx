@@ -77,7 +77,9 @@ export default async function StudiesPage({
               </h2>
               <p className="mt-2 text-sm text-text-muted">
                 {study.chapterCount}{" "}
-                {study.chapterCount === 1 ? "chapter" : "chapters"} · 0 students
+                {study.chapterCount === 1 ? "chapter" : "chapters"} ·{" "}
+                {study.studentCount}{" "}
+                {study.studentCount === 1 ? "student" : "students"}
               </p>
             </Link>
           ))}

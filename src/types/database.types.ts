@@ -363,7 +363,15 @@ export type Database = {
       is_assigned: { Args: { p_study: string }; Returns: boolean }
       is_coach: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_demo: { Args: Record<PropertyKey, never>; Returns: boolean }
+      invite_email_has_account: {
+        Args: { p_email: string }
+        Returns: boolean
+      }
       mark_study_viewed: { Args: { p_study: string }; Returns: undefined }
+      set_study_assignments: {
+        Args: { p_study: string; p_student_ids: string[] }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

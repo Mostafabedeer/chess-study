@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { DeleteStudyButton, StudyDetailsDialog } from "@/src/components/coach/studies/StudyDetailsDialog";
+import ShareStudyDialog, {
+  type ShareStudent,
+} from "@/src/components/coach/studies/ShareStudyDialog";
 import type { CategoryRow } from "@/src/lib/data/studies";
 import type { Tables } from "@/src/types/database.types";
 
@@ -10,10 +13,14 @@ type Study = Tables<"studies">;
 export default function StudyEditorHeader({
   study,
   categories,
+  students,
+  assignedStudentIds,
   demoMode,
 }: {
   study: Study;
   categories: CategoryRow[];
+  students: ShareStudent[];
+  assignedStudentIds: string[];
   demoMode: boolean;
 }) {
   return (
@@ -41,14 +48,13 @@ export default function StudyEditorHeader({
         >
           Session mode
         </button>
-        <button
-          type="button"
-          disabled
-          title="Coming soon"
-          className={disabledButton}
-        >
-          Share with students
-        </button>
+        <ShareStudyDialog
+          studyId={study.id}
+          studyTitle={study.title}
+          students={students}
+          assignedStudentIds={assignedStudentIds}
+          demoMode={demoMode}
+        />
       </div>
     </header>
   );
