@@ -11,7 +11,7 @@ Title, "Import PGN". Search box plus filters (result, opening, year). Table: whi
 ### Coach: game detail: `/games/[id]`
 
 ![Coach: game detail](../design/images/game-detail.png)
-Responsive three-zone layout: game title, details, and actions on the left; a prominent board (up to 720px) with player names in the center; move list and engine on the right. Buttons: "Add to study" (choose a study, creates a chapter), "Open in session". Engine off by default. On narrower screens, context moves above the board and the move list stacks below.
+Responsive three-zone layout: game title, details, and actions in a left panel that stretches to the available desktop height; a prominent board (up to 720px) with player names in the center; engine above the move list on the right. Player labels show a side-color marker and, when PGN `%clk` annotations exist, the latest recorded clock for each player at the selected move. Games without clock annotations show no clock value. Buttons: "Add to study" (choose a study, creates a chapter), "Open in session". Engine off by default. On narrower screens, context moves above the board and the move list stacks below.
 
 ### Coach: game session: `/session/game/[gameId]`
 

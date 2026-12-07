@@ -19,7 +19,7 @@ Open from the studies screen. List of categories with drag to reorder (`position
 Top bar: breadcrumb "Studies / title", "Session mode" button, "Share with students" button.
 Left (240px): chapters list (`chapters` by `position`), "+ Add chapter", "Import PGN".
 Center: board (up to 640px) with move navigation buttons (first, previous, next, last) and keyboard arrows (left and right for moves, up and down for variations).
-Right: annotation tools (arrow, highlight, symbol), move list with variations, comment box for the selected move, engine row "Hidden from students". The board and tools remain side by side on wide screens and stack on narrower screens.
+Right: annotation tools (arrow, highlight, symbol), engine row "Hidden from students", move list with variations, and comment box for the selected move. The board and tools remain side by side on wide screens and stack on narrower screens.
 
 ### Dialog: share study
 ![Dialog: share study](../design/images/share-study.png)

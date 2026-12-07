@@ -38,17 +38,45 @@ export default async function GameDetailPage({
         black={game.black}
         blackElo={game.black_elo}
         contextPanel={
-          <div className="flex flex-col gap-4">
+          <div className="game-detail-context flex flex-col gap-4 rounded-xl border border-border bg-panel p-4">
             <Link
               href="/games"
               className="text-sm text-text-muted underline-offset-2 hover:text-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               ← Games database
             </Link>
-            <section className="rounded-xl border border-border bg-panel p-5">
-              <h1 className="text-xl font-semibold">
-                {game.white || "Unknown"} vs {game.black || "Unknown"}
-              </h1>
+            <section className="rounded-xl border border-border bg-background p-4">
+              <h1 className="text-xl font-semibold">{game.event || "Game"}</h1>
+              <div className="mt-4 space-y-2 border-t border-border pt-4">
+                <div className="flex min-w-0 items-center gap-2 text-sm">
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-3 shrink-0 rounded-full border border-border bg-white"
+                  />
+                  <span className="min-w-0 truncate text-text">
+                    {game.white || "Unknown"}
+                  </span>
+                  {game.white_elo !== null && (
+                    <span className="shrink-0 text-text-muted">
+                      ({game.white_elo})
+                    </span>
+                  )}
+                </div>
+                <div className="flex min-w-0 items-center gap-2 text-sm">
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-3 shrink-0 rounded-full border border-text-muted bg-black"
+                  />
+                  <span className="min-w-0 truncate text-text">
+                    {game.black || "Unknown"}
+                  </span>
+                  {game.black_elo !== null && (
+                    <span className="shrink-0 text-text-muted">
+                      ({game.black_elo})
+                    </span>
+                  )}
+                </div>
+              </div>
               <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
                 <dt className="text-text-muted">Result</dt>
                 <dd className="text-text-soft">{formatResult(game.result)}</dd>
@@ -56,10 +84,6 @@ export default async function GameDetailPage({
                 <dd className="text-text-soft">
                   {game.opening || "Unknown"}
                   {game.eco ? ` (${game.eco})` : ""}
-                </dd>
-                <dt className="text-text-muted">Event</dt>
-                <dd className="break-words text-text-soft">
-                  {game.event || "—"}
                 </dd>
                 <dt className="text-text-muted">Date</dt>
                 <dd className="text-text-soft">
@@ -82,7 +106,7 @@ export default async function GameDetailPage({
               </a>
               {!demoMode && <DeleteGameButton gameId={game.id} />}
             </div>
-            <p className="text-xs text-text-muted">Source: Coach</p>
+            <p className="mt-auto text-xs text-text-muted">Source: Coach</p>
           </div>
         }
       />

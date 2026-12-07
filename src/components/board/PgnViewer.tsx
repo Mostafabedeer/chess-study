@@ -22,7 +22,7 @@ export interface PgnViewerProps {
   pgn: string;
   orientation?: "white" | "black";
   shapes?: DrawShape[];
-  onMoveSelected?: (node: PgnNode | null) => void;
+  onMoveSelected?: (node: PgnNode | null, path: PgnPath | null) => void;
   commentPanel?: ReactNode;
   contextPanel?: ReactNode;
   boardHeader?: ReactNode;
@@ -92,7 +92,7 @@ function PgnViewerContent({
   tree: PgnTree;
   orientation: "white" | "black";
   shapes?: DrawShape[];
-  onMoveSelected?: (node: PgnNode | null) => void;
+  onMoveSelected?: (node: PgnNode | null, path: PgnPath | null) => void;
   commentPanel?: ReactNode;
   contextPanel?: ReactNode;
   boardHeader?: ReactNode;
@@ -152,8 +152,8 @@ function PgnViewerContent({
   );
 
   useEffect(() => {
-    onMoveSelected?.(selectedNode);
-  }, [onMoveSelected, selectedNode]);
+    onMoveSelected?.(selectedNode, currentPath);
+  }, [currentPath, onMoveSelected, selectedNode]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -255,6 +255,7 @@ function PgnViewerContent({
       </nav>
 
       <aside className="pgn-viewer-aside">
+        {asidePanel}
         <section aria-label="Move list">
           <MoveList
             tree={tree}
@@ -276,7 +277,6 @@ function PgnViewerContent({
             {commentPanel}
           </section>
         )}
-        {asidePanel}
       </aside>
     </div>
   );

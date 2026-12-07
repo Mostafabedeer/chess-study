@@ -21,6 +21,10 @@
   min-width: 0;
 }
 
+.pgn-viewer-context > * {
+  flex: 1;
+}
+
 .pgn-viewer-board {
   grid-area: board;
   display: flex;
@@ -97,7 +101,14 @@
       minmax(220px, 0.8fr)
       minmax(0, 1.45fr)
       minmax(300px, 0.95fr);
+    min-height: calc(100vh - 120px);
+    align-items: stretch;
     gap: 16px 24px;
+  }
+
+  .pgn-viewer-context {
+    display: flex;
+    align-self: stretch;
   }
 
   .pgn-viewer-layout-with-context .chess-board-frame {

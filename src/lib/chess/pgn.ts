@@ -7,6 +7,7 @@ export interface PgnNode {
   fen: string;
   ply: number;
   comment: string;
+  clock: string | null;
   nags: number[];
   arrows: PgnArrow[];
   highlights: PgnHighlight[];
@@ -39,6 +40,11 @@ export type PgnParseResult =
 
 export type PgnPath = number[];
 
+export interface PgnClockSnapshot {
+  white: string | null;
+  black: string | null;
+}
+
 export interface PgnPositionReference {
   ply: number;
   san: string;
@@ -51,6 +57,7 @@ interface ParseFrame {
   previousNode: PgnNode | null;
   previousFen: string | null;
   pendingComment: string;
+  pendingClock: string | null;
   pendingArrows: PgnArrow[];
   pendingHighlights: PgnHighlight[];
 }
@@ -87,6 +94,7 @@ export function parsePgn(pgn: string): PgnParseResult {
         previousNode: null,
         previousFen: null,
         pendingComment: "",
+        pendingClock: null,
         pendingArrows: [],
         pendingHighlights: [],
       },
@@ -100,16 +108,18 @@ export function parsePgn(pgn: string): PgnParseResult {
         const rawComment = rawToken.startsWith("{")
           ? rawToken.slice(1, -1).trim()
           : rawToken.slice(1).trim();
-        const { comment, arrows, highlights } = parseComment(rawComment);
+        const { comment, clock, arrows, highlights } = parseComment(rawComment);
         if (frame.previousNode) {
           frame.previousNode.comment = joinText(
             frame.previousNode.comment,
             comment,
           );
+          if (clock !== null) frame.previousNode.clock = clock;
           frame.previousNode.arrows.push(...arrows);
           frame.previousNode.highlights.push(...highlights);
         } else {
           frame.pendingComment = joinText(frame.pendingComment, comment);
+          if (clock !== null) frame.pendingClock = clock;
           frame.pendingArrows.push(...arrows);
           frame.pendingHighlights.push(...highlights);
         }
@@ -126,6 +136,7 @@ export function parsePgn(pgn: string): PgnParseResult {
           previousNode: null,
           previousFen: null,
           pendingComment: "",
+          pendingClock: null,
           pendingArrows: [],
           pendingHighlights: [],
         });
@@ -179,6 +190,7 @@ export function parsePgn(pgn: string): PgnParseResult {
         fen: frame.game.fen(),
         ply: (fullmove - 1) * 2 + (turn === "w" ? 1 : 2),
         comment: frame.pendingComment,
+        clock: frame.pendingClock,
         nags: nag ? [nag] : [],
         arrows: frame.pendingArrows,
         highlights: frame.pendingHighlights,
@@ -189,6 +201,7 @@ export function parsePgn(pgn: string): PgnParseResult {
       frame.previousNode = node;
       frame.previousFen = beforeFen;
       frame.pendingComment = "";
+      frame.pendingClock = null;
       frame.pendingArrows = [];
       frame.pendingHighlights = [];
     }
@@ -223,6 +236,51 @@ export function getNodeForPath(
   if (path.length === 0 || path.length % 2 === 0) return null;
   const line = getLineForPath(tree, path.slice(0, -1));
   return line?.[path[path.length - 1]] ?? null;
+}
+
+export function getClockSnapshotAtPath(
+  tree: PgnTree,
+  path: PgnPath | null,
+): PgnClockSnapshot {
+  const clocks: PgnClockSnapshot = { white: null, black: null };
+  if (!path?.length) return clocks;
+
+  function collectLine(linePath: PgnPath, throughIndex: number) {
+    const line = getLineForPath(tree, linePath);
+    if (!line) return;
+
+    if (linePath.length > 0) {
+      const anchorIndex = linePath[linePath.length - 2];
+      if (anchorIndex === undefined) return;
+      collectLine(linePath.slice(0, -2), anchorIndex - 1);
+    }
+
+    for (let index = 0; index <= throughIndex && index < line.length; index += 1) {
+      const node = line[index];
+      if (node.clock !== null) {
+        clocks[node.ply % 2 === 1 ? "white" : "black"] = node.clock;
+      }
+    }
+  }
+
+  collectLine(path.slice(0, -1), path[path.length - 1]);
+  return clocks;
+}
+
+export function formatPgnClock(clock: string | null): string | null {
+  if (clock === null) return null;
+  const seconds = parsePgnClockSeconds(clock);
+  if (seconds === null) return null;
+
+  const wholeSeconds = Math.floor(seconds);
+  const totalMinutes = Math.floor(wholeSeconds / 60);
+  const remainingSeconds = String(wholeSeconds % 60).padStart(2, "0");
+  if (totalMinutes >= 60) {
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = String(totalMinutes % 60).padStart(2, "0");
+    return `${hours}:${minutes}:${remainingSeconds}`;
+  }
+  return `${String(totalMinutes).padStart(2, "0")}:${remainingSeconds}`;
 }
 
 export function getPathForPosition(
@@ -445,12 +503,19 @@ function joinText(first: string, second: string): string {
 
 function parseComment(comment: string): {
   comment: string;
+  clock: string | null;
   arrows: PgnArrow[];
   highlights: PgnHighlight[];
 } {
   const arrows: PgnArrow[] = [];
   const highlights: PgnHighlight[] = [];
+  let clock: string | null = null;
   const visibleComment = comment
+    .replace(/\[%clk\s+([^\]]*)\]/gi, (_match, value: string) => {
+      const candidate = value.trim();
+      if (parsePgnClockSeconds(candidate) !== null) clock = candidate;
+      return " ";
+    })
     .replace(/\[%cal\s+([^\]]*)\]/gi, (_match, values: string) => {
       for (const value of values.split(",")) {
         const match = value.trim().match(/^([GRYB])([a-h][1-8])([a-h][1-8])$/i);
@@ -480,7 +545,29 @@ function parseComment(comment: string): {
     .replace(/\s+/g, " ")
     .trim();
 
-  return { comment: visibleComment, arrows, highlights };
+  return { comment: visibleComment, clock, arrows, highlights };
+}
+
+function parsePgnClockSeconds(clock: string): number | null {
+  const parts = clock.trim().split(":");
+  if (
+    parts.length === 0 ||
+    parts.length > 3 ||
+    parts.slice(0, -1).some((part) => !/^\d+$/.test(part)) ||
+    !/^\d+(?:\.\d+)?$/.test(parts[parts.length - 1])
+  ) {
+    return null;
+  }
+
+  const values = parts.map(Number);
+  if (values.some((value) => !Number.isFinite(value) || value < 0)) return null;
+  const seconds = values[values.length - 1];
+  if (parts.length > 1 && seconds >= 60) return null;
+  if (parts.length === 3 && values[1] >= 60) return null;
+
+  if (parts.length === 3) return values[0] * 3600 + values[1] * 60 + seconds;
+  if (parts.length === 2) return values[0] * 60 + seconds;
+  return seconds;
 }
 
 function annotationColor(letter: string): PgnAnnotationColor {
@@ -521,6 +608,7 @@ function serializeNag(nag: number): string {
 
 function serializeComment(node: PgnNode): string {
   const directives: string[] = [];
+  if (node.clock !== null) directives.push(`[%clk ${node.clock}]`);
   if (node.arrows.length) {
     directives.push(
       `[%cal ${node.arrows.map((arrow) => `${annotationLetter(arrow.color)}${arrow.from}${arrow.to}`).join(",")}]`,

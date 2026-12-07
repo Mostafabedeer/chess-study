@@ -525,6 +525,11 @@ function SessionBoardContent({
       </section>
 
       <aside className="session-side">
+        <EnginePanel
+          fen={currentNode?.fen ?? tree.initialFen}
+          enabled={engineEnabled}
+          onEnabledChange={setEngineEnabled}
+        />
         <section aria-label="Move list">
           <MoveList
             tree={tree}
@@ -537,11 +542,6 @@ function SessionBoardContent({
             {saveError}
           </p>
         )}
-        <EnginePanel
-          fen={currentNode?.fen ?? tree.initialFen}
-          enabled={engineEnabled}
-          onEnabledChange={setEngineEnabled}
-        />
         <PrivateSessionNotes
           key={`${studyId}:${studentId ?? "none"}`}
           studyId={studyId}

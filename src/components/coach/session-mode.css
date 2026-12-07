@@ -57,10 +57,6 @@
   max-width: 720px;
 }
 
-.session-player-label {
-  max-width: 720px;
-}
-
 .session-board-controls {
   max-width: 720px;
   margin: 16px auto 0;
@@ -96,7 +92,17 @@
       minmax(220px, 0.8fr)
       minmax(0, 1.45fr)
       minmax(300px, 0.95fr);
+    min-height: calc(100vh - 120px);
+    align-items: stretch;
     gap: 24px;
+  }
+
+  .session-context {
+    display: flex;
+  }
+
+  .session-context > * {
+    flex: 1;
   }
 }
 

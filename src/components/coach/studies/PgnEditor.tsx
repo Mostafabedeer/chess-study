@@ -729,6 +729,12 @@ function EditorContent({
             )}
           </section>
 
+          <EnginePanel
+            fen={currentNode?.fen ?? state.tree.initialFen}
+            enabled={engineEnabled}
+            onEnabledChange={setEngineEnabled}
+          />
+
           <section aria-label="Move list">
             <MoveList
               tree={state.tree}
@@ -803,11 +809,6 @@ function EditorContent({
             </p>
           </section>
 
-          <EnginePanel
-            fen={currentNode?.fen ?? state.tree.initialFen}
-            enabled={engineEnabled}
-            onEnabledChange={setEngineEnabled}
-          />
         </aside>
       </div>
     </section>

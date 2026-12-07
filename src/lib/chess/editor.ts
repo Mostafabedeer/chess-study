@@ -128,6 +128,7 @@ export function playEditorMove(
     ply: (Number(beforeFen.split(" ")[5] ?? "1") - 1) * 2 +
       (turn === "w" ? 1 : 2),
     comment: "",
+    clock: null,
     nags: [],
     arrows: [],
     highlights: [],

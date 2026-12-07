@@ -2,10 +2,17 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import type { PgnNode } from "@/src/lib/chess/pgn";
+import {
+  formatPgnClock,
+  getClockSnapshotAtPath,
+  type PgnClockSnapshot,
+  type PgnNode,
+  type PgnPath,
+} from "@/src/lib/chess/pgn";
 import { parsePgn } from "@/src/lib/chess/pgn";
 import EnginePanel from "@/src/components/board/EnginePanel";
 import PgnViewer from "@/src/components/board/PgnViewer";
+import GamePlayerLabel from "@/src/components/coach/games/GamePlayerLabel";
 
 export default function GameViewer({
   pgn,
@@ -24,10 +31,16 @@ export default function GameViewer({
 }) {
   const parsed = useMemo(() => parsePgn(pgn), [pgn]);
   const [fen, setFen] = useState(() => (parsed.ok ? parsed.tree.initialFen : ""));
+  const [clocks, setClocks] = useState<PgnClockSnapshot>({
+    white: null,
+    black: null,
+  });
   const [engineEnabled, setEngineEnabled] = useState(false);
   const handleMoveSelected = useCallback(
-    (node: PgnNode | null) => {
-      if (parsed.ok) setFen(node?.fen ?? parsed.tree.initialFen);
+    (node: PgnNode | null, path: PgnPath | null) => {
+      if (!parsed.ok) return;
+      setFen(node?.fen ?? parsed.tree.initialFen);
+      setClocks(getClockSnapshotAtPath(parsed.tree, path));
     },
     [parsed],
   );
@@ -45,8 +58,22 @@ export default function GameViewer({
       pgn={pgn}
       onMoveSelected={handleMoveSelected}
       contextPanel={contextPanel}
-      boardHeader={<PlayerLabel name={black} elo={blackElo} />}
-      boardFooter={<PlayerLabel name={white} elo={whiteElo} />}
+      boardHeader={
+        <GamePlayerLabel
+          name={black}
+          elo={blackElo}
+          color="black"
+          clock={formatPgnClock(clocks.black)}
+        />
+      }
+      boardFooter={
+        <GamePlayerLabel
+          name={white}
+          elo={whiteElo}
+          color="white"
+          clock={formatPgnClock(clocks.white)}
+        />
+      }
       asidePanel={
         <EnginePanel
           fen={fen || parsed.tree.initialFen}
@@ -56,16 +83,5 @@ export default function GameViewer({
       }
       showMoveComment={false}
     />
-  );
-}
-
-function PlayerLabel({ name, elo }: { name: string | null; elo: number | null }) {
-  return (
-    <div className="w-full max-w-[720px] flex items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
-      <span className="min-w-0 truncate font-medium">{name || "Unknown"}</span>
-      <span className="shrink-0 text-sm text-text-muted">
-        {elo ? `(${elo})` : ""}
-      </span>
-    </div>
   );
 }

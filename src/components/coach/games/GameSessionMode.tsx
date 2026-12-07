@@ -7,7 +7,10 @@ import ChessBoard from "@/src/components/board/ChessBoard";
 import EnginePanel from "@/src/components/board/EnginePanel";
 import MoveList from "@/src/components/board/MoveList";
 import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
+import GamePlayerLabel from "@/src/components/coach/games/GamePlayerLabel";
 import {
+  formatPgnClock,
+  getClockSnapshotAtPath,
   getNextPath,
   getNodeForPath,
   getPreviousPath,
@@ -166,6 +169,8 @@ export default function GameSessionMode({
     );
   }
 
+  const clocks = getClockSnapshotAtPath(tree, currentPath);
+
   return (
     <main className="session-page">
       <header className="session-header">
@@ -209,11 +214,13 @@ export default function GameSessionMode({
             </section>
           </aside>
           <section className="session-board-main session-board">
-            <div className="session-player-label mb-3 flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
-              <span className="min-w-0 truncate font-medium">{black || "Unknown"}</span>
-              <span className="shrink-0 text-sm text-text-muted">
-                {blackElo ? `(${blackElo})` : ""}
-              </span>
+            <div className="mb-3">
+              <GamePlayerLabel
+                name={black}
+                elo={blackElo}
+                color="black"
+                clock={formatPgnClock(clocks.black)}
+              />
             </div>
             <ChessBoard
               fen={currentNode?.fen ?? tree.initialFen}
@@ -224,11 +231,13 @@ export default function GameSessionMode({
               onMove={applyMove}
               viewOnly={false}
             />
-            <div className="session-player-label mt-3 flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
-              <span className="min-w-0 truncate font-medium">{white || "Unknown"}</span>
-              <span className="shrink-0 text-sm text-text-muted">
-                {whiteElo ? `(${whiteElo})` : ""}
-              </span>
+            <div className="mt-3">
+              <GamePlayerLabel
+                name={white}
+                elo={whiteElo}
+                color="white"
+                clock={formatPgnClock(clocks.white)}
+              />
             </div>
             {promotion && (
               <div
@@ -318,6 +327,11 @@ export default function GameSessionMode({
             )}
           </section>
           <aside className="session-side">
+            <EnginePanel
+              fen={currentNode?.fen ?? tree.initialFen}
+              enabled={engineEnabled}
+              onEnabledChange={setEngineEnabled}
+            />
             <section aria-label="Move list">
               <MoveList
                 tree={tree}
@@ -325,11 +339,6 @@ export default function GameSessionMode({
                 onSelect={setCurrentPath}
               />
             </section>
-            <EnginePanel
-              fen={currentNode?.fen ?? tree.initialFen}
-              enabled={engineEnabled}
-              onEnabledChange={setEngineEnabled}
-            />
           </aside>
         </div>
       </div>
