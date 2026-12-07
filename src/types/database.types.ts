@@ -320,6 +320,7 @@ export type Database = {
           study_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           coach_id: string
