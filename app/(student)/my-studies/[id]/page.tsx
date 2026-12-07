@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { io } from "next/cache";
+import { Suspense } from "react";
 import StudentChapterNavigation from "@/src/components/student/StudentChapterNavigation";
 import StudentStudyViewer from "@/src/components/student/StudentStudyViewer";
 import {
@@ -9,13 +11,28 @@ import { isUuid } from "@/src/lib/data/studies";
 
 export const instant = false;
 
-export default async function StudentStudyPage({
+export default function StudentStudyPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ chapter?: string | string[] }>;
 }) {
+  return (
+    <Suspense fallback={<StudentStudyFallback />}>
+      <StudentStudyContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function StudentStudyContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ chapter?: string | string[] }>;
+}) {
+  await io();
   const [{ id }, search] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) return <StudyNotFound />;
 
@@ -96,6 +113,34 @@ export default async function StudentStudyPage({
             This study does not have any chapters yet.
           </p>
         )}
+      </main>
+    </div>
+  );
+}
+
+function StudentStudyFallback() {
+  return (
+    <div className="student-study-layout" aria-busy="true">
+      <aside className="student-study-chapters border-r border-border p-5">
+        <div className="h-4 w-24 rounded bg-panel-2" />
+        <div className="mt-5 h-6 w-40 rounded bg-panel-2" />
+        <div className="mt-8 h-3 w-20 rounded bg-panel-2" />
+        <div className="mt-4 h-11 rounded-lg bg-panel-2" />
+        <div className="mt-2 h-11 rounded-lg bg-panel-2" />
+      </aside>
+      <main className="min-w-0 py-5 lg:px-5">
+        <header className="mb-4 px-4 lg:px-0">
+          <p className="text-sm text-text-muted">Loading study</p>
+          <div className="mt-2 h-6 w-64 rounded bg-panel-2" />
+        </header>
+        <div className="student-study-viewer px-4 lg:px-0">
+          <div className="aspect-square w-full rounded-xl border border-border bg-panel" />
+        </div>
+        <div className="mx-4 mt-4 flex gap-3 lg:mx-0">
+          <div className="h-12 flex-1 rounded-lg bg-panel-2" />
+          <div className="h-12 flex-1 rounded-lg bg-panel-2" />
+        </div>
+        <div className="mx-4 mt-4 h-24 rounded-xl border border-border bg-panel lg:mx-0" />
       </main>
     </div>
   );
