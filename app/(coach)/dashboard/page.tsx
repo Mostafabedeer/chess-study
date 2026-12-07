@@ -94,14 +94,26 @@ export default async function DashboardPage() {
               </Link>
             </div>
           )}
-          <button
-            type="button"
-            disabled
-            title="Coming soon"
-            className="mt-3 min-h-11 w-full rounded-lg bg-panel-2 px-4 text-text-soft outline-none disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            Start a session
-          </button>
+          {data.latestStudy && (
+            <Link
+              href={`/session/${data.latestStudy.id}${
+                data.latestChapter ? `?chapter=${data.latestChapter.id}` : ""
+              }`}
+              className="mt-3 flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              Start a session
+            </Link>
+          )}
+          {!data.latestStudy && (
+            <button
+              type="button"
+              disabled
+              title="Create a study before starting a session."
+              className="mt-3 min-h-11 w-full rounded-lg bg-panel-2 px-4 text-text-soft outline-none disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              Start a session
+            </button>
+          )}
         </section>
       </div>
     </main>

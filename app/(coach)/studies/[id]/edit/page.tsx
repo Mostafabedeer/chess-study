@@ -50,6 +50,7 @@ export default async function StudyEditorPage({
         categories={data.categories}
         students={data.students}
         assignedStudentIds={data.assignedStudentIds}
+        activeChapterId={activeChapter?.id ?? null}
         demoMode={demoMode}
       />
       <div className="study-editor-grid">

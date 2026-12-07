@@ -311,6 +311,55 @@ export type Database = {
         }
         Relationships: []
       }
+      session_notes: {
+        Row: {
+          body: string
+          coach_id: string
+          id: string
+          student_id: string | null
+          study_id: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string
+          coach_id: string
+          id?: string
+          student_id?: string | null
+          study_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          coach_id?: string
+          id?: string
+          student_id?: string | null
+          study_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_notes_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_notes_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_notes_study_id_fkey"
+            columns: ["study_id"]
+            isOneToOne: false
+            referencedRelation: "studies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       studies: {
         Row: {
           category_id: string | null

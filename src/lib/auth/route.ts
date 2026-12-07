@@ -6,7 +6,6 @@ export const coachRoutes = [
   "/games",
   "/students",
   "/comments",
-  "/session",
   "/settings",
 ];
 

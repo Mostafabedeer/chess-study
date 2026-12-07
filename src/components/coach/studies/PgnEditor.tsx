@@ -3,6 +3,7 @@
 import type { PieceSymbol, Square } from "chess.js";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import ChessBoard from "@/src/components/board/ChessBoard";
+import EnginePanel from "@/src/components/board/EnginePanel";
 import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
 import MoveList from "@/src/components/board/MoveList";
 import {
@@ -125,6 +126,7 @@ function EditorContent({
     useState<PgnAnnotationColor>("yellow");
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [downloadError, setDownloadError] = useState("");
+  const [engineEnabled, setEngineEnabled] = useState(false);
   const [promotion, setPromotion] = useState<{
     from: Square;
     to: Square;
@@ -801,10 +803,11 @@ function EditorContent({
             </p>
           </section>
 
-          <section className={`${panelClass} flex items-center justify-between`}>
-            <span className="text-sm text-text">Engine</span>
-            <span className="text-sm text-text-muted">Hidden from students</span>
-          </section>
+          <EnginePanel
+            fen={currentNode?.fen ?? state.tree.initialFen}
+            enabled={engineEnabled}
+            onEnabledChange={setEngineEnabled}
+          />
         </aside>
       </div>
     </section>

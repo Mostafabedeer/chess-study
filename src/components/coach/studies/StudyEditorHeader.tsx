@@ -5,6 +5,7 @@ import { DeleteStudyButton, StudyDetailsDialog } from "@/src/components/coach/st
 import ShareStudyDialog, {
   type ShareStudent,
 } from "@/src/components/coach/studies/ShareStudyDialog";
+import SessionStartDialog from "@/src/components/coach/SessionStartDialog";
 import type { CategoryRow } from "@/src/lib/data/studies";
 import type { Tables } from "@/src/types/database.types";
 
@@ -15,12 +16,14 @@ export default function StudyEditorHeader({
   categories,
   students,
   assignedStudentIds,
+  activeChapterId,
   demoMode,
 }: {
   study: Study;
   categories: CategoryRow[];
   students: ShareStudent[];
   assignedStudentIds: string[];
+  activeChapterId: string | null;
   demoMode: boolean;
 }) {
   return (
@@ -40,14 +43,17 @@ export default function StudyEditorHeader({
         {!demoMode && (
           <DeleteStudyButton studyId={study.id} demoMode={demoMode} />
         )}
-        <button
-          type="button"
-          disabled
-          title="Coming soon"
-          className={disabledButton}
-        >
-          Session mode
-        </button>
+        <SessionStartDialog
+          studies={
+            activeChapterId
+              ? [{ id: study.id, title: study.title, chapterId: activeChapterId }]
+              : []
+          }
+          students={students.filter((student) =>
+            assignedStudentIds.includes(student.id),
+          )}
+          triggerLabel="Session mode"
+        />
         <ShareStudyDialog
           studyId={study.id}
           studyTitle={study.title}
@@ -59,6 +65,3 @@ export default function StudyEditorHeader({
     </header>
   );
 }
-
-const disabledButton =
-  "inline-flex h-11 items-center rounded-lg bg-panel-2 px-4 text-text-soft outline-none disabled:cursor-not-allowed disabled:opacity-60";

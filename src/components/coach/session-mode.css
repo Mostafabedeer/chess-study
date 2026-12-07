@@ -1,0 +1,91 @@
+.session-page {
+  min-height: 100vh;
+}
+
+.session-header {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #2a2f38;
+  padding: 12px 24px;
+}
+
+.session-main {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.session-chapter-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.session-board-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(300px, 420px);
+  align-items: start;
+  justify-content: center;
+  gap: 24px;
+}
+
+.session-board-main {
+  min-width: 0;
+}
+
+.session-board {
+  min-width: 0;
+}
+
+.session-board .chess-board-frame {
+  max-width: 640px;
+}
+
+.session-board-controls {
+  max-width: 640px;
+  margin: 16px auto 0;
+}
+
+.session-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.session-notes-panel {
+  position: sticky;
+  top: 16px;
+}
+
+@media (max-width: 1023px) {
+  .session-board-layout {
+    grid-template-columns: minmax(0, 680px);
+    justify-content: center;
+  }
+
+  .session-notes-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .session-header {
+    align-items: flex-start;
+    padding: 12px 16px;
+  }
+
+  .session-main {
+    padding: 16px;
+  }
+
+  .session-chapter-switcher {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

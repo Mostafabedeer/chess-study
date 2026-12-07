@@ -1,5 +1,6 @@
 import Link from "next/link";
 import StudentAssignments from "@/src/components/coach/students/StudentAssignments";
+import SessionStartDialog from "@/src/components/coach/SessionStartDialog";
 import {
   InviteStudentDialog,
   PendingInvitations,
@@ -72,9 +73,19 @@ export default async function StudentsPage({
       <section className="min-w-0 p-4 sm:p-6">
         {data.selectedStudent ? (
           <>
-            <h2 className="mb-5 text-2xl font-semibold">
-              {data.selectedStudent.full_name || "Student"}: assigned studies
-            </h2>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl font-semibold">
+                {data.selectedStudent.full_name || "Student"}: assigned studies
+              </h2>
+              <SessionStartDialog
+                studies={data.studies
+                  .filter((study) => study.assigned)
+                  .map((study) => ({ id: study.id, title: study.title }))}
+                fixedStudentId={data.selectedStudent.id}
+                fixedStudentName={data.selectedStudent.full_name ?? undefined}
+                triggerLabel="Start session"
+              />
+            </div>
             <StudentAssignments
               studentId={data.selectedStudent.id}
               studies={data.studies}
