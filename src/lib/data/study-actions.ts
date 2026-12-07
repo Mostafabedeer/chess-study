@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { parsePgn, splitPgnGames } from "@/src/lib/chess/pgn";
+import {
+  parsePgn,
+  splitPgnGames,
+  type PgnNode,
+} from "@/src/lib/chess/pgn";
 import {
   isUuid,
   isValidOrientation,
@@ -455,6 +459,9 @@ export async function updateChapterPgnAction(
 
   const parsed = parsePgn(pgn.value);
   if (!parsed.ok) return { error: parsed.error };
+  if (hasOversizedComment(parsed.tree.moves)) {
+    return { error: "Move comments must be 5000 characters or fewer." };
+  }
 
   const { data: chapter, error } = await supabase
     .from("chapters")
@@ -473,6 +480,90 @@ export async function updateChapterPgnAction(
 
   revalidateStudies(studyId);
   return { message: "PGN saved." };
+}
+
+export async function saveChapterEditorAction(
+  studyId: string,
+  chapterId: string,
+  expectedUpdatedAt: string,
+  pgn: string,
+  orientation: string,
+): Promise<
+  | { ok: true; updatedAt: string }
+  | { ok: false; conflict?: boolean; error: string }
+> {
+  if (!isUuid(studyId) || !isUuid(chapterId)) {
+    return { ok: false, error: "Invalid chapter." };
+  }
+  if (
+    typeof expectedUpdatedAt !== "string" ||
+    expectedUpdatedAt.length > 64 ||
+    !Number.isFinite(Date.parse(expectedUpdatedAt))
+  ) {
+    return { ok: false, error: "Invalid chapter version." };
+  }
+  if (typeof pgn !== "string") {
+    return { ok: false, error: "Invalid PGN." };
+  }
+  if (exceedsPgnLimit(pgn)) {
+    return { ok: false, error: "PGN must be 1 MB or smaller." };
+  }
+  if (!isValidOrientation(orientation)) {
+    return { ok: false, error: "Choose a valid board orientation." };
+  }
+  const { supabase } = await requireCoach();
+  const parsed = parsePgn(pgn);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  if (hasOversizedComment(parsed.tree.moves)) {
+    return {
+      ok: false,
+      error: "Move comments must be 5000 characters or fewer.",
+    };
+  }
+  const { data: chapter, error } = await supabase
+    .from("chapters")
+    .update({
+      pgn,
+      orientation,
+      start_fen: parsed.tree.headers.FEN ?? null,
+    })
+    .eq("id", chapterId)
+    .eq("study_id", studyId)
+    .eq("updated_at", expectedUpdatedAt)
+    .select("updated_at")
+    .maybeSingle();
+
+  if (error) {
+    return { ok: false, error: `Could not save chapter: ${error.message}` };
+  }
+  if (!chapter) {
+    const { data: existing, error: lookupError } = await supabase
+      .from("chapters")
+      .select("id")
+      .eq("id", chapterId)
+      .eq("study_id", studyId)
+      .maybeSingle();
+    if (lookupError) {
+      return {
+        ok: false,
+        error: `Could not check chapter version: ${lookupError.message}`,
+      };
+    }
+    if (!existing) {
+      return {
+        ok: false,
+        error: "Chapter not found or you do not have access.",
+      };
+    }
+    return {
+      ok: false,
+      conflict: true,
+      error: "This chapter changed somewhere else. Reload to continue.",
+    };
+  }
+
+  revalidateStudies(studyId);
+  return { ok: true, updatedAt: chapter.updated_at };
 }
 
 export async function importPgnAction(
@@ -608,6 +699,19 @@ function categoryMutationError(message: string, code: string): string {
 
 function exceedsPgnLimit(value: string): boolean {
   return new TextEncoder().encode(value).byteLength > MAX_PGN_BYTES;
+}
+
+function hasOversizedComment(nodes: PgnNode[]): boolean {
+  const pending = [...nodes];
+  while (pending.length) {
+    const node = pending.pop();
+    if (!node) continue;
+    if (node.comment.length > 5000) return true;
+    for (const variation of node.variations) {
+      pending.push(...variation);
+    }
+  }
+  return false;
 }
 
 function isDemoMode(): boolean {

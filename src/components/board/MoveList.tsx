@@ -117,6 +117,16 @@ function nagToSymbol(nag: number): string {
       return "!?";
     case 6:
       return "?!";
+    case 10:
+      return "=";
+    case 14:
+      return "+=";
+    case 15:
+      return "=+";
+    case 16:
+      return "±";
+    case 17:
+      return "∓";
     default:
       return `$${nag}`;
   }

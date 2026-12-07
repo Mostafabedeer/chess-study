@@ -105,6 +105,7 @@ export type Database = {
           start_fen: string | null
           study_id: string
           title: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -116,6 +117,7 @@ export type Database = {
           start_fen?: string | null
           study_id: string
           title: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
@@ -126,6 +128,7 @@ export type Database = {
           start_fen?: string | null
           study_id?: string
           title?: string
+          updated_at?: string
         }
         Relationships: [
           {

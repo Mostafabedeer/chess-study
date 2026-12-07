@@ -8,7 +8,22 @@ export interface PgnNode {
   ply: number;
   comment: string;
   nags: number[];
+  arrows: PgnArrow[];
+  highlights: PgnHighlight[];
   variations: PgnNode[][];
+}
+
+export type PgnAnnotationColor = "green" | "red" | "yellow" | "blue";
+
+export interface PgnArrow {
+  from: Square;
+  to: Square;
+  color: PgnAnnotationColor;
+}
+
+export interface PgnHighlight {
+  square: Square;
+  color: PgnAnnotationColor;
 }
 
 export interface PgnTree {
@@ -30,6 +45,8 @@ interface ParseFrame {
   previousNode: PgnNode | null;
   previousFen: string | null;
   pendingComment: string;
+  pendingArrows: PgnArrow[];
+  pendingHighlights: PgnHighlight[];
 }
 
 const STARTING_FEN = new Chess().fen();
@@ -64,6 +81,8 @@ export function parsePgn(pgn: string): PgnParseResult {
         previousNode: null,
         previousFen: null,
         pendingComment: "",
+        pendingArrows: [],
+        pendingHighlights: [],
       },
     ];
     let result: string | null = null;
@@ -72,16 +91,21 @@ export function parsePgn(pgn: string): PgnParseResult {
       const frame = frames[frames.length - 1];
 
       if (rawToken.startsWith("{") || rawToken.startsWith(";")) {
-        const comment = rawToken.startsWith("{")
+        const rawComment = rawToken.startsWith("{")
           ? rawToken.slice(1, -1).trim()
           : rawToken.slice(1).trim();
+        const { comment, arrows, highlights } = parseComment(rawComment);
         if (frame.previousNode) {
           frame.previousNode.comment = joinText(
             frame.previousNode.comment,
             comment,
           );
+          frame.previousNode.arrows.push(...arrows);
+          frame.previousNode.highlights.push(...highlights);
         } else {
           frame.pendingComment = joinText(frame.pendingComment, comment);
+          frame.pendingArrows.push(...arrows);
+          frame.pendingHighlights.push(...highlights);
         }
         continue;
       }
@@ -96,6 +120,8 @@ export function parsePgn(pgn: string): PgnParseResult {
           previousNode: null,
           previousFen: null,
           pendingComment: "",
+          pendingArrows: [],
+          pendingHighlights: [],
         });
         continue;
       }
@@ -119,7 +145,7 @@ export function parsePgn(pgn: string): PgnParseResult {
         continue;
       }
       if (RESULTS.has(token)) {
-        result = token;
+        if (frames.length === 1) result = token;
         continue;
       }
 
@@ -148,6 +174,8 @@ export function parsePgn(pgn: string): PgnParseResult {
         ply: (fullmove - 1) * 2 + (turn === "w" ? 1 : 2),
         comment: frame.pendingComment,
         nags: nag ? [nag] : [],
+        arrows: frame.pendingArrows,
+        highlights: frame.pendingHighlights,
         variations: [],
       };
 
@@ -155,6 +183,8 @@ export function parsePgn(pgn: string): PgnParseResult {
       frame.previousNode = node;
       frame.previousFen = beforeFen;
       frame.pendingComment = "";
+      frame.pendingArrows = [];
+      frame.pendingHighlights = [];
     }
 
     if (frames.length !== 1) {
@@ -230,6 +260,51 @@ export function getPreviousNode(
   return previousPath ? getNodeForPath(tree, previousPath) : null;
 }
 
+export function getLineForPath(
+  tree: PgnTree,
+  linePath: PgnPath,
+): PgnNode[] | null {
+  if (linePath.length % 2 !== 0) return null;
+  let line = tree.moves;
+
+  for (let index = 0; index < linePath.length; index += 2) {
+    const anchor = line[linePath[index]];
+    const variation = anchor?.variations[linePath[index + 1]];
+    if (!variation) return null;
+    line = variation;
+  }
+
+  return line;
+}
+
+export function treeToPgn(
+  tree: PgnTree,
+  headers: Record<string, string> = tree.headers,
+): string {
+  const isSetupPosition =
+    tree.initialFen !== STARTING_FEN || Object.hasOwn(headers, "FEN");
+  const result = tree.result ?? headers.Result ?? "*";
+  const outputHeaders = { ...headers };
+  if ("Result" in outputHeaders) outputHeaders.Result = result;
+
+  if (isSetupPosition) {
+    outputHeaders.SetUp = "1";
+    outputHeaders.FEN = tree.initialFen;
+  } else {
+    delete outputHeaders.SetUp;
+    delete outputHeaders.FEN;
+  }
+
+  const headerLines = Object.entries(outputHeaders)
+    .map(
+      ([key, value]) =>
+        `[${key} "${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"]`,
+    )
+    .join("\n");
+  const moves = serializeLine(tree.moves);
+  return `${headerLines}\n\n${moves}${moves ? " " : ""}${result}`.trim();
+}
+
 export function splitPgnGames(pgn: string): string[] {
   const games: string[] = [];
   let currentLines: string[] = [];
@@ -273,23 +348,6 @@ export function splitPgnGames(pgn: string): string[] {
   return games;
 }
 
-function getLineForPath(
-  tree: PgnTree,
-  linePath: PgnPath,
-): PgnNode[] | null {
-  if (linePath.length % 2 !== 0) return null;
-  let line = tree.moves;
-
-  for (let index = 0; index < linePath.length; index += 2) {
-    const anchor = line[linePath[index]];
-    const variation = anchor?.variations[linePath[index + 1]];
-    if (!variation) return null;
-    line = variation;
-  }
-
-  return line;
-}
-
 function splitHeaders(pgn: string): {
   headers: Record<string, string>;
   body: string;
@@ -315,7 +373,10 @@ function splitHeaders(pgn: string): {
 }
 
 function tokenize(body: string): string[] {
-  return body.match(/\{[^}]*\}|;[^\r\n]*|\(|\)|\$[0-9]+|[^\s{}();]+/g) ?? [];
+  return (
+    body.match(/\{(?:\\.|[^\\}])*\}|;[^\r\n]*|\(|\)|\$[0-9]+|[^\s{}();]+/g) ??
+    []
+  );
 }
 
 function removeMoveNumber(token: string): string {
@@ -336,4 +397,111 @@ function removeAnnotation(token: string): { san: string; nag?: number } {
 
 function joinText(first: string, second: string): string {
   return [first, second].filter(Boolean).join(" ");
+}
+
+function parseComment(comment: string): {
+  comment: string;
+  arrows: PgnArrow[];
+  highlights: PgnHighlight[];
+} {
+  const arrows: PgnArrow[] = [];
+  const highlights: PgnHighlight[] = [];
+  const visibleComment = comment
+    .replace(/\[%cal\s+([^\]]*)\]/gi, (_match, values: string) => {
+      for (const value of values.split(",")) {
+        const match = value.trim().match(/^([GRYB])([a-h][1-8])([a-h][1-8])$/i);
+        if (match) {
+          arrows.push({
+            color: annotationColor(match[1]),
+            from: match[2] as Square,
+            to: match[3] as Square,
+          });
+        }
+      }
+      return " ";
+    })
+    .replace(/\[%csl\s+([^\]]*)\]/gi, (_match, values: string) => {
+      for (const value of values.split(",")) {
+        const match = value.trim().match(/^([GRYB])([a-h][1-8])$/i);
+        if (match) {
+          highlights.push({
+            color: annotationColor(match[1]),
+            square: match[2] as Square,
+          });
+        }
+      }
+      return " ";
+    })
+    .replace(/\\([\\{}])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return { comment: visibleComment, arrows, highlights };
+}
+
+function annotationColor(letter: string): PgnAnnotationColor {
+  switch (letter.toUpperCase()) {
+    case "G":
+      return "green";
+    case "R":
+      return "red";
+    case "Y":
+      return "yellow";
+    default:
+      return "blue";
+  }
+}
+
+function serializeLine(line: PgnNode[]): string {
+  const tokens: string[] = [];
+  for (const node of line) {
+    const moveNumber =
+      node.ply % 2 === 1
+        ? `${Math.ceil(node.ply / 2)}.`
+        : `${node.ply / 2}...`;
+    tokens.push(moveNumber, node.san);
+    for (const nag of node.nags) tokens.push(serializeNag(nag));
+
+    const comment = serializeComment(node);
+    if (comment) tokens.push(comment);
+    for (const variation of node.variations) {
+      tokens.push(`(${serializeLine(variation)})`);
+    }
+  }
+  return tokens.join(" ");
+}
+
+function serializeNag(nag: number): string {
+  return `$${nag}`;
+}
+
+function serializeComment(node: PgnNode): string {
+  const directives: string[] = [];
+  if (node.arrows.length) {
+    directives.push(
+      `[%cal ${node.arrows.map((arrow) => `${annotationLetter(arrow.color)}${arrow.from}${arrow.to}`).join(",")}]`,
+    );
+  }
+  if (node.highlights.length) {
+    directives.push(
+      `[%csl ${node.highlights.map((highlight) => `${annotationLetter(highlight.color)}${highlight.square}`).join(",")}]`,
+    );
+  }
+
+  const text = [node.comment.trim(), ...directives].filter(Boolean).join(" ");
+  if (!text) return "";
+  return `{${text.replace(/\\/g, "\\\\").replace(/[{}]/g, "\\$&")}}`;
+}
+
+function annotationLetter(color: PgnAnnotationColor): string {
+  switch (color) {
+    case "green":
+      return "G";
+    case "red":
+      return "R";
+    case "yellow":
+      return "Y";
+    case "blue":
+      return "B";
+  }
 }

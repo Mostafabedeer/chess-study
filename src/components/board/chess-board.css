@@ -13,6 +13,7 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 6px;
+  touch-action: none;
 }
 
 .chess-board cg-board {

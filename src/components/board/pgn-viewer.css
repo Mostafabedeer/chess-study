@@ -32,11 +32,23 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.pgn-editor-aside {
+  flex-direction: column;
+}
+
+.pgn-editor-layout {
+  grid-template-areas:
+    "board"
+    "aside";
+}
+
 @media (min-width: 1024px) {
   .study-editor-grid {
     grid-template-columns: 240px minmax(0, 1fr);
   }
+}
 
+@media (min-width: 1280px) {
   .pgn-viewer-layout {
     grid-template-areas:
       "board aside"
@@ -49,5 +61,10 @@
 
   .pgn-viewer-aside {
     flex-direction: column;
+  }
+
+  .pgn-editor-layout {
+    grid-template-areas: "board aside";
+    grid-template-columns: minmax(0, 560px) minmax(300px, 360px);
   }
 }

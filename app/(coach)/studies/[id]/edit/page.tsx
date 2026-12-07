@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import PgnViewer from "@/src/components/board/PgnViewer";
 import ChapterManager from "@/src/components/coach/studies/ChapterManager";
+import PgnEditor from "@/src/components/coach/studies/PgnEditor";
 import StudyEditorHeader from "@/src/components/coach/studies/StudyEditorHeader";
 import { AddChapterDialog, ImportPgnDialog } from "@/src/components/coach/studies/ChapterDialogs";
 import { getStudyEditorData, isUuid } from "@/src/lib/data/studies";
@@ -45,13 +45,12 @@ export default async function StudyEditorPage({
         />
         <section className="min-w-0 p-4 sm:p-6">
           {activeChapter ? (
-            <>
-              <h1 className="mb-4 text-xl font-semibold">{activeChapter.title}</h1>
-              <PgnViewer
-                pgn={activeChapter.pgn}
-                orientation={activeChapter.orientation === "black" ? "black" : "white"}
-              />
-            </>
+            <PgnEditor
+              studyId={data.study.id}
+              studyTitle={data.study.title}
+              chapter={activeChapter}
+              chapters={data.chapters}
+            />
           ) : (
             <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-border bg-panel px-5 py-12 text-center">
               <h1 className="text-xl font-semibold">No chapters yet</h1>

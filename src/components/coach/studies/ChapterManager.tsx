@@ -5,7 +5,6 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AddChapterDialog,
-  EditChapterPgnDialog,
   ImportPgnDialog,
   RenameChapterDialog,
 } from "@/src/components/coach/studies/ChapterDialogs";
@@ -153,11 +152,6 @@ function ChapterItem({
             studyId={studyId}
             chapterId={chapter.id}
             title={chapter.title}
-          />
-          <EditChapterPgnDialog
-            studyId={studyId}
-            chapterId={chapter.id}
-            pgn={chapter.pgn}
           />
           {!demoMode && (
             <button type="button" disabled={pending} onClick={remove} className={menuButton}>

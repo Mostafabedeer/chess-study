@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DrawShape } from "chessground/draw";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import MoveList from "@/src/components/board/MoveList";
+import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
 import "./pgn-viewer.css";
 import {
   getMainLine,
@@ -148,7 +149,7 @@ function PgnViewerContent({
           lastMove={
             currentNode ? [currentNode.from, currentNode.to] : undefined
           }
-          shapes={shapes}
+          shapes={[...(shapes ?? []), ...getPgnNodeShapes(currentNode)]}
           viewOnly
         />
       </div>
