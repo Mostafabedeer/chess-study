@@ -54,7 +54,12 @@
 }
 
 .session-board-main .chess-board-frame {
+  max-width: min(720px, max(320px, calc(100vh - 220px)));
+}
+
+.session-board-main .game-player-label {
   max-width: 720px;
+  margin-inline: auto;
 }
 
 .session-board-controls {
@@ -92,13 +97,34 @@
       minmax(220px, 0.8fr)
       minmax(0, 1.45fr)
       minmax(300px, 0.95fr);
-    min-height: calc(100vh - 120px);
+    height: calc(100vh - 121px);
+    min-height: 0;
     align-items: stretch;
     gap: 24px;
   }
 
   .session-context {
     display: flex;
+  }
+
+  .session-game-board .chess-board-frame,
+  .session-game-board .game-player-label,
+  .session-game-board .session-board-controls {
+    max-width: min(720px, max(320px, calc(100vh - 320px)));
+  }
+
+  .session-game-board .chess-board-frame {
+    margin-inline: auto;
+  }
+
+  .session-side {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .session-notes-panel {
+    position: static;
   }
 
   .session-context > * {

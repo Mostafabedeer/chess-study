@@ -213,7 +213,7 @@ export default function GameSessionMode({
               </Link>
             </section>
           </aside>
-          <section className="session-board-main session-board">
+          <section className="session-board-main session-board session-game-board">
             <div className="mb-3">
               <GamePlayerLabel
                 name={black}

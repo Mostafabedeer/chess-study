@@ -256,7 +256,7 @@ function PgnViewerContent({
 
       <aside className="pgn-viewer-aside">
         {asidePanel}
-        <section aria-label="Move list">
+        <section aria-label="Move list" className="pgn-viewer-move-list">
           <MoveList
             tree={tree}
             currentPath={currentPath}

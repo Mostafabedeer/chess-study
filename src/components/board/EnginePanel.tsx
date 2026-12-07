@@ -71,9 +71,11 @@ export default function EnginePanel({
         </label>
       </div>
 
-      {enabled && (
-        <EngineAnalysis fen={fen} multiPv={multiPv} depth={depth} />
-      )}
+      <div className="mt-4 h-14 min-w-0 overflow-y-auto">
+        {enabled && (
+          <EngineAnalysis fen={fen} multiPv={multiPv} depth={depth} />
+        )}
+      </div>
     </section>
   );
 }
@@ -154,33 +156,38 @@ function EngineAnalysis({
   }, [depth, fen, multiPv, ready]);
 
   return (
-    <div className="mt-4 space-y-3">
+    <div className="space-y-1">
       {!ready && !error && (
-        <p role="status" className="text-sm text-text-muted">
+        <p role="status" className="text-xs text-text-muted">
           Starting engine...
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-error-border">
+        <p role="alert" className="text-xs text-error-border">
           Engine unavailable: {error}
         </p>
       )}
       {ready && !error && lines.length === 0 && (
-        <p role="status" className="text-sm text-text-muted">
+        <p role="status" className="text-xs text-text-muted">
           Analysing position...
         </p>
       )}
       {lines.map((line) => (
         <div
           key={line.multipv}
-          className="grid grid-cols-[auto_1fr] gap-x-3 text-sm text-text-soft"
+          className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xs text-text-soft"
         >
-          <span className="font-mono font-semibold text-text">
+          <span className="shrink-0 font-mono font-semibold text-text">
             {formatScore(line.score)}
           </span>
-          <span className="font-mono">{line.principalVariation}</span>
-          <span className="col-start-2 text-xs text-text-muted">
-            Depth {line.depth}
+          <span
+            title={line.principalVariation}
+            className="min-w-0 flex-1 truncate font-mono text-[10px]"
+          >
+            {formatPrincipalVariation(line.principalVariation)}
+          </span>
+          <span className="shrink-0 text-[10px] text-text-muted">
+            d{line.depth}
           </span>
         </div>
       ))}
@@ -199,4 +206,21 @@ function formatScore(score: EngineLine["score"]): string {
   }
   const pawns = score.value / 100;
   return `${pawns > 0 ? "+" : ""}${pawns.toFixed(1)}`;
+}
+
+function formatPrincipalVariation(principalVariation: string): string {
+  const moves: string[] = [];
+  let moveNumber = "";
+
+  for (const token of principalVariation.trim().split(/\s+/)) {
+    if (moves.length === 8) break;
+    if (/^\d+\.(?:\.\.)?$/.test(token)) {
+      if (moves.length === 0) moveNumber = token;
+      continue;
+    }
+    moves.push(`${moveNumber}${token}`);
+    moveNumber = "";
+  }
+
+  return moves.join(" ");
 }
