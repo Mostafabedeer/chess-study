@@ -64,11 +64,6 @@
   flex-direction: column;
 }
 
-.study-editor-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .pgn-editor-aside {
   flex-direction: column;
 }
@@ -80,10 +75,6 @@
 }
 
 @media (min-width: 1024px) {
-  .study-editor-grid {
-    grid-template-columns: 240px minmax(0, 1fr);
-  }
-
   .pgn-viewer-layout-with-context {
     grid-template-areas:
       "context context"

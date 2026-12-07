@@ -1,10 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import ChapterManager from "@/src/components/coach/studies/ChapterManager";
 import PgnEditor from "@/src/components/coach/studies/PgnEditor";
-import StudyEditorHeader from "@/src/components/coach/studies/StudyEditorHeader";
-import { AddChapterDialog } from "@/src/components/coach/studies/ChapterDialogs";
 import type { PgnPositionReference } from "@/src/lib/chess/pgn";
-import { getStudyEditorData, isUuid } from "@/src/lib/data/studies";
+import { getStudyChapterData, isUuid } from "@/src/lib/data/studies";
 
 export const instant = false;
 
@@ -23,7 +21,7 @@ export default async function StudyEditorPage({
   const [{ id }, search] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
 
-  const data = await getStudyEditorData(id);
+  const data = await getStudyChapterData(id);
   if (!data) notFound();
 
   const requestedChapter = Array.isArray(search.chapter)
@@ -41,48 +39,30 @@ export default async function StudyEditorPage({
     plyValue && Number.isSafeInteger(ply) && ply > 0 && san && fen
       ? { ply, san, fen }
       : null;
-  const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
-
   return (
-    <main className="mx-auto max-w-[1600px]">
-      <StudyEditorHeader
-        study={data.study}
-        categories={data.categories}
-        students={data.students}
-        assignedStudentIds={data.assignedStudentIds}
-        activeChapterId={activeChapter?.id ?? null}
-        demoMode={demoMode}
-      />
-      <div className="study-editor-grid">
-        <ChapterManager
+    <main className="mx-auto max-w-[1600px] p-4 sm:p-6">
+      {activeChapter ? (
+        <PgnEditor
           studyId={data.study.id}
+          studyTitle={data.study.title}
+          chapter={activeChapter}
           chapters={data.chapters}
-          activeChapterId={activeChapter?.id ?? null}
-          demoMode={demoMode}
-          studies={data.studyOptions}
+          initialPosition={initialPosition}
         />
-        <section className="min-w-0 p-4 sm:p-6">
-          {activeChapter ? (
-            <PgnEditor
-              studyId={data.study.id}
-              studyTitle={data.study.title}
-              chapter={activeChapter}
-              chapters={data.chapters}
-              initialPosition={initialPosition}
-            />
-          ) : (
-            <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-border bg-panel px-5 py-12 text-center">
-              <h1 className="text-xl font-semibold">No chapters yet</h1>
-              <p className="mt-2 max-w-md text-sm text-text-muted">
-                Add a chapter or import one or more PGN games to this study.
-              </p>
-              <div className="mt-5 flex flex-wrap justify-center gap-3">
-                <AddChapterDialog studyId={data.study.id} />
-              </div>
-            </div>
-          )}
-        </section>
-      </div>
+      ) : (
+        <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-border bg-panel px-5 py-12 text-center">
+          <h1 className="text-xl font-semibold">No chapters yet</h1>
+          <p className="mt-2 max-w-md text-sm text-text-muted">
+            Add a chapter or import one or more PGN games from the chapter page.
+          </p>
+          <Link
+            href={`/studies/${data.study.id}`}
+            className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            Manage chapters
+          </Link>
+        </div>
+      )}
     </main>
   );
 }

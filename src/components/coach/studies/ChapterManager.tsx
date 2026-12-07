@@ -26,7 +26,7 @@ export default function ChapterManager({
   studies: { id: string; title: string }[];
 }) {
   return (
-    <aside className="min-w-0 border-b border-border bg-background p-4 lg:border-r lg:border-b-0">
+    <aside className="min-w-0 border-b border-border bg-background p-4">
       <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
         Chapters
       </h2>

@@ -55,7 +55,7 @@ export async function createStudyAction(
   if (error) return { error: `Could not create study: ${error.message}` };
 
   revalidateStudies(study.id);
-  redirect(`/studies/${study.id}/edit`);
+  redirect(`/studies/${study.id}`);
 }
 
 export async function updateStudyDetailsAction(
@@ -720,6 +720,10 @@ function isDemoMode(): boolean {
 
 function revalidateStudies(studyId?: string): void {
   revalidatePath("/studies");
+  revalidatePath("/studies/[id]", "page");
   revalidatePath("/studies/[id]/edit", "page");
-  if (studyId) revalidatePath(`/studies/${studyId}/edit`);
+  if (studyId) {
+    revalidatePath(`/studies/${studyId}`);
+    revalidatePath(`/studies/${studyId}/edit`);
+  }
 }

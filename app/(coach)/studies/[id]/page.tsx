@@ -1,13 +1,9 @@
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import StudyChapterPicker, {
-  StudyChapterPickerFallback,
-} from "@/src/components/studies/StudyChapterPicker";
-import {
-  getStudyChapterSelectionData,
-  isUuid,
-} from "@/src/lib/data/studies";
+import ChapterManager from "@/src/components/coach/studies/ChapterManager";
+import StudyEditorHeader from "@/src/components/coach/studies/StudyEditorHeader";
+import { getStudyEditorData, isUuid } from "@/src/lib/data/studies";
 
 export const instant = false;
 
@@ -17,7 +13,7 @@ export default function StudyChaptersPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<StudyChapterPickerFallback />}>
+    <Suspense fallback={<StudyManagementFallback />}>
       <StudyChaptersContent params={params} />
     </Suspense>
   );
@@ -32,23 +28,43 @@ async function StudyChaptersContent({
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const data = await getStudyChapterSelectionData(id);
+  const data = await getStudyEditorData(id);
   if (!data) notFound();
 
   return (
-    <StudyChapterPicker
-      studyTitle={data.study.title}
-      backHref="/studies"
-      backLabel="Studies"
-      chapters={data.chapters}
-      chapterHref={(chapterId) =>
-        `/studies/${data.study.id}/edit?chapter=${chapterId}`
-      }
-      emptyMessage="This study does not have any chapters yet."
-      emptyAction={{
-        href: `/studies/${data.study.id}/edit`,
-        label: "Open editor to add a chapter",
-      }}
-    />
+    <main className="mx-auto max-w-[1600px]">
+      <StudyEditorHeader
+        study={data.study}
+        categories={data.categories}
+        students={data.students}
+        assignedStudentIds={data.assignedStudentIds}
+        activeChapterId={data.chapters[0]?.id ?? null}
+        demoMode={process.env.NEXT_PUBLIC_DEMO_MODE === "true"}
+      />
+      <ChapterManager
+        studyId={data.study.id}
+        chapters={data.chapters}
+        activeChapterId={null}
+        demoMode={process.env.NEXT_PUBLIC_DEMO_MODE === "true"}
+        studies={data.studyOptions}
+      />
+    </main>
+  );
+}
+
+function StudyManagementFallback() {
+  return (
+    <main className="mx-auto max-w-[1600px]" aria-busy="true">
+      <header className="flex min-h-[72px] items-center justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
+        <div className="h-4 w-56 rounded bg-panel-2" />
+        <div className="h-11 w-96 max-w-full rounded-lg bg-panel-2" />
+      </header>
+      <section className="p-4">
+        <div className="h-3 w-24 rounded bg-panel-2" />
+        <div className="mt-3 h-11 rounded-lg bg-panel-2" />
+        <div className="mt-4 h-11 rounded-lg bg-panel-2" />
+        <div className="mt-2 h-11 rounded-lg bg-panel-2" />
+      </section>
+    </main>
   );
 }
