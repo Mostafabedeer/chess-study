@@ -476,11 +476,51 @@ function EditorContent({
   const canPromote =
     isInVariation || (currentNode?.variations.length ?? 0) > 0;
   const displayedShapes = getPgnNodeShapes(currentNode);
+  const navigationControls = (
+    <>
+      <button
+        type="button"
+        aria-label="First move"
+        onClick={selectFirst}
+        disabled={!state.currentPath}
+        className={navigationButton}
+      >
+        |&lt;
+      </button>
+      <button
+        type="button"
+        aria-label="Previous move"
+        onClick={movePrevious}
+        disabled={!state.currentPath}
+        className={navigationButton}
+      >
+        &lt;
+      </button>
+      <button
+        type="button"
+        aria-label="Next move"
+        onClick={moveNext}
+        disabled={!nextPath}
+        className={`${navigationButton} bg-accent font-semibold text-accent-text`}
+      >
+        &gt;
+      </button>
+      <button
+        type="button"
+        aria-label="Last move"
+        onClick={() => lastPath && dispatch({ type: "select", path: lastPath })}
+        disabled={!lastPath || isLastMainMove}
+        className={navigationButton}
+      >
+        &gt;|
+      </button>
+    </>
+  );
 
   return (
     <section className="pgn-editor min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <h1 className="truncate text-xl font-semibold">{chapter.title}</h1>
           <span
             role="status"
@@ -513,6 +553,12 @@ function EditorContent({
               </span>
             )}
           </span>
+          <nav
+            aria-label="Move navigation"
+            className="pgn-editor-toolbar-navigation hidden shrink-0 items-center gap-0 xl:flex"
+          >
+            {navigationControls}
+          </nav>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SessionStartDialog
@@ -625,44 +671,9 @@ function EditorContent({
             )}
             <nav
               aria-label="Move navigation"
-              className="pgn-viewer-navigation mt-4 flex items-center justify-center gap-3"
+              className="pgn-viewer-navigation pgn-editor-bottom-navigation mt-4 flex items-center justify-center gap-3"
             >
-              <button
-                type="button"
-                aria-label="First move"
-                onClick={selectFirst}
-                disabled={!state.currentPath}
-                className={navigationButton}
-              >
-                |&lt;
-              </button>
-              <button
-                type="button"
-                aria-label="Previous move"
-                onClick={movePrevious}
-                disabled={!state.currentPath}
-                className={navigationButton}
-              >
-                &lt;
-              </button>
-              <button
-                type="button"
-                aria-label="Next move"
-                onClick={moveNext}
-                disabled={!nextPath}
-                className={`${navigationButton} bg-accent font-semibold text-accent-text`}
-              >
-                &gt;
-              </button>
-              <button
-                type="button"
-                aria-label="Last move"
-                onClick={() => lastPath && dispatch({ type: "select", path: lastPath })}
-                disabled={!lastPath || isLastMainMove}
-                className={navigationButton}
-              >
-                &gt;|
-              </button>
+              {navigationControls}
             </nav>
           </div>
         </div>

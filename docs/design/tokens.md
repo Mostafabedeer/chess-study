@@ -38,7 +38,7 @@ Match the screenshots in `docs/design/`.
 
 ## Board sizes in the designs
 
-Study editor up to 640px, session mode and game detail up to 720px, student viewer up to 640px on desktop (context left, move details right) and full width on a phone. Boards stay fluid within their available column width.
+Study editor, session mode and game detail up to 720px, student viewer up to 640px on desktop (context left, move details right) and full width on a phone. Boards stay fluid within their available column width.
 
 ## Demo banner
 

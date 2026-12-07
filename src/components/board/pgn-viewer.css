@@ -284,3 +284,25 @@
     max-width: min(640px, max(320px, calc(100dvh - 248px)));
   }
 }
+
+@media (min-width: 1280px) {
+  main.study-editor-page {
+    padding-top: 12px;
+    padding-bottom: 8px;
+  }
+
+  .study-editor-page .pgn-editor-toolbar-navigation button {
+    min-width: 36px;
+    padding-inline: 8px;
+  }
+
+  .study-editor-page .pgn-editor-bottom-navigation {
+    display: none;
+  }
+
+  .study-editor-page .pgn-editor-layout .chess-board-frame,
+  .study-editor-page .pgn-editor-layout .pgn-viewer-board > div {
+    max-width: min(720px, max(320px, calc(100vh - 136px)));
+    max-width: min(720px, max(320px, calc(100dvh - 136px)));
+  }
+}
