@@ -30,7 +30,7 @@ export default async function GameDetailPage({
   const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   return (
-    <main className="mx-auto max-w-[1800px] px-4 py-8 sm:px-6 lg:px-8">
+    <main className="game-detail-page mx-auto max-w-[1800px] px-4 py-8 sm:px-6 lg:px-8">
       <GameViewer
         pgn={game.pgn}
         white={game.white}
