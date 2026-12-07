@@ -10,10 +10,10 @@ Roles: **coach** (one coach owns all content) and **student**. Student screens a
 | `coach-home.md` | Dashboard, settings |
 | `coach-studies.md` | Studies list, new study, manage categories, study editor, share study |
 | `coach-session.md` | Session mode (engine off and on) |
-| `coach-games.md` | Games database, game detail, import PGN |
+| `coach-games.md` | Games database, game detail, game session, import PGN |
 | `coach-students.md` | Students, invite student, comments inbox |
 | `student.md` | My studies, study viewer |
 | `states.md` | Loading, error and empty states, open decisions |
 
 ## Routes
-`/login`, `/forgot-password`, `/accept-invite/[token]`, `/dashboard`, `/studies`, `/studies/[id]/edit`, `/session/[studyId]?student=[id]`, `/games`, `/games/[id]`, `/students`, `/comments`, `/settings`, `/my-studies`, `/my-studies/[id]`.
+`/login`, `/forgot-password`, `/accept-invite/[token]`, `/dashboard`, `/studies`, `/studies/[id]/edit`, `/session/[studyId]?student=[id]`, `/session/game/[gameId]`, `/games`, `/games/[id]`, `/students`, `/comments`, `/settings`, `/my-studies`, `/my-studies/[id]`.

@@ -11,7 +11,11 @@ Title, "Import PGN". Search box plus filters (result, opening, year). Table: whi
 ### Coach: game detail: `/games/[id]`
 
 ![Coach: game detail](../design/images/game-detail.png)
-Board (520px) with player names, game title and details, move list. Buttons: "Add to study" (choose a study, creates a chapter), "Open in session". Engine row (off).
+Responsive three-zone layout: game title, details, and actions on the left; a prominent board (up to 720px) with player names in the center; move list and engine on the right. Buttons: "Add to study" (choose a study, creates a chapter), "Open in session". Engine off by default. On narrower screens, context moves above the board and the move list stacks below.
+
+### Coach: game session: `/session/game/[gameId]`
+
+The same context-left, board-center, moves-and-engine-right layout. Pieces can be moved for temporary analysis, which is not saved to the game. Keep player names, navigation, orientation controls, promotion choices, and the engine available.
 
 ### Dialog: import PGN
 

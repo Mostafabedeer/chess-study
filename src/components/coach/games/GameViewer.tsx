@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import type { PgnNode } from "@/src/lib/chess/pgn";
 import { parsePgn } from "@/src/lib/chess/pgn";
 import EnginePanel from "@/src/components/board/EnginePanel";
@@ -12,12 +13,14 @@ export default function GameViewer({
   whiteElo,
   black,
   blackElo,
+  contextPanel,
 }: {
   pgn: string;
   white: string | null;
   whiteElo: number | null;
   black: string | null;
   blackElo: number | null;
+  contextPanel: ReactNode;
 }) {
   const parsed = useMemo(() => parsePgn(pgn), [pgn]);
   const [fen, setFen] = useState(() => (parsed.ok ? parsed.tree.initialFen : ""));
@@ -38,27 +41,31 @@ export default function GameViewer({
   }
 
   return (
-    <section className="min-w-0">
-      <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
-        <span className="min-w-0 truncate font-medium">{black || "Unknown"}</span>
-        <span className="shrink-0 text-sm text-text-muted">
-          {blackElo ? `(${blackElo})` : ""}
-        </span>
-      </div>
-      <PgnViewer pgn={pgn} onMoveSelected={handleMoveSelected} />
-      <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
-        <span className="min-w-0 truncate font-medium">{white || "Unknown"}</span>
-        <span className="shrink-0 text-sm text-text-muted">
-          {whiteElo ? `(${whiteElo})` : ""}
-        </span>
-      </div>
-      <div className="mt-4">
+    <PgnViewer
+      pgn={pgn}
+      onMoveSelected={handleMoveSelected}
+      contextPanel={contextPanel}
+      boardHeader={<PlayerLabel name={black} elo={blackElo} />}
+      boardFooter={<PlayerLabel name={white} elo={whiteElo} />}
+      asidePanel={
         <EnginePanel
           fen={fen || parsed.tree.initialFen}
           enabled={engineEnabled}
           onEnabledChange={setEngineEnabled}
         />
-      </div>
-    </section>
+      }
+      showMoveComment={false}
+    />
+  );
+}
+
+function PlayerLabel({ name, elo }: { name: string | null; elo: number | null }) {
+  return (
+    <div className="w-full max-w-[720px] flex items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
+      <span className="min-w-0 truncate font-medium">{name || "Unknown"}</span>
+      <span className="shrink-0 text-sm text-text-muted">
+        {elo ? `(${elo})` : ""}
+      </span>
+    </div>
   );
 }

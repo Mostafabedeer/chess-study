@@ -24,6 +24,11 @@ export interface PgnViewerProps {
   shapes?: DrawShape[];
   onMoveSelected?: (node: PgnNode | null) => void;
   commentPanel?: ReactNode;
+  contextPanel?: ReactNode;
+  boardHeader?: ReactNode;
+  boardFooter?: ReactNode;
+  asidePanel?: ReactNode;
+  showMoveComment?: boolean;
   selectFirstMove?: boolean;
 }
 
@@ -33,6 +38,11 @@ export default function PgnViewer({
   shapes,
   onMoveSelected,
   commentPanel,
+  contextPanel,
+  boardHeader,
+  boardFooter,
+  asidePanel,
+  showMoveComment = true,
   selectFirstMove = false,
 }: PgnViewerProps) {
   const parsed = useMemo(() => parsePgn(pgn), [pgn]);
@@ -56,6 +66,11 @@ export default function PgnViewer({
       shapes={shapes}
       onMoveSelected={onMoveSelected}
       commentPanel={commentPanel}
+      contextPanel={contextPanel}
+      boardHeader={boardHeader}
+      boardFooter={boardFooter}
+      asidePanel={asidePanel}
+      showMoveComment={showMoveComment}
       selectFirstMove={selectFirstMove}
     />
   );
@@ -67,6 +82,11 @@ function PgnViewerContent({
   shapes,
   onMoveSelected,
   commentPanel,
+  contextPanel,
+  boardHeader,
+  boardFooter,
+  asidePanel,
+  showMoveComment,
   selectFirstMove,
 }: {
   tree: PgnTree;
@@ -74,6 +94,11 @@ function PgnViewerContent({
   shapes?: DrawShape[];
   onMoveSelected?: (node: PgnNode | null) => void;
   commentPanel?: ReactNode;
+  contextPanel?: ReactNode;
+  boardHeader?: ReactNode;
+  boardFooter?: ReactNode;
+  asidePanel?: ReactNode;
+  showMoveComment: boolean;
   selectFirstMove: boolean;
 }) {
   const [currentPath, setCurrentPath] = useState<PgnPath | null>(() =>
@@ -165,8 +190,14 @@ function PgnViewerContent({
   }, [moveNext, movePrevious, moveToVariation]);
 
   return (
-    <div className="pgn-viewer-layout">
+    <div
+      className={`pgn-viewer-layout${contextPanel ? " pgn-viewer-layout-with-context" : ""}`}
+    >
+      {contextPanel && (
+        <aside className="pgn-viewer-context">{contextPanel}</aside>
+      )}
       <div className="pgn-viewer-board">
+        {boardHeader}
         <ChessBoard
           fen={currentNode?.fen ?? tree.initialFen}
           orientation={orientation}
@@ -176,6 +207,7 @@ function PgnViewerContent({
           shapes={[...(shapes ?? []), ...getPgnNodeShapes(currentNode)]}
           viewOnly
         />
+        {boardFooter}
       </div>
 
       <nav
@@ -230,18 +262,21 @@ function PgnViewerContent({
             onSelect={(path) => setCurrentPath(path)}
           />
         </section>
-        <section className="rounded-xl border border-border bg-panel p-4 sm:p-5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-            {currentNode ? `Comment on ${currentNode.san}` : "Move comment"}
-          </h2>
-          <p className="mt-3 whitespace-pre-wrap text-[15px] leading-6 text-text-soft">
-            {currentNode?.comment ||
-              (currentNode
-                ? "No comment for this move."
-                : "Select a move to see its comment.")}
-          </p>
-          {commentPanel}
-        </section>
+        {showMoveComment && (
+          <section className="rounded-xl border border-border bg-panel p-4 sm:p-5">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+              {currentNode ? `Comment on ${currentNode.san}` : "Move comment"}
+            </h2>
+            <p className="mt-3 whitespace-pre-wrap text-[15px] leading-6 text-text-soft">
+              {currentNode?.comment ||
+                (currentNode
+                  ? "No comment for this move."
+                  : "Select a move to see its comment.")}
+            </p>
+            {commentPanel}
+          </section>
+        )}
+        {asidePanel}
       </aside>
     </div>
   );

@@ -27,6 +27,11 @@ export default function GameSessionMode({
   whiteElo,
   black,
   blackElo,
+  event,
+  opening,
+  eco,
+  date,
+  result,
 }: {
   gameId: string;
   pgn: string;
@@ -34,6 +39,11 @@ export default function GameSessionMode({
   whiteElo: number | null;
   black: string | null;
   blackElo: number | null;
+  event: string | null;
+  opening: string | null;
+  eco: string | null;
+  date: string | null;
+  result: string | null;
 }) {
   const parsed = useMemo(() => parsePgn(pgn), [pgn]);
   const [tree, setTree] = useState(parsed.ok ? parsed.tree : null);
@@ -174,9 +184,32 @@ export default function GameSessionMode({
       </header>
 
       <div className="session-main">
-        <div className="session-board-layout">
-          <section className="session-board-main">
-            <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
+        <div className="session-workspace">
+          <aside className="session-context">
+            <section className="rounded-xl border border-border bg-panel p-4">
+              <h2 className="text-sm font-semibold">Game details</h2>
+              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
+                <dt className="text-text-muted">Result</dt>
+                <dd className="text-text-soft">{formatResult(result)}</dd>
+                <dt className="text-text-muted">Opening</dt>
+                <dd className="text-text-soft">
+                  {opening || "Unknown"}{eco ? ` (${eco})` : ""}
+                </dd>
+                <dt className="text-text-muted">Event</dt>
+                <dd className="break-words text-text-soft">{event || "—"}</dd>
+                <dt className="text-text-muted">Date</dt>
+                <dd className="text-text-soft">{date || "Unknown"}</dd>
+              </dl>
+              <Link
+                href={`/games/${gameId}`}
+                className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                Game details
+              </Link>
+            </section>
+          </aside>
+          <section className="session-board-main session-board">
+            <div className="session-player-label mb-3 flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
               <span className="min-w-0 truncate font-medium">{black || "Unknown"}</span>
               <span className="shrink-0 text-sm text-text-muted">
                 {blackElo ? `(${blackElo})` : ""}
@@ -191,7 +224,7 @@ export default function GameSessionMode({
               onMove={applyMove}
               viewOnly={false}
             />
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
+            <div className="session-player-label mt-3 flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
               <span className="min-w-0 truncate font-medium">{white || "Unknown"}</span>
               <span className="shrink-0 text-sm text-text-muted">
                 {whiteElo ? `(${whiteElo})` : ""}
@@ -302,6 +335,14 @@ export default function GameSessionMode({
       </div>
     </main>
   );
+}
+
+function formatResult(result: string | null): string {
+  if (result === "1-0") return "White won";
+  if (result === "0-1") return "Black won";
+  if (result === "1/2-1/2") return "Draw";
+  if (result === "*") return "Unfinished";
+  return result || "Unknown";
 }
 
 const sessionButton =

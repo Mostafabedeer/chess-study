@@ -38,6 +38,11 @@ async function GameSessionContent({
       whiteElo={game.white_elo}
       black={game.black}
       blackElo={game.black_elo}
+      event={game.event}
+      opening={game.opening}
+      eco={game.eco}
+      date={game.date}
+      result={game.result}
     />
   );
 }
@@ -49,9 +54,10 @@ function SessionFallback() {
         <div className="h-6 w-40 animate-pulse rounded bg-panel-2" />
         <div className="h-11 w-28 animate-pulse rounded-lg bg-panel-2" />
       </header>
-      <div className="mx-auto max-w-[1360px] p-6">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,640px)_minmax(300px,420px)]">
-          <div className="aspect-square w-full max-w-[640px] animate-pulse rounded-xl bg-panel-2" />
+      <div className="mx-auto max-w-[1800px] p-6">
+        <div className="grid gap-6 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.45fr)_minmax(300px,0.95fr)]">
+          <div className="h-64 animate-pulse rounded-xl bg-panel-2" />
+          <div className="aspect-square w-full max-w-[720px] animate-pulse rounded-xl bg-panel-2" />
           <div className="h-64 rounded-xl bg-panel-2" />
         </div>
       </div>

@@ -13,28 +13,39 @@
 }
 
 .session-main {
-  max-width: 1360px;
+  max-width: 1800px;
   margin: 0 auto;
   padding: 24px;
 }
 
+.session-workspace {
+  display: grid;
+  grid-template-areas:
+    "context"
+    "board"
+    "side";
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.session-context {
+  grid-area: context;
+  min-width: 0;
+}
+
 .session-chapter-switcher {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .session-board-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 640px) minmax(300px, 420px);
-  align-items: start;
-  justify-content: center;
-  gap: 24px;
+  display: contents;
 }
 
 .session-board-main {
+  grid-area: board;
   min-width: 0;
 }
 
@@ -42,16 +53,21 @@
   min-width: 0;
 }
 
-.session-board .chess-board-frame {
-  max-width: 640px;
+.session-board-main .chess-board-frame {
+  max-width: 720px;
+}
+
+.session-player-label {
+  max-width: 720px;
 }
 
 .session-board-controls {
-  max-width: 640px;
+  max-width: 720px;
   margin: 16px auto 0;
 }
 
 .session-side {
+  grid-area: side;
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -63,12 +79,28 @@
   top: 16px;
 }
 
-@media (max-width: 1023px) {
-  .session-board-layout {
-    grid-template-columns: minmax(0, 680px);
-    justify-content: center;
+@media (min-width: 1024px) {
+  .session-workspace {
+    grid-template-areas:
+      "context context"
+      "board side";
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.9fr);
+    gap: 20px;
   }
+}
 
+@media (min-width: 1280px) {
+  .session-workspace {
+    grid-template-areas: "context board side";
+    grid-template-columns:
+      minmax(220px, 0.8fr)
+      minmax(0, 1.45fr)
+      minmax(300px, 0.95fr);
+    gap: 24px;
+  }
+}
+
+@media (max-width: 1023px) {
   .session-notes-panel {
     position: static;
   }
@@ -85,7 +117,6 @@
   }
 
   .session-chapter-switcher {
-    align-items: stretch;
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

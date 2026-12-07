@@ -84,41 +84,56 @@ export default function SessionMode({
 
       {activeChapter ? (
         <div className="session-main">
-          <div className="session-chapter-switcher">
-            <button
-              type="button"
-              disabled={activeIndex <= 0}
-              onClick={() => {
-                const previousChapter = chapters[activeIndex - 1];
-                if (previousChapter) router.push(chapterHref(previousChapter));
-              }}
-              className={chapterButton}
-            >
-              Previous chapter
-            </button>
-            <p className="min-w-0 flex-1 text-center text-sm text-text-muted">
-              Chapter {activeIndex + 1} of {chapters.length}:{" "}
-              {activeChapter.title}
-            </p>
-            <button
-              type="button"
-              disabled={activeIndex < 0 || activeIndex >= chapters.length - 1}
-              onClick={() => {
-                const nextChapter = chapters[activeIndex + 1];
-                if (nextChapter) router.push(chapterHref(nextChapter));
-              }}
-              className={chapterButton}
-            >
-              Next chapter
-            </button>
+          <div className="session-workspace">
+            <aside className="session-context">
+              <section className="rounded-xl border border-border bg-panel p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                  Chapter {activeIndex + 1} of {chapters.length}
+                </p>
+                <h2 className="mt-2 break-words text-base font-semibold">
+                  {activeChapter.title}
+                </h2>
+                <nav
+                  aria-label="Chapter navigation"
+                  className="session-chapter-switcher mt-4"
+                >
+                  <button
+                    type="button"
+                    disabled={activeIndex <= 0}
+                    onClick={() => {
+                      const previousChapter = chapters[activeIndex - 1];
+                      if (previousChapter) {
+                        router.push(chapterHref(previousChapter));
+                      }
+                    }}
+                    className={chapterButton}
+                  >
+                    Previous chapter
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      activeIndex < 0 || activeIndex >= chapters.length - 1
+                    }
+                    onClick={() => {
+                      const nextChapter = chapters[activeIndex + 1];
+                      if (nextChapter) router.push(chapterHref(nextChapter));
+                    }}
+                    className={chapterButton}
+                  >
+                    Next chapter
+                  </button>
+                </nav>
+              </section>
+            </aside>
+            <SessionBoard
+              key={activeChapter.id}
+              studyId={studyId}
+              studentId={studentId}
+              initialNotes={initialNotes}
+              chapter={activeChapter}
+            />
           </div>
-          <SessionBoard
-            key={activeChapter.id}
-            studyId={studyId}
-            studentId={studentId}
-            initialNotes={initialNotes}
-            chapter={activeChapter}
-          />
         </div>
       ) : (
         <div className="mx-auto mt-12 max-w-xl rounded-xl border border-border bg-panel p-6 text-center">
