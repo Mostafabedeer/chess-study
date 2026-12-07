@@ -8,11 +8,13 @@ import MoveList from "@/src/components/board/MoveList";
 import {
   getNextPath,
   getNodeForPath,
+  getPathForPosition,
   getPreviousPath,
   parsePgn,
   treeToPgn,
   type PgnAnnotationColor,
   type PgnPath,
+  type PgnPositionReference,
   type PgnTree,
 } from "@/src/lib/chess/pgn";
 import {
@@ -62,6 +64,7 @@ interface PgnEditorProps {
   studyTitle: string;
   chapter: ChapterRow;
   chapters: ChapterRow[];
+  initialPosition?: PgnPositionReference | null;
 }
 
 export default function PgnEditor(props: PgnEditorProps) {
@@ -91,14 +94,24 @@ function EditorContent({
   studyTitle,
   chapter,
   chapters,
+  initialPosition,
   initialTree,
 }: PgnEditorProps & { initialTree: PgnTree }) {
   const initialOrientation: "white" | "black" =
     chapter.orientation === "black" ? "black" : "white";
   const [state, dispatch] = useReducer(
     studyEditorReducer,
-    { tree: initialTree, orientation: initialOrientation },
-    ({ tree, orientation }) => createStudyEditorState(tree, orientation),
+    {
+      tree: initialTree,
+      orientation: initialOrientation,
+      currentPath: initialPosition
+        ? getPathForPosition(initialTree, initialPosition)
+        : null,
+    },
+    ({ tree, orientation, currentPath }) => ({
+      ...createStudyEditorState(tree, orientation),
+      currentPath,
+    }),
   );
   const [savedRevision, setSavedRevision] = useState(0);
   const [saveState, setSaveState] = useState<

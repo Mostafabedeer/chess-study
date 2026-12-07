@@ -39,6 +39,12 @@ export type PgnParseResult =
 
 export type PgnPath = number[];
 
+export interface PgnPositionReference {
+  ply: number;
+  san: string;
+  fen: string;
+}
+
 interface ParseFrame {
   game: Chess;
   moves: PgnNode[];
@@ -217,6 +223,37 @@ export function getNodeForPath(
   if (path.length === 0 || path.length % 2 === 0) return null;
   const line = getLineForPath(tree, path.slice(0, -1));
   return line?.[path[path.length - 1]] ?? null;
+}
+
+export function getPathForPosition(
+  tree: PgnTree,
+  position: PgnPositionReference,
+): PgnPath | null {
+  function findInLine(line: PgnNode[], linePath: PgnPath): PgnPath | null {
+    for (let index = 0; index < line.length; index += 1) {
+      const node = line[index];
+      const path = [...linePath, index];
+      if (
+        node.ply === position.ply &&
+        node.san === position.san &&
+        node.fen === position.fen
+      ) {
+        return path;
+      }
+
+      for (let variationIndex = 0; variationIndex < node.variations.length; variationIndex += 1) {
+        const variationPath = findInLine(
+          node.variations[variationIndex],
+          [...path, variationIndex],
+        );
+        if (variationPath) return variationPath;
+      }
+    }
+
+    return null;
+  }
+
+  return findInLine(tree.moves, []);
 }
 
 export function getNextPath(

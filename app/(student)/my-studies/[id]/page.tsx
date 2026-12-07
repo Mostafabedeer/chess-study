@@ -1,9 +1,10 @@
 import Link from "next/link";
-import PgnViewer from "@/src/components/board/PgnViewer";
 import StudentChapterNavigation from "@/src/components/student/StudentChapterNavigation";
+import StudentStudyViewer from "@/src/components/student/StudentStudyViewer";
 import {
   getStudentStudyData,
 } from "@/src/lib/data/students";
+import { getStudentChapterComments } from "@/src/lib/data/comments";
 import { isUuid } from "@/src/lib/data/studies";
 
 export const instant = false;
@@ -28,6 +29,9 @@ export default async function StudentStudyPage({
     data.chapters.find((chapter) => chapter.id === requestedChapter) ??
     data.chapters[0] ??
     null;
+  const commentData = activeChapter
+    ? await getStudentChapterComments(activeChapter.id)
+    : { studentId: data.studentId, comments: [] };
 
   return (
     <div className="student-study-layout">
@@ -75,35 +79,17 @@ export default async function StudentStudyPage({
               activeChapterId={activeChapter.id}
             />
             <div className="student-study-viewer px-4 lg:px-0">
-              <PgnViewer
+              <StudentStudyViewer
                 key={activeChapter.id}
+                chapterId={activeChapter.id}
+                studentId={data.studentId}
                 pgn={activeChapter.pgn}
                 orientation={
                   activeChapter.orientation === "black" ? "black" : "white"
                 }
+                comments={commentData.comments}
               />
             </div>
-            <section className="mt-5 px-4 lg:px-0">
-              <div className="flex flex-col gap-2 rounded-xl border border-border bg-panel p-4 sm:flex-row">
-                <label className="sr-only" htmlFor="ask-coach">
-                  Ask your coach about this move
-                </label>
-                <input
-                  id="ask-coach"
-                  disabled
-                  placeholder="Ask your coach about this move"
-                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-4 text-text-muted"
-                />
-                <button
-                  type="button"
-                  disabled
-                  title="Coming soon"
-                  className="min-h-11 rounded-lg bg-panel-2 px-5 text-text-soft disabled:cursor-not-allowed disabled:opacity-70"
-                >
-                  Coming soon
-                </button>
-              </div>
-            </section>
           </>
         ) : (
           <p className="mx-4 rounded-xl border border-border bg-panel p-5 text-text-muted lg:mx-0">

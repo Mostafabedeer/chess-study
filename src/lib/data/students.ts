@@ -227,10 +227,11 @@ export async function getStudentStudiesPageData() {
 }
 
 export async function getStudentStudyData(studyId: string): Promise<{
+  studentId: string;
   study: Pick<Study, "id" | "title">;
   chapters: Pick<Chapter, "id" | "title" | "position" | "pgn" | "orientation">[];
 } | null> {
-  const { supabase } = await requireStudent();
+  const { supabase, user } = await requireStudent();
   const { data: study, error: studyError } = await supabase
     .from("studies")
     .select("id,title")
@@ -260,5 +261,5 @@ export async function getStudentStudyData(studyId: string): Promise<{
     throw new Error(`Could not load study chapters: ${chaptersError.message}`);
   }
 
-  return { study, chapters };
+  return { studentId: user.id, study, chapters };
 }

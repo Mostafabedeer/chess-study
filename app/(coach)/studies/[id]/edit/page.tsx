@@ -3,6 +3,7 @@ import ChapterManager from "@/src/components/coach/studies/ChapterManager";
 import PgnEditor from "@/src/components/coach/studies/PgnEditor";
 import StudyEditorHeader from "@/src/components/coach/studies/StudyEditorHeader";
 import { AddChapterDialog, ImportPgnDialog } from "@/src/components/coach/studies/ChapterDialogs";
+import type { PgnPositionReference } from "@/src/lib/chess/pgn";
 import { getStudyEditorData, isUuid } from "@/src/lib/data/studies";
 
 export const instant = false;
@@ -12,7 +13,12 @@ export default async function StudyEditorPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ chapter?: string | string[] }>;
+  searchParams: Promise<{
+    chapter?: string | string[];
+    ply?: string | string[];
+    san?: string | string[];
+    fen?: string | string[];
+  }>;
 }) {
   const [{ id }, search] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
@@ -27,6 +33,14 @@ export default async function StudyEditorPage({
     data.chapters.find((chapter) => chapter.id === requestedChapter) ??
     data.chapters[0] ??
     null;
+  const plyValue = Array.isArray(search.ply) ? search.ply[0] : search.ply;
+  const san = Array.isArray(search.san) ? search.san[0] : search.san;
+  const fen = Array.isArray(search.fen) ? search.fen[0] : search.fen;
+  const ply = Number(plyValue);
+  const initialPosition: PgnPositionReference | null =
+    plyValue && Number.isSafeInteger(ply) && ply > 0 && san && fen
+      ? { ply, san, fen }
+      : null;
   const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   return (
@@ -52,6 +66,7 @@ export default async function StudyEditorPage({
               studyTitle={data.study.title}
               chapter={activeChapter}
               chapters={data.chapters}
+              initialPosition={initialPosition}
             />
           ) : (
             <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-border bg-panel px-5 py-12 text-center">

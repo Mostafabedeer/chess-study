@@ -121,9 +121,11 @@ export type Database = {
           body: string
           chapter_id: string
           created_at: string
+          fen: string | null
           id: string
           parent_id: string | null
           ply: number | null
+          san: string | null
         }
         ComputedFields: never
         Insert: {
@@ -131,18 +133,22 @@ export type Database = {
           body: string
           chapter_id: string
           created_at?: string
+          fen?: string | null
           id?: string
           parent_id?: string | null
           ply?: number | null
+          san?: string | null
         }
         Update: {
           author_id?: string
           body?: string
           chapter_id?: string
           created_at?: string
+          fen?: string | null
           id?: string
           parent_id?: string | null
           ply?: number | null
+          san?: string | null
         }
         Relationships: [
           {

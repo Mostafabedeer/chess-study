@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DrawShape } from "chessground/draw";
+import type { ReactNode } from "react";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import MoveList from "@/src/components/board/MoveList";
 import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
@@ -12,6 +13,7 @@ import {
   getNodeForPath,
   getPreviousPath,
   parsePgn,
+  type PgnNode,
   type PgnPath,
   type PgnTree,
 } from "@/src/lib/chess/pgn";
@@ -20,12 +22,18 @@ export interface PgnViewerProps {
   pgn: string;
   orientation?: "white" | "black";
   shapes?: DrawShape[];
+  onMoveSelected?: (node: PgnNode | null) => void;
+  commentPanel?: ReactNode;
+  selectFirstMove?: boolean;
 }
 
 export default function PgnViewer({
   pgn,
   orientation = "white",
   shapes,
+  onMoveSelected,
+  commentPanel,
+  selectFirstMove = false,
 }: PgnViewerProps) {
   const parsed = useMemo(() => parsePgn(pgn), [pgn]);
 
@@ -46,6 +54,9 @@ export default function PgnViewer({
       tree={parsed.tree}
       orientation={orientation}
       shapes={shapes}
+      onMoveSelected={onMoveSelected}
+      commentPanel={commentPanel}
+      selectFirstMove={selectFirstMove}
     />
   );
 }
@@ -54,15 +65,24 @@ function PgnViewerContent({
   tree,
   orientation,
   shapes,
+  onMoveSelected,
+  commentPanel,
+  selectFirstMove,
 }: {
   tree: PgnTree;
   orientation: "white" | "black";
   shapes?: DrawShape[];
+  onMoveSelected?: (node: PgnNode | null) => void;
+  commentPanel?: ReactNode;
+  selectFirstMove: boolean;
 }) {
-  const [currentPath, setCurrentPath] = useState<PgnPath | null>(null);
+  const [currentPath, setCurrentPath] = useState<PgnPath | null>(() =>
+    selectFirstMove && tree.moves.length > 0 ? [0] : null,
+  );
   const mainLine = getMainLine(tree);
   const currentNode =
     currentPath === null ? null : getNodeForPath(tree, currentPath);
+  const selectedNode = currentNode ?? null;
   const firstPath = tree.moves.length > 0 ? [0] : null;
   const lastMainLinePath =
     mainLine.length > 0 ? [mainLine.length - 1] : null;
@@ -105,6 +125,10 @@ function PgnViewerContent({
     },
     [currentPath, tree],
   );
+
+  useEffect(() => {
+    onMoveSelected?.(selectedNode);
+  }, [onMoveSelected, selectedNode]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -216,6 +240,7 @@ function PgnViewerContent({
                 ? "No comment for this move."
                 : "Select a move to see its comment.")}
           </p>
+          {commentPanel}
         </section>
       </aside>
     </div>

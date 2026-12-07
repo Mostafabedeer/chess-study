@@ -7,9 +7,16 @@ const links = [
   { label: "Studies", href: "/studies" },
   { label: "Games", href: "/games" },
   { label: "Students", href: "/students" },
+  { label: "Comments", href: "/comments" },
 ];
 
-export default function CoachNavigation({ name }: { name: string }) {
+export default function CoachNavigation({
+  name,
+  newCommentCount,
+}: {
+  name: string;
+  newCommentCount: number;
+}) {
   const pathname = usePathname();
 
   return (
@@ -29,6 +36,11 @@ export default function CoachNavigation({ name }: { name: string }) {
               key={link.href}
               href={link.href}
               aria-current={active ? "page" : undefined}
+              aria-label={
+                link.href === "/comments" && newCommentCount > 0
+                  ? `Comments, ${newCommentCount} new`
+                  : undefined
+              }
               className={`flex h-full items-center border-b-2 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 active
                   ? "border-accent text-text"
@@ -36,6 +48,14 @@ export default function CoachNavigation({ name }: { name: string }) {
               }`}
             >
               {link.label}
+              {link.href === "/comments" && newCommentCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="ml-1.5 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-text"
+                >
+                  {newCommentCount > 99 ? "99+" : newCommentCount}
+                </span>
+              )}
             </Link>
           );
         })}

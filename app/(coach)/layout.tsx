@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import CoachNavigation from "@/src/components/coach/CoachNavigation";
+import { getCoachNewCommentCount } from "@/src/lib/data/comments";
 import { requireCoach } from "@/src/lib/data/studies";
 
 export const instant = false;
@@ -9,11 +10,15 @@ export default async function CoachLayout({
 }: {
   children: ReactNode;
 }) {
-  const { profile } = await requireCoach();
+  const { supabase, user, profile } = await requireCoach();
+  const newCommentCount = await getCoachNewCommentCount(supabase, user.id);
 
   return (
     <>
-      <CoachNavigation name={profile.full_name ?? "Coach"} />
+      <CoachNavigation
+        name={profile.full_name ?? "Coach"}
+        newCommentCount={newCommentCount}
+      />
       {children}
     </>
   );
