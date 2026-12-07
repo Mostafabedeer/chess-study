@@ -5,8 +5,11 @@ import Link from "next/link";
 import type { PieceSymbol, Square } from "chess.js";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import EnginePanel from "@/src/components/board/EnginePanel";
+import BoardDisplayOptions from "@/src/components/board/BoardDisplayOptions";
+import BoardStage from "@/src/components/board/BoardStage";
 import MoveList from "@/src/components/board/MoveList";
 import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
+import { useBoardDisplayOptions } from "@/src/components/board/useBoardDisplayOptions";
 import GamePlayerLabel from "@/src/components/coach/games/GamePlayerLabel";
 import {
   formatPgnClock,
@@ -21,6 +24,8 @@ import {
   getLegalDestinations,
   playEditorMove,
 } from "@/src/lib/chess/editor";
+import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
+import type { EngineLine } from "@/src/lib/chess/engine";
 import "./../session-mode.css";
 
 export default function GameSessionMode({
@@ -49,10 +54,13 @@ export default function GameSessionMode({
   result: string | null;
 }) {
   const parsed = useMemo(() => parsePgn(pgn), [pgn]);
+  const { options: boardOptions, setOptions: setBoardOptions } =
+    useBoardDisplayOptions();
   const [tree, setTree] = useState(parsed.ok ? parsed.tree : null);
   const [currentPath, setCurrentPath] = useState<PgnPath | null>(null);
   const [orientation, setOrientation] = useState<"white" | "black">("white");
   const [engineEnabled, setEngineEnabled] = useState(false);
+  const [evaluation, setEvaluation] = useState<EngineLine | null>(null);
   const [promotion, setPromotion] = useState<{
     from: Square;
     to: Square;
@@ -236,15 +244,28 @@ export default function GameSessionMode({
                 clock={formatPgnClock(clocks.black)}
               />
             </div>
-            <ChessBoard
-              fen={currentNode?.fen ?? tree.initialFen}
-              orientation={orientation}
-              lastMove={currentNode ? [currentNode.from, currentNode.to] : null}
-              shapes={getPgnNodeShapes(currentNode)}
-              legalDests={legalDests}
-              onMove={applyMove}
-              viewOnly={false}
+            <BoardDisplayOptions
+              options={boardOptions}
+              onChange={setBoardOptions}
             />
+            <BoardStage
+              orientation={orientation}
+              evaluation={engineEnabled ? evaluation?.score : null}
+            >
+              <ChessBoard
+                fen={currentNode?.fen ?? tree.initialFen}
+                orientation={orientation}
+                lastMove={currentNode ? [currentNode.from, currentNode.to] : null}
+                annotationSquare={currentNode?.to}
+                moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
+                showMoveAnnotations={boardOptions.moveAnnotations}
+                showCoordinates={boardOptions.coordinates}
+                shapes={getPgnNodeShapes(currentNode)}
+                legalDests={legalDests}
+                onMove={applyMove}
+                viewOnly={false}
+              />
+            </BoardStage>
             <div className="mt-3">
               <GamePlayerLabel
                 name={white}
@@ -347,6 +368,7 @@ export default function GameSessionMode({
               fen={currentNode?.fen ?? tree.initialFen}
               enabled={engineEnabled}
               onEnabledChange={setEngineEnabled}
+              onPrimaryLineChange={setEvaluation}
             />
             <section aria-label="Move list">
               <MoveList

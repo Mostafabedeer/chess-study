@@ -6,8 +6,11 @@ import { useRouter } from "next/navigation";
 import type { PieceSymbol, Square } from "chess.js";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import EnginePanel from "@/src/components/board/EnginePanel";
+import BoardDisplayOptions from "@/src/components/board/BoardDisplayOptions";
+import BoardStage from "@/src/components/board/BoardStage";
 import MoveList from "@/src/components/board/MoveList";
 import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
+import { useBoardDisplayOptions } from "@/src/components/board/useBoardDisplayOptions";
 import { saveChapterEditorAction } from "@/src/lib/data/study-actions";
 import { saveSessionNoteAction } from "@/src/lib/data/session-actions";
 import {
@@ -23,6 +26,8 @@ import {
   getLegalDestinations,
   playEditorMove,
 } from "@/src/lib/chess/editor";
+import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
+import type { EngineLine } from "@/src/lib/chess/engine";
 import type { Tables } from "@/src/types/database.types";
 import "./session-mode.css";
 
@@ -206,6 +211,8 @@ function SessionBoardContent({
   chapter: Chapter;
   initialTree: PgnTree;
 }) {
+  const { options: boardOptions, setOptions: setBoardOptions } =
+    useBoardDisplayOptions();
   const [savedTree, setSavedTree] = useState(initialTree);
   const [analysisTree, setAnalysisTree] = useState<PgnTree | null>(null);
   const [currentPath, setCurrentPath] = useState<PgnPath | null>(
@@ -215,6 +222,7 @@ function SessionBoardContent({
     chapter.orientation === "black" ? "black" : "white",
   );
   const [engineEnabled, setEngineEnabled] = useState(false);
+  const [evaluation, setEvaluation] = useState<EngineLine | null>(null);
   const [promotion, setPromotion] = useState<{
     from: Square;
     to: Square;
@@ -409,15 +417,28 @@ function SessionBoardContent({
   return (
     <div className="session-board-layout">
       <section className="session-board-main">
-        <ChessBoard
-          fen={currentNode?.fen ?? tree.initialFen}
-          orientation={orientation}
-          lastMove={currentNode ? [currentNode.from, currentNode.to] : null}
-          shapes={getPgnNodeShapes(currentNode)}
-          legalDests={legalDests}
-          onMove={applyMove}
-          viewOnly={false}
+        <BoardDisplayOptions
+          options={boardOptions}
+          onChange={setBoardOptions}
         />
+        <BoardStage
+          orientation={orientation}
+          evaluation={engineEnabled ? evaluation?.score : null}
+        >
+          <ChessBoard
+            fen={currentNode?.fen ?? tree.initialFen}
+            orientation={orientation}
+            lastMove={currentNode ? [currentNode.from, currentNode.to] : null}
+            annotationSquare={currentNode?.to}
+            moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
+            showMoveAnnotations={boardOptions.moveAnnotations}
+            showCoordinates={boardOptions.coordinates}
+            shapes={getPgnNodeShapes(currentNode)}
+            legalDests={legalDests}
+            onMove={applyMove}
+            viewOnly={false}
+          />
+        </BoardStage>
         {promotion && (
           <div
             role="group"
@@ -543,6 +564,7 @@ function SessionBoardContent({
           fen={currentNode?.fen ?? tree.initialFen}
           enabled={engineEnabled}
           onEnabledChange={setEngineEnabled}
+          onPrimaryLineChange={setEvaluation}
         />
         <section aria-label="Move list">
           <MoveList

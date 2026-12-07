@@ -13,6 +13,20 @@
   --arrow: #e8a33d;
   --error-bg: #2a1a1a;
   --error-border: #6b2f2f;
+  --move-quality-blunder: #db3031;
+  --move-quality-blunder-text: #ffffff;
+  --move-quality-mistake: #f2b01e;
+  --move-quality-mistake-text: #14171c;
+  --move-quality-inaccuracy: #56b4e9;
+  --move-quality-inaccuracy-text: #14171c;
+  --move-quality-dubious: #b48ae6;
+  --move-quality-dubious-text: #14171c;
+  --move-quality-good: #81b64c;
+  --move-quality-good-text: #14171c;
+  --move-quality-brilliant: #26a69a;
+  --move-quality-brilliant-text: #14171c;
+  --evaluation-white: #ffffff;
+  --evaluation-black: #14171c;
 }
 
 @theme {
@@ -28,6 +42,20 @@
   --color-arrow: #e8a33d;
   --color-error-bg: #2a1a1a;
   --color-error-border: #6b2f2f;
+  --color-move-quality-blunder: #db3031;
+  --color-move-quality-blunder-text: #ffffff;
+  --color-move-quality-mistake: #f2b01e;
+  --color-move-quality-mistake-text: #14171c;
+  --color-move-quality-inaccuracy: #56b4e9;
+  --color-move-quality-inaccuracy-text: #14171c;
+  --color-move-quality-dubious: #b48ae6;
+  --color-move-quality-dubious-text: #14171c;
+  --color-move-quality-good: #81b64c;
+  --color-move-quality-good-text: #14171c;
+  --color-move-quality-brilliant: #26a69a;
+  --color-move-quality-brilliant-text: #14171c;
+  --color-evaluation-white: #ffffff;
+  --color-evaluation-black: #14171c;
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, Menlo, monospace;
 }

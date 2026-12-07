@@ -5,6 +5,9 @@ import type { DrawShape } from "chessground/draw";
 import type { ReactNode } from "react";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import MoveList from "@/src/components/board/MoveList";
+import BoardDisplayOptions from "@/src/components/board/BoardDisplayOptions";
+import BoardStage from "@/src/components/board/BoardStage";
+import { useBoardDisplayOptions } from "@/src/components/board/useBoardDisplayOptions";
 import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
 import "./pgn-viewer.css";
 import {
@@ -17,6 +20,8 @@ import {
   type PgnPath,
   type PgnTree,
 } from "@/src/lib/chess/pgn";
+import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
+import type { EngineLine } from "@/src/lib/chess/engine";
 
 export interface PgnViewerProps {
   pgn: string;
@@ -28,6 +33,7 @@ export interface PgnViewerProps {
   boardHeader?: ReactNode;
   boardFooter?: ReactNode;
   asidePanel?: ReactNode;
+  evaluation?: EngineLine | null;
   showNavigation?: boolean;
   navigationMobileOnly?: boolean;
   showMoveComment?: boolean;
@@ -44,6 +50,7 @@ export default function PgnViewer({
   boardHeader,
   boardFooter,
   asidePanel,
+  evaluation,
   showNavigation = true,
   navigationMobileOnly = false,
   showMoveComment = true,
@@ -74,6 +81,7 @@ export default function PgnViewer({
       boardHeader={boardHeader}
       boardFooter={boardFooter}
       asidePanel={asidePanel}
+      evaluation={evaluation}
       showNavigation={showNavigation}
       navigationMobileOnly={navigationMobileOnly}
       showMoveComment={showMoveComment}
@@ -92,6 +100,7 @@ function PgnViewerContent({
   boardHeader,
   boardFooter,
   asidePanel,
+  evaluation,
   showNavigation,
   navigationMobileOnly,
   showMoveComment,
@@ -106,11 +115,13 @@ function PgnViewerContent({
   boardHeader?: ReactNode;
   boardFooter?: ReactNode;
   asidePanel?: ReactNode;
+  evaluation?: EngineLine | null;
   showNavigation: boolean;
   navigationMobileOnly: boolean;
   showMoveComment: boolean;
   selectFirstMove: boolean;
 }) {
+  const { options, setOptions } = useBoardDisplayOptions();
   const [currentPath, setCurrentPath] = useState<PgnPath | null>(() =>
     selectFirstMove && tree.moves.length > 0 ? [0] : null,
   );
@@ -208,15 +219,22 @@ function PgnViewerContent({
       )}
       <div className="pgn-viewer-board">
         {boardHeader}
-        <ChessBoard
-          fen={currentNode?.fen ?? tree.initialFen}
-          orientation={orientation}
-          lastMove={
-            currentNode ? [currentNode.from, currentNode.to] : undefined
-          }
-          shapes={[...(shapes ?? []), ...getPgnNodeShapes(currentNode)]}
-          viewOnly
-        />
+        <BoardDisplayOptions options={options} onChange={setOptions} />
+        <BoardStage orientation={orientation} evaluation={evaluation?.score}>
+          <ChessBoard
+            fen={currentNode?.fen ?? tree.initialFen}
+            orientation={orientation}
+            lastMove={
+              currentNode ? [currentNode.from, currentNode.to] : undefined
+            }
+            annotationSquare={currentNode?.to}
+            moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
+            showMoveAnnotations={options.moveAnnotations}
+            showCoordinates={options.coordinates}
+            shapes={[...(shapes ?? []), ...getPgnNodeShapes(currentNode)]}
+            viewOnly
+          />
+        </BoardStage>
         {boardFooter}
       </div>
 

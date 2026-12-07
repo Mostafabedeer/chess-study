@@ -74,6 +74,10 @@
     "aside";
 }
 
+.pgn-editor-layout .board-display-options {
+  max-width: 560px;
+}
+
 @media (min-width: 1024px) {
   .pgn-viewer-layout-with-context {
     grid-template-areas:
@@ -196,6 +200,10 @@
   .pgn-editor-layout .chess-board-frame {
     max-width: 640px;
   }
+
+  .pgn-editor-layout .board-display-options {
+    max-width: inherit;
+  }
 }
 
 @media (min-width: 1280px) and (max-height: 900px) {
@@ -269,6 +277,11 @@
 
   .study-editor-page .pgn-viewer-board {
     min-height: 0;
+  }
+
+  .study-editor-page .pgn-editor-layout .chess-board-stage,
+  .study-editor-page .pgn-editor-layout .board-display-options {
+    max-width: inherit;
   }
 
   .study-editor-page .pgn-editor-aside {

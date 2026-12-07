@@ -1,6 +1,11 @@
 "use client";
 
 import type { PgnNode, PgnPath, PgnTree } from "@/src/lib/chess/pgn";
+import {
+  getMoveQualitySymbol,
+  MOVE_QUALITY_COLOR_TOKENS,
+  nagToSymbol,
+} from "@/src/lib/chess/annotations";
 
 export interface MoveListProps {
   tree: PgnTree;
@@ -46,6 +51,10 @@ function MoveLine({
         const selected =
           currentPath?.length === path.length &&
           currentPath.every((part, partIndex) => part === path[partIndex]);
+        const quality = getMoveQualitySymbol(node.nags);
+        const qualityColors = quality
+          ? MOVE_QUALITY_COLOR_TOKENS[quality]
+          : null;
         const moveNumber =
           node.ply % 2 === 1
             ? `${Math.ceil(node.ply / 2)}.`
@@ -64,15 +73,29 @@ function MoveLine({
                 aria-label={`Go to move ${moveNumber ?? ""}${node.san}`}
                 aria-current={selected ? "step" : undefined}
                 onClick={() => onSelect(path)}
-                className={`min-h-8 rounded px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                className={`min-h-11 rounded px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   selected
-                    ? "bg-accent font-semibold text-accent-text"
-                    : "text-text hover:bg-panel-2"
+                    ? "font-semibold ring-2 ring-accent ring-inset"
+                    : "hover:bg-panel-2"
+                } ${quality ? "" : "text-text"} ${
+                  qualityColors
+                    ? ""
+                    : selected
+                      ? "bg-panel-2 text-text"
+                      : ""
                 }`}
+                style={
+                  qualityColors
+                    ? {
+                        backgroundColor: `var(--${qualityColors.background})`,
+                        color: `var(--${qualityColors.text})`,
+                      }
+                    : undefined
+                }
               >
                 {node.san}
                 {node.nags.map((nag) => (
-                  <sup key={nag} className="ml-0.5 text-text-muted">
+                  <sup key={nag} className="ml-0.5">
                     {nagToSymbol(nag)}
                   </sup>
                 ))}
@@ -101,33 +124,4 @@ function MoveLine({
       })}
     </div>
   );
-}
-
-function nagToSymbol(nag: number): string {
-  switch (nag) {
-    case 1:
-      return "!";
-    case 2:
-      return "?";
-    case 3:
-      return "!!";
-    case 4:
-      return "??";
-    case 5:
-      return "!?";
-    case 6:
-      return "?!";
-    case 10:
-      return "=";
-    case 14:
-      return "+=";
-    case 15:
-      return "=+";
-    case 16:
-      return "±";
-    case 17:
-      return "∓";
-    default:
-      return `$${nag}`;
-  }
 }

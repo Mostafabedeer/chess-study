@@ -1,19 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { EngineLine, StockfishEngine } from "@/src/lib/chess/engine";
+import { getAdvantageLabel } from "@/src/lib/chess/annotations";
 
 export default function EnginePanel({
   fen,
   enabled,
   onEnabledChange,
+  onPrimaryLineChange,
 }: {
   fen: string;
   enabled: boolean;
   onEnabledChange: (enabled: boolean) => void;
+  onPrimaryLineChange?: (line: EngineLine | null) => void;
 }) {
   const [multiPv, setMultiPv] = useState(3);
   const [depth, setDepth] = useState(20);
+  const analysisKey = `${enabled}:${fen}:${multiPv}:${depth}`;
+  const [analysis, setAnalysis] = useState<{
+    key: string;
+    line: EngineLine | null;
+  } | null>(null);
+  const primaryLine = analysis?.key === analysisKey ? analysis.line : null;
+  const handlePrimaryLineChange = useCallback(
+    (line: EngineLine | null) => {
+      setAnalysis({ key: analysisKey, line });
+      onPrimaryLineChange?.(line);
+    },
+    [analysisKey, onPrimaryLineChange],
+  );
 
   return (
     <section className="rounded-xl border border-border bg-panel p-4 sm:p-5">
@@ -37,6 +53,22 @@ export default function EnginePanel({
           <span>{enabled ? "Coach only" : "Enable"}</span>
         </button>
       </div>
+
+      {enabled && primaryLine && (
+        <div className="mt-4 flex items-center gap-3 rounded-lg bg-panel-2 px-3 py-2">
+          <strong className="font-mono text-2xl font-semibold text-text">
+            {formatScore(primaryLine.score)}
+          </strong>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-text-soft">
+              Stockfish · depth {primaryLine.depth}
+            </p>
+            <p className="text-xs text-text-muted">
+              {getAdvantageLabel(primaryLine.score)}
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1 text-xs text-text-muted">
@@ -71,9 +103,14 @@ export default function EnginePanel({
         </label>
       </div>
 
-      <div className="mt-4 h-14 min-w-0 overflow-y-auto">
+      <div className="mt-4 min-w-0">
         {enabled && (
-          <EngineAnalysis fen={fen} multiPv={multiPv} depth={depth} />
+          <EngineAnalysis
+            fen={fen}
+            multiPv={multiPv}
+            depth={depth}
+            onPrimaryLineChange={handlePrimaryLineChange}
+          />
         )}
       </div>
     </section>
@@ -84,15 +121,32 @@ function EngineAnalysis({
   fen,
   multiPv,
   depth,
+  onPrimaryLineChange,
 }: {
   fen: string;
   multiPv: number;
   depth: number;
+  onPrimaryLineChange?: (line: EngineLine | null) => void;
 }) {
   const engineRef = useRef<StockfishEngine | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
-  const [lines, setLines] = useState<EngineLine[]>([]);
+  const [analysis, setAnalysis] = useState<{
+    key: string;
+    lines: EngineLine[];
+  } | null>(null);
+  const analysisKey = `${fen}:${multiPv}:${depth}`;
+  const activeAnalysisKey = useRef<string | null>(null);
+  const lines = analysis?.key === analysisKey ? analysis.lines : [];
+  const primaryLine = lines.find((line) => line.multipv === 1) ?? null;
+
+  useEffect(() => {
+    onPrimaryLineChange?.(primaryLine);
+  }, [onPrimaryLineChange, primaryLine]);
+
+  useEffect(() => {
+    return () => onPrimaryLineChange?.(null);
+  }, [onPrimaryLineChange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,15 +156,20 @@ function EngineAnalysis({
       .then(async ({ createStockfishEngine }) => {
         if (cancelled) return;
         setError("");
-        setLines([]);
-        engine = createStockfishEngine(setLines, (reason) => {
-          if (!cancelled) {
-            engine?.destroy();
-            if (engineRef.current === engine) engineRef.current = null;
-            setReady(false);
-            setError(reason);
-          }
-        });
+        engine = createStockfishEngine(
+          (nextLines) => {
+            const key = activeAnalysisKey.current;
+            if (key) setAnalysis({ key, lines: nextLines });
+          },
+          (reason) => {
+            if (!cancelled) {
+              engine?.destroy();
+              if (engineRef.current === engine) engineRef.current = null;
+              setReady(false);
+              setError(reason);
+            }
+          },
+        );
         engineRef.current = engine;
         await engine.start();
         if (cancelled) {
@@ -145,6 +204,7 @@ function EngineAnalysis({
       if (!engine) return;
       try {
         engine.setPosition(fen);
+        activeAnalysisKey.current = analysisKey;
         engine.analyse({ multiPv, depth });
       } catch (cause) {
         setError(
@@ -153,10 +213,10 @@ function EngineAnalysis({
       }
     }, 150);
     return () => window.clearTimeout(timeout);
-  }, [depth, fen, multiPv, ready]);
+  }, [analysisKey, depth, fen, multiPv, ready]);
 
   return (
-    <div className="space-y-1">
+    <div>
       {!ready && !error && (
         <p role="status" className="text-xs text-text-muted">
           Starting engine...
@@ -172,25 +232,27 @@ function EngineAnalysis({
           Analysing position...
         </p>
       )}
-      {lines.map((line) => (
-        <div
-          key={line.multipv}
-          className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xs text-text-soft"
-        >
-          <span className="shrink-0 font-mono font-semibold text-text">
-            {formatScore(line.score)}
-          </span>
-          <span
-            title={line.principalVariation}
-            className="min-w-0 flex-1 truncate font-mono text-[10px]"
+      <div className="max-h-14 min-w-0 space-y-1 overflow-y-auto">
+        {lines.map((line) => (
+          <div
+            key={line.multipv}
+            className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xs text-text-soft"
           >
-            {formatPrincipalVariation(line.principalVariation)}
-          </span>
-          <span className="shrink-0 text-[10px] text-text-muted">
-            d{line.depth}
-          </span>
-        </div>
-      ))}
+            <span className="shrink-0 font-mono font-semibold text-text">
+              {formatScore(line.score)}
+            </span>
+            <span
+              title={line.principalVariation}
+              className="min-w-0 flex-1 truncate font-mono text-[10px]"
+            >
+              {formatPrincipalVariation(line.principalVariation)}
+            </span>
+            <span className="shrink-0 text-[10px] text-text-muted">
+              d{line.depth}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

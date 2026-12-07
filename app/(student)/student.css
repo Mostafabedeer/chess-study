@@ -50,6 +50,14 @@
     max-width: 640px;
   }
 
+  .student-study-viewer .pgn-viewer-board .board-display-options {
+    max-width: 640px;
+  }
+
+  .student-study-viewer .pgn-viewer-board .chess-board-stage {
+    max-width: 640px;
+  }
+
   .student-study-viewer .pgn-viewer-aside {
     flex-direction: column;
   }

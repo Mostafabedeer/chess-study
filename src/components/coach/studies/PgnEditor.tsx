@@ -4,6 +4,9 @@ import type { PieceSymbol, Square } from "chess.js";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import EnginePanel from "@/src/components/board/EnginePanel";
+import BoardDisplayOptions from "@/src/components/board/BoardDisplayOptions";
+import BoardStage from "@/src/components/board/BoardStage";
+import { useBoardDisplayOptions } from "@/src/components/board/useBoardDisplayOptions";
 import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
 import MoveList from "@/src/components/board/MoveList";
 import "../../board/pgn-viewer.css";
@@ -30,6 +33,12 @@ import {
 } from "@/src/lib/chess/editor";
 import { saveChapterEditorAction } from "@/src/lib/data/study-actions";
 import type { ChapterRow } from "@/src/lib/data/studies";
+import {
+  MOVE_QUALITY_ANNOTATIONS,
+  getMoveQualitySymbol,
+  POSITION_ANNOTATIONS,
+} from "@/src/lib/chess/annotations";
+import type { EngineLine } from "@/src/lib/chess/engine";
 
 const COLORS: Array<{ value: PgnAnnotationColor; label: string }> = [
   { value: "green", label: "Green" },
@@ -37,23 +46,6 @@ const COLORS: Array<{ value: PgnAnnotationColor; label: string }> = [
   { value: "yellow", label: "Yellow" },
   { value: "blue", label: "Blue" },
 ];
-
-const MOVE_SYMBOLS = [
-  { symbol: "!", nag: 1 },
-  { symbol: "?", nag: 2 },
-  { symbol: "!!", nag: 3 },
-  { symbol: "??", nag: 4 },
-  { symbol: "!?", nag: 5 },
-  { symbol: "?!", nag: 6 },
-] as const;
-
-const POSITION_SYMBOLS = [
-  { symbol: "=", nag: 10 },
-  { symbol: "+=", nag: 14 },
-  { symbol: "=+", nag: 15 },
-  { symbol: "±", nag: 16 },
-  { symbol: "∓", nag: 17 },
-] as const;
 
 const PROMOTION_LABELS: Record<PieceSymbol, string> = {
   q: "Queen",
@@ -104,6 +96,8 @@ function EditorContent({
   initialPosition,
   initialTree,
 }: PgnEditorProps & { initialTree: PgnTree }) {
+  const { options: boardOptions, setOptions: setBoardOptions } =
+    useBoardDisplayOptions();
   const initialOrientation: "white" | "black" =
     chapter.orientation === "black" ? "black" : "white";
   const [state, dispatch] = useReducer(
@@ -133,6 +127,7 @@ function EditorContent({
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [downloadError, setDownloadError] = useState("");
   const [engineEnabled, setEngineEnabled] = useState(false);
+  const [evaluation, setEvaluation] = useState<EngineLine | null>(null);
   const [promotion, setPromotion] = useState<{
     from: Square;
     to: Square;
@@ -628,28 +623,41 @@ function EditorContent({
       <div className="pgn-viewer-layout pgn-editor-layout">
         <div className="pgn-viewer-board">
           <div className="w-full">
-            <ChessBoard
-              fen={
-                state.currentPath
-                  ? currentNode?.fen ?? state.tree.initialFen
-                  : state.tree.initialFen
-              }
-              orientation={state.orientation}
-              lastMove={
-                currentNode ? [currentNode.from, currentNode.to] : undefined
-              }
-              shapes={displayedShapes}
-              legalDests={legalDests}
-              drawingTool={
-                activeTool === "arrow" || activeTool === "highlight"
-                  ? activeTool
-                  : null
-              }
-              drawingColor={drawingColor}
-              onMove={onBoardMove}
-              onDraw={addDrawing}
-              viewOnly={false}
+            <BoardDisplayOptions
+              options={boardOptions}
+              onChange={setBoardOptions}
             />
+            <BoardStage
+              orientation={state.orientation}
+              evaluation={engineEnabled ? evaluation?.score : null}
+            >
+              <ChessBoard
+                fen={
+                  state.currentPath
+                    ? currentNode?.fen ?? state.tree.initialFen
+                    : state.tree.initialFen
+                }
+                orientation={state.orientation}
+                lastMove={
+                  currentNode ? [currentNode.from, currentNode.to] : undefined
+                }
+                annotationSquare={currentNode?.to}
+                moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
+                showMoveAnnotations={boardOptions.moveAnnotations}
+                showCoordinates={boardOptions.coordinates}
+                shapes={displayedShapes}
+                legalDests={legalDests}
+                drawingTool={
+                  activeTool === "arrow" || activeTool === "highlight"
+                    ? activeTool
+                    : null
+                }
+                drawingColor={drawingColor}
+                onMove={onBoardMove}
+                onDraw={addDrawing}
+                viewOnly={false}
+              />
+            </BoardStage>
             {promotion && (
               <div
                 role="group"
@@ -735,7 +743,10 @@ function EditorContent({
             )}
             {activeTool === "symbol" && currentNode && (
               <div className="mt-3 flex flex-wrap gap-2">
-                {[...MOVE_SYMBOLS, ...POSITION_SYMBOLS].map(({ symbol, nag }) => (
+                {[
+                  ...MOVE_QUALITY_ANNOTATIONS,
+                  ...POSITION_ANNOTATIONS,
+                ].map(({ symbol, nag }) => (
                   <button
                     key={nag}
                     type="button"
@@ -755,6 +766,7 @@ function EditorContent({
             fen={currentNode?.fen ?? state.tree.initialFen}
             enabled={engineEnabled}
             onEnabledChange={setEngineEnabled}
+            onPrimaryLineChange={setEvaluation}
           />
 
           <section aria-label="Move list">

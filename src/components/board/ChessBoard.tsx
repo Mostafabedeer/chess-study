@@ -6,6 +6,7 @@ import type { Api } from "chessground/api";
 import type { Config } from "chessground/config";
 import type { DrawBrushes, DrawShape } from "chessground/draw";
 import type { Square } from "chess.js";
+import { MOVE_QUALITY_COLOR_TOKENS, type MoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { PgnAnnotationColor } from "@/src/lib/chess/pgn";
 import "chessground/assets/chessground.base.css";
 import "./chess-board.css";
@@ -22,6 +23,10 @@ export interface ChessBoardProps {
   fen: string;
   orientation?: "white" | "black";
   lastMove?: [Square, Square] | null;
+  annotationSquare?: Square | null;
+  moveAnnotation?: MoveQualitySymbol | null;
+  showMoveAnnotations?: boolean;
+  showCoordinates?: boolean;
   shapes?: DrawShape[];
   viewOnly?: boolean;
   legalDests?: Map<Square, Square[]>;
@@ -40,6 +45,10 @@ export default function ChessBoard({
   fen,
   orientation = "white",
   lastMove,
+  annotationSquare,
+  moveAnnotation,
+  showMoveAnnotations = true,
+  showCoordinates = true,
   shapes = EMPTY_SHAPES,
   viewOnly = true,
   legalDests,
@@ -78,7 +87,7 @@ export default function ChessBoard({
       turnColor,
       lastMove: lastMove ?? undefined,
       viewOnly,
-      coordinates: true,
+      coordinates: showCoordinates,
       highlight: { lastMove: true },
       movable: {
         free: false,
@@ -105,7 +114,7 @@ export default function ChessBoard({
     } else {
       ground.current = Chessground(boardElement.current, config);
     }
-  }, [fen, orientation, lastMove, shapes, viewOnly, legalDests]);
+  }, [fen, orientation, lastMove, shapes, viewOnly, legalDests, showCoordinates]);
 
   function squareAt(clientX: number, clientY: number): Square | null {
     const element = boardElement.current;
@@ -219,27 +228,51 @@ export default function ChessBoard({
 
   return (
     <div className="chess-board-frame">
-      <div
-        ref={boardElement}
-        className="chess-board cg-wrap"
-        role={viewOnly ? "img" : "group"}
-        aria-label={`Chess position, ${orientation} side at the bottom`}
-        onContextMenu={(event) => {
-          if (!viewOnly) event.preventDefault();
-        }}
-        onPointerDownCapture={(event) => startDrawing(event, event.pointerId)}
-        onPointerMoveCapture={stopDrawingEvent}
-        onPointerUpCapture={(event) => endDrawing(event, event.pointerId)}
-        onPointerCancel={() => {
-          pointerStart.current = null;
-        }}
-        onMouseDownCapture={(event) => startDrawing(event, -1)}
-        onMouseMoveCapture={stopDrawingEvent}
-        onMouseUpCapture={(event) => endDrawing(event, -1)}
-        onTouchStartCapture={startTouchDrawing}
-        onTouchMoveCapture={stopTouchDrawingEvent}
-        onTouchEndCapture={endTouchDrawing}
-      />
+      <div className="chess-board-position">
+        <div
+          ref={boardElement}
+          className="chess-board cg-wrap"
+          role={viewOnly ? "img" : "group"}
+          aria-label={`Chess position, ${orientation} side at the bottom`}
+          onContextMenu={(event) => {
+            if (!viewOnly) event.preventDefault();
+          }}
+          onPointerDownCapture={(event) => startDrawing(event, event.pointerId)}
+          onPointerMoveCapture={stopDrawingEvent}
+          onPointerUpCapture={(event) => endDrawing(event, event.pointerId)}
+          onPointerCancel={() => {
+            pointerStart.current = null;
+          }}
+          onMouseDownCapture={(event) => startDrawing(event, -1)}
+          onMouseMoveCapture={stopDrawingEvent}
+          onMouseUpCapture={(event) => endDrawing(event, -1)}
+          onTouchStartCapture={startTouchDrawing}
+          onTouchMoveCapture={stopTouchDrawingEvent}
+          onTouchEndCapture={endTouchDrawing}
+        />
+        {showMoveAnnotations && moveAnnotation && annotationSquare && (() => {
+          const file = annotationSquare.charCodeAt(0) - 97;
+          const rank = Number(annotationSquare[1]);
+          const column = orientation === "white" ? file : 7 - file;
+          const row = orientation === "white" ? 8 - rank : rank - 1;
+          const colorTokens = MOVE_QUALITY_COLOR_TOKENS[moveAnnotation];
+
+          return (
+            <span
+              aria-hidden="true"
+              className="chess-move-annotation"
+              style={{
+                left: `${(column + 1) * 12.5}%`,
+                top: `${row * 12.5}%`,
+                backgroundColor: `var(--${colorTokens.background})`,
+                color: `var(--${colorTokens.text})`,
+              }}
+            >
+              {moveAnnotation}
+            </span>
+          );
+        })()}
+      </div>
     </div>
   );
 }

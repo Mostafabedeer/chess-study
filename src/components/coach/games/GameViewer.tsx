@@ -13,6 +13,7 @@ import { parsePgn } from "@/src/lib/chess/pgn";
 import EnginePanel from "@/src/components/board/EnginePanel";
 import PgnViewer from "@/src/components/board/PgnViewer";
 import GamePlayerLabel from "@/src/components/coach/games/GamePlayerLabel";
+import type { EngineLine } from "@/src/lib/chess/engine";
 
 export default function GameViewer({
   pgn,
@@ -36,6 +37,7 @@ export default function GameViewer({
     black: null,
   });
   const [engineEnabled, setEngineEnabled] = useState(false);
+  const [evaluation, setEvaluation] = useState<EngineLine | null>(null);
   const handleMoveSelected = useCallback(
     (node: PgnNode | null, path: PgnPath | null) => {
       if (!parsed.ok) return;
@@ -56,6 +58,7 @@ export default function GameViewer({
   return (
     <PgnViewer
       pgn={pgn}
+      evaluation={engineEnabled ? evaluation : null}
       onMoveSelected={handleMoveSelected}
       contextPanel={contextPanel}
       boardHeader={
@@ -79,6 +82,7 @@ export default function GameViewer({
           fen={fen || parsed.tree.initialFen}
           enabled={engineEnabled}
           onEnabledChange={setEngineEnabled}
+          onPrimaryLineChange={setEvaluation}
         />
       }
       navigationMobileOnly

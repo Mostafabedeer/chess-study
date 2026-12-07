@@ -57,6 +57,15 @@
   max-width: min(720px, max(320px, calc(100vh - 220px)));
 }
 
+.session-board-main .board-display-options {
+  max-width: min(720px, max(320px, calc(100vh - 220px)));
+  margin-inline: auto;
+}
+
+.session-board-main .chess-board-stage {
+  max-width: min(720px, max(320px, calc(100vh - 220px)));
+}
+
 .session-board-main .game-player-label {
   max-width: 720px;
   margin-inline: auto;
@@ -151,9 +160,25 @@
     margin-inline: auto;
   }
 
+  .session-board-main:not(.session-game-board) .board-display-options {
+    max-width: min(720px, max(320px, calc(100vh - 97px)));
+  }
+
+  .session-board-main:not(.session-game-board) .chess-board-stage {
+    max-width: min(720px, max(320px, calc(100vh - 97px)));
+  }
+
   .session-game-board .chess-board-frame,
   .session-game-board .game-player-label,
   .session-game-board .session-board-controls {
+    max-width: min(720px, max(320px, calc(100vh - 195px)));
+  }
+
+  .session-game-board .board-display-options {
+    max-width: min(720px, max(320px, calc(100vh - 195px)));
+  }
+
+  .session-game-board .chess-board-stage {
     max-width: min(720px, max(320px, calc(100vh - 195px)));
   }
 

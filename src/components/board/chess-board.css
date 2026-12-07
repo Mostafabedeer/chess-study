@@ -7,14 +7,49 @@
   background: #3e4961;
 }
 
-.chess-board {
+.chess-board-stage {
   position: relative;
   width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.chess-board-position {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+.chess-board {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 6px;
   container-type: inline-size;
   touch-action: none;
+}
+
+.chess-move-annotation {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  min-width: 1.65em;
+  height: 1.65em;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.18em;
+  border: 1px solid var(--evaluation-white);
+  border-radius: 9999px;
+  font-size: clamp(8px, 2.4cqw, 14px);
+  font-weight: 800;
+  line-height: 1;
+  transform: translate(-90%, 10%);
+  pointer-events: none;
+  user-select: none;
 }
 
 .chess-board cg-board {
@@ -141,6 +176,86 @@
 
 .chess-board coords.ranks coord:nth-child(even) {
   color: #dee3e6;
+}
+
+.evaluation-bar {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  bottom: 12px;
+  left: -44px;
+  width: 36px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--evaluation-black);
+  pointer-events: none;
+}
+
+.evaluation-bar-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--evaluation-black);
+}
+
+.evaluation-bar-white {
+  position: absolute;
+  right: 0;
+  left: 0;
+  background: var(--evaluation-white);
+  transition: height 350ms ease, top 350ms ease;
+}
+
+.evaluation-bar-middle {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--text-muted);
+  transform: translateY(-50%);
+}
+
+.evaluation-bar-score {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.evaluation-bar-score-white {
+  color: var(--evaluation-black);
+}
+
+.evaluation-bar-score-black {
+  color: var(--evaluation-white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evaluation-bar-white {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .evaluation-bar {
+    left: -12px;
+    width: 12px;
+    padding: 1px;
+  }
+
+  .evaluation-bar-score {
+    font-size: 8px;
+    writing-mode: vertical-rl;
+  }
 }
 
 /* Check: a1, d4 and h8 are dark; h1, a8 and e4 are light in either orientation. */
