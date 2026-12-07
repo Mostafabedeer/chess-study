@@ -85,6 +85,14 @@
 }
 
 @media (min-width: 1024px) {
+  .session-board-controls {
+    margin-top: 0;
+  }
+
+  .session-game-board .session-board-controls {
+    display: none;
+  }
+
   .session-move-navigation {
     display: none;
   }
@@ -99,13 +107,18 @@
 }
 
 @media (min-width: 1280px) {
+  .session-main {
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+
   .session-workspace {
     grid-template-areas: "context board side";
     grid-template-columns:
-      minmax(220px, 0.8fr)
-      minmax(0, 1.45fr)
-      minmax(300px, 0.95fr);
-    height: calc(100vh - 121px);
+      minmax(220px, 0.7fr)
+      minmax(0, 1.7fr)
+      minmax(300px, 0.9fr);
+    height: calc(100vh - 97px);
     min-height: 0;
     align-items: stretch;
     gap: 24px;
@@ -113,12 +126,6 @@
 
   .session-context {
     display: flex;
-  }
-
-  .session-game-board .chess-board-frame,
-  .session-game-board .game-player-label,
-  .session-game-board .session-board-controls {
-    max-width: min(720px, max(320px, calc(100vh - 320px)));
   }
 
   .session-game-board .chess-board-frame {
@@ -138,22 +145,16 @@
   .session-context > * {
     flex: 1;
   }
-}
 
-@media (min-width: 1280px) and (max-height: 900px) {
-  .session-main {
-    padding-top: 16px;
-    padding-bottom: 8px;
-  }
-
-  .session-workspace {
-    height: calc(100vh - 97px);
+  .session-board-main:not(.session-game-board) .chess-board-frame {
+    max-width: min(720px, max(320px, calc(100vh - 97px)));
+    margin-inline: auto;
   }
 
   .session-game-board .chess-board-frame,
   .session-game-board .game-player-label,
   .session-game-board .session-board-controls {
-    max-width: min(720px, max(320px, calc(100vh - 255px)));
+    max-width: min(720px, max(320px, calc(100vh - 195px)));
   }
 
   .session-game-board .game-player-label {

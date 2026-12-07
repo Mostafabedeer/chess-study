@@ -15,7 +15,7 @@ Responsive three-zone layout: game title, details, and actions in a left panel t
 
 ### Coach: game session: `/session/game/[gameId]`
 
-The same context-left, board-center, moves-and-engine-right layout. Pieces can be moved for temporary analysis, which is not saved to the game. Move navigation arrows are available on mobile and hidden on desktop; orientation controls, promotion choices, and the engine remain available. On desktop, keep the workspace viewport-bounded and show engine recommendations one row at a time, capped at eight moves.
+The same context-left, board-center, moves-and-engine-right layout. Pieces can be moved for temporary analysis, which is not saved to the game. Move navigation arrows are available on mobile and hidden on desktop; the flip control is in the session header on desktop and below the board on mobile. Promotion choices and the engine remain available. On desktop, keep the workspace viewport-bounded and show engine recommendations one row at a time, capped at eight moves.
 
 ### Dialog: import PGN
 

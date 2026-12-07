@@ -180,12 +180,26 @@ export default function GameSessionMode({
             {white || "Unknown"} vs {black || "Unknown"}
           </p>
         </div>
-        <Link
-          href={`/games/${gameId}`}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          Exit session
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            aria-label={`Flip board. Current orientation: ${orientation}`}
+            onClick={() =>
+              setOrientation((current) =>
+                current === "white" ? "black" : "white",
+              )
+            }
+            className={`${sessionButton} hidden lg:inline-flex`}
+          >
+            Flip board
+          </button>
+          <Link
+            href={`/games/${gameId}`}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            Exit session
+          </Link>
+        </div>
       </header>
 
       <div className="session-main">
@@ -258,7 +272,7 @@ export default function GameSessionMode({
                 ))}
               </div>
             )}
-            <div className="session-board-controls flex flex-wrap justify-center gap-3">
+            <div className="session-board-controls flex flex-wrap justify-center gap-3 lg:hidden">
               <nav
                 aria-label="Move navigation"
                 className="session-move-navigation justify-center gap-3"

@@ -488,7 +488,7 @@ function SessionBoardContent({
                   current === "white" ? "black" : "white",
                 )
               }
-              className={sessionButton}
+              className={`${sessionButton} lg:hidden`}
             >
               Flip board
             </button>
@@ -527,6 +527,18 @@ function SessionBoardContent({
       </section>
 
       <aside className="session-side">
+        <button
+          type="button"
+          aria-label={`Flip board. Current orientation: ${orientation}`}
+          onClick={() =>
+            setOrientation((current) =>
+              current === "white" ? "black" : "white",
+            )
+          }
+          className={`${sessionButton} hidden self-start lg:inline-flex`}
+        >
+          Flip board
+        </button>
         <EnginePanel
           fen={currentNode?.fen ?? tree.initialFen}
           enabled={engineEnabled}

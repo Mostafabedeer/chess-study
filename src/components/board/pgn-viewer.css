@@ -306,3 +306,36 @@
     max-width: min(720px, max(320px, calc(100dvh - 136px)));
   }
 }
+
+@media (min-width: 1280px) {
+  main.game-detail-page {
+    padding-top: 8px;
+    padding-bottom: 0;
+  }
+
+  main.game-detail-page .pgn-viewer-context {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  main.game-detail-page .pgn-viewer-layout-with-context {
+    height: calc(100vh - 65px);
+    row-gap: 4px;
+  }
+
+  main.game-detail-page .pgn-viewer-layout-with-context .pgn-viewer-board {
+    gap: 4px;
+  }
+
+  main.game-detail-page .pgn-viewer-layout-with-context .game-player-label {
+    padding-block: 4px;
+  }
+
+  main.game-detail-page .pgn-viewer-layout-with-context .chess-board-frame,
+  main.game-detail-page
+    .pgn-viewer-layout-with-context
+    .pgn-viewer-board
+    > * {
+    max-width: min(720px, max(320px, calc(100vh - 138px)));
+  }
+}
