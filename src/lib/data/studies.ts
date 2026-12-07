@@ -22,6 +22,7 @@ export interface StudyEditorData {
   study: Study;
   chapters: Chapter[];
   categories: Category[];
+  studyOptions: Pick<Study, "id" | "title">[];
   students: Pick<Profile, "id" | "full_name">[];
   assignedStudentIds: string[];
 }
@@ -150,6 +151,7 @@ export async function getStudyEditorData(
     { data: categories, error: categoriesError },
     { data: students, error: studentsError },
     { data: assignments, error: assignmentsError },
+    { data: studyOptions, error: studyOptionsError },
   ] =
     await Promise.all([
       supabase
@@ -172,6 +174,7 @@ export async function getStudyEditorData(
         .from("assignments")
         .select("student_id")
         .eq("study_id", study.id),
+      supabase.from("studies").select("id,title").order("title"),
     ]);
 
   if (chaptersError) {
@@ -186,11 +189,15 @@ export async function getStudyEditorData(
   if (assignmentsError) {
     throw new Error(`Could not load study assignments: ${assignmentsError.message}`);
   }
+  if (studyOptionsError) {
+    throw new Error(`Could not load study list: ${studyOptionsError.message}`);
+  }
 
   return {
     study,
     chapters,
     categories,
+    studyOptions,
     students,
     assignedStudentIds: assignments.map((assignment) => assignment.student_id),
   };

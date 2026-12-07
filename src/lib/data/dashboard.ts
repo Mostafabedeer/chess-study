@@ -7,6 +7,7 @@ export async function getCoachDashboardPageData() {
   const [
     { count: studyCount, error: studiesError },
     { count: studentCount, error: studentsError },
+    { count: gamesCount, error: gamesError },
     { data: latestStudy, error: latestStudyError },
     comments,
     newCommentCount,
@@ -16,6 +17,7 @@ export async function getCoachDashboardPageData() {
       .from("profiles")
       .select("id", { count: "exact", head: true })
       .eq("role", "student"),
+    supabase.from("games").select("id", { count: "exact", head: true }),
     supabase
       .from("studies")
       .select("id,title")
@@ -31,6 +33,9 @@ export async function getCoachDashboardPageData() {
   }
   if (studentsError) {
     throw new Error(`Could not count students: ${studentsError.message}`);
+  }
+  if (gamesError) {
+    throw new Error(`Could not count games: ${gamesError.message}`);
   }
   if (latestStudyError) {
     throw new Error(`Could not load the most recently updated study: ${latestStudyError.message}`);
@@ -54,7 +59,7 @@ export async function getCoachDashboardPageData() {
   return {
     studyCount: studyCount ?? 0,
     studentCount: studentCount ?? 0,
-    gamesCount: 0,
+    gamesCount: gamesCount ?? 0,
     newCommentCount,
     recentComments: comments
       .filter((comment) => comment.reply === null)

@@ -5,7 +5,6 @@ import Dialog from "@/src/components/ui/Dialog";
 import { InlineError } from "@/src/components/coach/studies/StudiesDialogs";
 import {
   createChapterAction,
-  importPgnAction,
   renameChapterAction,
   updateChapterPgnAction,
 } from "@/src/lib/data/study-actions";
@@ -61,96 +60,6 @@ export function AddChapterDialog({ studyId }: { studyId: string }) {
             </button>
             <button type="submit" disabled={pending} className={primaryButton}>
               {pending ? "Adding..." : "Add chapter"}
-            </button>
-          </div>
-        </form>
-      </Dialog>
-    </>
-  );
-}
-
-export function ImportPgnDialog({ studyId }: { studyId: string }) {
-  const [open, setOpen] = useState(false);
-  const [pgnText, setPgnText] = useState("");
-  const [fileError, setFileError] = useState("");
-  const action = importPgnAction.bind(null, studyId);
-  const [state, formAction, pending] = useActionState(action, initialState);
-
-  async function loadFile(file: File | undefined) {
-    if (!file) return;
-    if (!file.name.toLowerCase().endsWith(".pgn")) {
-      setFileError("Choose a .pgn file.");
-      return;
-    }
-    if (file.size > MAX_FILE_BYTES) {
-      setFileError("PGN files must be 1 MB or smaller.");
-      return;
-    }
-    try {
-      setPgnText(await file.text());
-      setFileError("");
-    } catch {
-      setFileError("Could not read the selected PGN file.");
-    }
-  }
-
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className={actionButton}>
-        Import PGN
-      </button>
-      <Dialog
-        open={open}
-        onOpenChange={setOpen}
-        title="Import PGN"
-        className="w-[min(94vw,720px)]"
-      >
-        <p className="mb-5 text-sm text-text-muted">
-          Add games from a PGN file or paste PGN text. Each valid game becomes a chapter.
-        </p>
-        <form action={formAction} className="flex flex-col gap-5">
-          {fileError && <InlineError>{fileError}</InlineError>}
-          {state?.error && <InlineError>{state.error}</InlineError>}
-          {state?.message && (
-            <p role="status" className="rounded-lg border border-border bg-panel-2 px-4 py-3 text-sm text-text-soft">
-              {state.message}
-            </p>
-          )}
-          <div className="rounded-xl border border-dashed border-border bg-background p-5 text-center">
-            <p className="mb-3 text-sm text-text-muted">Choose a .pgn file (maximum 1 MB)</p>
-            <label className={`${secondaryButton} cursor-pointer`}>
-              Choose file
-              <input
-                type="file"
-                accept=".pgn"
-                className="sr-only"
-                onChange={(event) => {
-                  void loadFile(event.currentTarget.files?.[0]);
-                }}
-              />
-            </label>
-          </div>
-          <label className="flex flex-col gap-2 text-[15px] text-text-soft">
-            Or paste PGN text
-            <textarea
-              required
-              name="pgnText"
-              value={pgnText}
-              onChange={(event) => setPgnText(event.target.value)}
-              rows={10}
-              className={`${inputClass} resize-y py-3 font-mono text-sm`}
-            />
-          </label>
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className={secondaryButton}
-            >
-              Cancel
-            </button>
-            <button type="submit" disabled={pending} className={primaryButton}>
-              {pending ? "Importing..." : "Import"}
             </button>
           </div>
         </form>

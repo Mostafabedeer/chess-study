@@ -5,9 +5,9 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AddChapterDialog,
-  ImportPgnDialog,
   RenameChapterDialog,
 } from "@/src/components/coach/studies/ChapterDialogs";
+import PgnImportDialog from "@/src/components/coach/PgnImportDialog";
 import { InlineError } from "@/src/components/coach/studies/StudiesDialogs";
 import { deleteChapterAction, moveChapterAction } from "@/src/lib/data/study-actions";
 import type { ChapterRow } from "@/src/lib/data/studies";
@@ -17,11 +17,13 @@ export default function ChapterManager({
   chapters,
   activeChapterId,
   demoMode,
+  studies,
 }: {
   studyId: string;
   chapters: ChapterRow[];
   activeChapterId: string | null;
   demoMode: boolean;
+  studies: { id: string; title: string }[];
 }) {
   return (
     <aside className="min-w-0 border-b border-border bg-background p-4 lg:border-r lg:border-b-0">
@@ -43,7 +45,12 @@ export default function ChapterManager({
       </div>
       <div className="mt-4 flex flex-col gap-2">
         <AddChapterDialog studyId={studyId} />
-        <ImportPgnDialog studyId={studyId} />
+        <PgnImportDialog
+          studies={studies}
+          defaultDestination="study"
+          defaultStudyId={studyId}
+          demoMode={demoMode}
+        />
       </div>
     </aside>
   );

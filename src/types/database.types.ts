@@ -182,12 +182,14 @@ export type Database = {
           date: string | null
           eco: string | null
           event: string | null
+          fingerprint: string | null
           id: string
           opening: string | null
           owner_id: string
           pgn: string
           result: string | null
           student_id: string | null
+          year: number | null
           white: string | null
           white_elo: number | null
         }
@@ -199,12 +201,14 @@ export type Database = {
           date?: string | null
           eco?: string | null
           event?: string | null
+          fingerprint?: string | null
           id?: string
           opening?: string | null
           owner_id: string
           pgn: string
           result?: string | null
           student_id?: string | null
+          year?: number | null
           white?: string | null
           white_elo?: number | null
         }
@@ -215,12 +219,14 @@ export type Database = {
           date?: string | null
           eco?: string | null
           event?: string | null
+          fingerprint?: string | null
           id?: string
           opening?: string | null
           owner_id?: string
           pgn?: string
           result?: string | null
           student_id?: string | null
+          year?: number | null
           white?: string | null
           white_elo?: number | null
         }

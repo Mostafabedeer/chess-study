@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import ChapterManager from "@/src/components/coach/studies/ChapterManager";
 import PgnEditor from "@/src/components/coach/studies/PgnEditor";
 import StudyEditorHeader from "@/src/components/coach/studies/StudyEditorHeader";
-import { AddChapterDialog, ImportPgnDialog } from "@/src/components/coach/studies/ChapterDialogs";
+import { AddChapterDialog } from "@/src/components/coach/studies/ChapterDialogs";
 import type { PgnPositionReference } from "@/src/lib/chess/pgn";
 import { getStudyEditorData, isUuid } from "@/src/lib/data/studies";
 
@@ -59,6 +59,7 @@ export default async function StudyEditorPage({
           chapters={data.chapters}
           activeChapterId={activeChapter?.id ?? null}
           demoMode={demoMode}
+          studies={data.studyOptions}
         />
         <section className="min-w-0 p-4 sm:p-6">
           {activeChapter ? (
@@ -77,7 +78,6 @@ export default async function StudyEditorPage({
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <AddChapterDialog studyId={data.study.id} />
-                <ImportPgnDialog studyId={data.study.id} />
               </div>
             </div>
           )}

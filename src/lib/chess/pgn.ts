@@ -370,7 +370,14 @@ export function splitPgnGames(pgn: string): string[] {
       continue;
     }
 
-    if (isHeader && hasMoves) saveCurrent();
+    if (
+      isHeader &&
+      (hasMoves ||
+        (/^\[Event\s+"/.test(trimmed) &&
+          currentLines.some((currentLine) => /^\s*\[Event\s+"/.test(currentLine))))
+    ) {
+      saveCurrent();
+    }
     currentLines.push(line);
 
     if (trimmed && !isHeader && !trimmed.startsWith("%")) {
