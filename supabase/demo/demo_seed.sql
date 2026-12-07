@@ -79,5 +79,6 @@ $$;
 
 -- Only the service role / cron may run it, never signed-in users.
 revoke all on function public.reset_demo_data() from public, anon, authenticated;
+grant execute on function public.reset_demo_data() to service_role;
 
 select public.reset_demo_data();

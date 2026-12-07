@@ -11,14 +11,16 @@ export default function LoginPage() {
         <p className="mt-3 mb-5 text-[15px] text-text-soft">Sign in to your studies</p>
         <LoginForm />
         {demoMode && <DemoButtons />}
-        <div className="mt-5 text-center">
-          <Link
-            href="/forgot-password"
-            className="inline-flex min-h-11 items-center text-accent underline-offset-4 hover:underline"
-          >
-            Forgot password?
-          </Link>
-        </div>
+        {!demoMode && (
+          <div className="mt-5 text-center">
+            <Link
+              href="/forgot-password"
+              className="inline-flex min-h-11 items-center text-accent underline-offset-4 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+        )}
         <p className="mt-5 text-center text-sm text-text-muted">
           Students receive an invite link from their coach.
         </p>

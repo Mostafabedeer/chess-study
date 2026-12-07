@@ -435,6 +435,7 @@ export type Database = {
         Returns: boolean
       }
       mark_study_viewed: { Args: { p_study: string }; Returns: undefined }
+      reset_demo_data: { Args: Record<PropertyKey, never>; Returns: undefined }
       set_study_assignments: {
         Args: { p_student_ids: string[]; p_study: string }
         Returns: undefined

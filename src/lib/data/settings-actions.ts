@@ -124,6 +124,11 @@ export async function signOutFromSettingsAction(
   void _formData;
   const context = await getSettingsContext();
   if ("error" in context) return context;
+  if (context.isDemo) {
+    return {
+      error: "Use Switch role instead of signing out of a demo account.",
+    };
+  }
 
   const { error } = await context.supabase.auth.signOut();
   if (error) return { error: "Could not sign out. Please try again." };

@@ -29,6 +29,10 @@ export async function signInAction(formData: FormData) {
 }
 
 export async function forgotPasswordAction(formData: FormData) {
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+    return { error: "Password resets are disabled in demo mode." };
+  }
+
   const email = String(formData.get("email") ?? "")
     .trim()
     .toLowerCase();
@@ -80,6 +84,13 @@ export async function signOutAction(
   void _previousState;
   void _formData;
   const supabase = await createClient();
+  const profile = await getCurrentProfile(supabase);
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === "true" || profile?.is_demo) {
+    return {
+      error: "Use Switch role instead of signing out of a demo account.",
+    };
+  }
+
   const { error } = await supabase.auth.signOut();
   if (error) return { error: "Could not sign out. Please try again." };
   revalidatePath("/", "layout");

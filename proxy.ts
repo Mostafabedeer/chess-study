@@ -4,6 +4,10 @@ import type { Database } from "@/src/types/database.types";
 import { isCoachRoute, isPublicRoute } from "@/src/lib/auth/route";
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/api/cron/reset-demo") {
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(

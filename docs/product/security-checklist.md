@@ -39,10 +39,14 @@ Fixes made during the review:
 ## Migration RLS review
 
 Reviewed all migrations in `supabase/migrations/` (`0001_init.sql` through
-`0009_games_search.sql`) in order, accounting for policies replaced by later
-migrations. This is a static review of the checked-in SQL; it does not confirm
-that these migrations have been applied to any particular Supabase project.
-Do not run write tests against production.
+`0010_demo_no_delete_invites_comments.sql`) in order, accounting for policies
+replaced by later migrations. This is a static review of the checked-in SQL; it
+does not confirm that these migrations have been applied to any particular
+Supabase project. Do not run write tests against production.
+
+`0010` adds restrictive delete policies for `invites` and `comments`, closing
+the remaining direct-delete paths for demo users in addition to the content
+restrictions from `0002`.
 
 The following gaps need to be resolved or explicitly accepted before treating
 the intended access matrix below as verified:
@@ -82,14 +86,6 @@ the intended access matrix below as verified:
   direct authenticated writes can bypass any restriction implemented only in
   an app action. Enforce the allowed parent/author relationship and decide how
   to enforce the one-reply rule at the database boundary.
-- **Demo delete restrictions are incomplete.** `0002` adds restrictive delete
-  policies for studies, chapters, games, categories, and assignments, but not
-  `invites` or `comments`. The existing coach-all invite policy and
-  author-only comment delete policy therefore still permit demo users to
-  delete their own invites/comments through direct authenticated requests; a
-  student's root-comment deletion also cascades to its replies. Add database
-  restrictions if demo users must be unable to perform any destructive action,
-  as the demo guidance requires.
 - **Session-note student scope is not checked.** The `session_notes` policy in
   `0008` verifies the coach and study ownership but does not validate
   `student_id`. It allows a coach to associate a note with a non-student or a
@@ -157,8 +153,8 @@ Create one coach account and two student accounts, Student A and Student B.
     coach comment/reply, and a student reply to a coach reply. Confirm each
     disallowed thread shape is rejected by the database, not only the UI.
 14. In demo mode, try deleting an invite and an authored comment as the demo
-    coach, and a root comment as the demo student. Each destructive write
-    should be rejected if demo users are intended to have no delete capability.
+    coach, and a root comment as the demo student. Each direct database write
+    must be rejected by the restrictive policies.
 15. Try creating a session note scoped to a non-student or to a student not
     assigned to that study. Confirm it is rejected when a student scope is
     supplied.

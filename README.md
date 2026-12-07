@@ -40,24 +40,26 @@ npm run build
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser-safe Supabase publishable key |
-| `SUPABASE_SECRET_KEY` | Server-only key, used for invite acceptance only |
+| `SUPABASE_SECRET_KEY` | Server-only key for invite acceptance and demo resets |
 | `NEXT_PUBLIC_SITE_URL` | Canonical app URL used for invitation and password-reset links |
 | `NEXT_PUBLIC_DEMO_MODE` | Set to `true` only for the separate demo deployment |
 | `DEMO_COACH_EMAIL`, `DEMO_COACH_PASSWORD` | Server-only demo coach credentials |
 | `DEMO_STUDENT_EMAIL`, `DEMO_STUDENT_PASSWORD` | Server-only demo student credentials |
+| `CRON_SECRET` | Server-only bearer secret for the demo reset cron route |
 
-Never commit `.env.local` or put `SUPABASE_SECRET_KEY` in browser code.
+Copy `.env.example` to `.env.local` and fill in the values for the intended
+deployment. Never commit `.env.local` or put `SUPABASE_SECRET_KEY` in browser
+code.
 
 ## Database
 
 The database schema and RLS policies are the source of truth and must be applied
-to the matching Supabase project before running the app. This checkout currently
-does not contain `supabase/migrations/`; only Supabase CLI metadata is present.
-Do not run `supabase db push` until the numbered migration SQL files have been
-added or restored.
+to the matching Supabase project before running the app. The numbered SQL files
+in `supabase/migrations/` are applied in order. Never point the demo deployment
+at the private app's Supabase project.
 
-When migration files are available, link the Supabase CLI to the intended
-project, review the migrations, and apply them:
+Link the Supabase CLI to the intended project, review the migrations, and apply
+them:
 
 ```sh
 npx supabase link --project-ref YOUR_PROJECT_REF
@@ -70,8 +72,6 @@ Regenerate the public database types after schema changes:
 npx supabase gen types typescript --project-id YOUR_PROJECT_REF --schema public > src/types/database.types.ts
 ```
 
-Never point the demo deployment at the private app's Supabase project.
-
 ## Demo deployment
 
 Demo mode is enabled only with `NEXT_PUBLIC_DEMO_MODE=true` on a separate
@@ -80,6 +80,10 @@ server-side “Try as coach” / “Try as student” actions; there is no publi
 sign-up. Demo data is intended to reset nightly, and destructive actions,
 invites, and password changes are restricted. See
 [`docs/product/demo-mode.md`](docs/product/demo-mode.md).
+
+The Vercel Cron schedule in `vercel.json` calls the demo-only
+`/api/cron/reset-demo` route daily at 03:00 UTC; set a strong `CRON_SECRET` on
+the demo deployment. The reset uses the server-only Supabase secret key.
 
 ## Documentation and prompts
 

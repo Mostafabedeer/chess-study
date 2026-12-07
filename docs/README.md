@@ -15,7 +15,10 @@ docs/
   design/
     tokens.md              colors, type, spacing, board and pieces
     images/                one PNG per screen (names listed in images/README.md)
-  prompts/                 numbered implementation prompts (01-09)
+  prompts/                 numbered implementation prompts (01-10)
 ```
 
-Database types: `../src/types/database.types.ts`. Supabase migrations are not present in this checkout; restore them before confirming the deployed schema or row-level security policies. Demo data: `../supabase/demo/demo_seed.sql` (demo project only).
+Database types: `../src/types/database.types.ts`. The numbered migrations in
+`../supabase/migrations/` define the schema and row-level security policies.
+Demo data and reset function: `../supabase/demo/demo_seed.sql` (demo project
+only).
