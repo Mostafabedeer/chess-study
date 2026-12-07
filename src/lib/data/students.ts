@@ -263,3 +263,33 @@ export async function getStudentStudyData(studyId: string): Promise<{
 
   return { studentId: user.id, study, chapters };
 }
+
+export async function getStudentStudyChapterSelectionData(studyId: string): Promise<{
+  study: Pick<Study, "id" | "title">;
+  chapters: Pick<Chapter, "id" | "title" | "position">[];
+} | null> {
+  const { supabase } = await requireStudent();
+  const { data: study, error: studyError } = await supabase
+    .from("studies")
+    .select("id,title")
+    .eq("id", studyId)
+    .maybeSingle();
+
+  if (studyError) {
+    throw new Error(`Could not load study: ${studyError.message}`);
+  }
+  if (!study) return null;
+
+  const { data: chapters, error: chaptersError } = await supabase
+    .from("chapters")
+    .select("id,title,position")
+    .eq("study_id", study.id)
+    .order("position")
+    .order("created_at");
+
+  if (chaptersError) {
+    throw new Error(`Could not load study chapters: ${chaptersError.message}`);
+  }
+
+  return { study, chapters };
+}

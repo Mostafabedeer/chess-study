@@ -16,4 +16,4 @@ Roles: **coach** (one coach owns all content) and **student**. Student screens a
 | `states.md` | Loading, error and empty states, open decisions |
 
 ## Routes
-`/login`, `/forgot-password`, `/accept-invite/[token]`, `/dashboard`, `/studies`, `/studies/[id]/edit`, `/session/[studyId]?student=[id]`, `/session/game/[gameId]`, `/games`, `/games/[id]`, `/students`, `/comments`, `/settings`, `/my-studies`, `/my-studies/[id]`.
+`/login`, `/forgot-password`, `/accept-invite/[token]`, `/dashboard`, `/studies`, `/studies/[id]`, `/studies/[id]/edit`, `/session/[studyId]?student=[id]`, `/session/game/[gameId]`, `/games`, `/games/[id]`, `/students`, `/comments`, `/settings`, `/my-studies`, `/my-studies/[id]/chapters`, `/my-studies/[id]`.

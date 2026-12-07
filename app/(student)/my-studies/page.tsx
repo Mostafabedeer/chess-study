@@ -52,7 +52,7 @@ export default async function MyStudiesPage({
           {studies.map((study) => (
             <Link
               key={study.id}
-              href={`/my-studies/${study.id}`}
+              href={`/my-studies/${study.id}/chapters`}
               className="group min-h-44 rounded-xl border border-border bg-panel p-5 outline-none transition-colors hover:border-accent/60 focus-visible:ring-2 focus-visible:ring-accent"
             >
               <p className="text-xs font-semibold uppercase tracking-wider text-accent">

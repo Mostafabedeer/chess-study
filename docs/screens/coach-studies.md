@@ -4,7 +4,10 @@ Coach only. Desktop first. Data names refer to `supabase/migrations/0001_init.sq
 
 ### Coach: studies: `/studies`
 ![Coach: studies](../design/images/studies.png)
-Title "Studies", "+ New study" button. Category filter chips: All plus every row of `categories`. Card grid: category label, title, "N chapters, N students". Click opens the editor. Empty state: "No studies yet" with a "New study" button.
+Title "Studies", "+ New study" button. Category filter chips: All plus every row of `categories`. Card grid: category label, title, "N chapters, N students". Click opens the study's chapter list at `/studies/[id]`; choosing a chapter opens it in the editor. Empty state: "No studies yet" with a "New study" button.
+
+### Coach: chapter selection: `/studies/[id]`
+Show the study title and its chapters in position order. Clicking a chapter opens it in the editor. If there are no chapters, show a link to open the editor and add one. Include a link back to Studies.
 
 ### Dialog: new study
 ![Dialog: new study](../design/images/new-study.png)

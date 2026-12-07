@@ -6,9 +6,12 @@ Students only. Responsive: every student screen has a phone layout and a desktop
 ![Student: my studies, phone](../design/images/my-studies-phone.png)
 ![Student: my studies, desktop](../design/images/my-studies-desktop.png)
 ![Student: my studies](../design/images/my-studies-empty.png)
-Title "My studies", category chips, cards with category, title, "N chapters" and when it was updated. Empty state: "No studies yet. Your coach has not shared a study with you."
+Title "My studies", category chips, cards with category, title, "N chapters" and when it was updated. Clicking a study opens its chapter list at `/my-studies/[id]/chapters`; clicking a chapter opens it in the study viewer. Empty state: "No studies yet. Your coach has not shared a study with you."
 
 **Layouts.** Phone: single column, category chips scroll sideways, cards stacked. Desktop: top bar (ChessStudy, My studies, Student label), page title, category chips in a row, a 3-column card grid. Each card also shows "Last viewed 2 days ago" or "New".
+
+### Student: chapter selection: `/my-studies/[id]/chapters`
+Show the study title and its assigned chapters in position order. Clicking a chapter opens the viewer at `/my-studies/[id]?chapter=[chapterId]`. Include a link back to My studies.
 
 ### Student: study viewer: `/my-studies/[id]`
 ![Student: study viewer, phone](../design/images/student-viewer-phone.png)
