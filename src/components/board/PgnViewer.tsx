@@ -28,6 +28,7 @@ export interface PgnViewerProps {
   boardHeader?: ReactNode;
   boardFooter?: ReactNode;
   asidePanel?: ReactNode;
+  showNavigation?: boolean;
   showMoveComment?: boolean;
   selectFirstMove?: boolean;
 }
@@ -42,6 +43,7 @@ export default function PgnViewer({
   boardHeader,
   boardFooter,
   asidePanel,
+  showNavigation = true,
   showMoveComment = true,
   selectFirstMove = false,
 }: PgnViewerProps) {
@@ -70,6 +72,7 @@ export default function PgnViewer({
       boardHeader={boardHeader}
       boardFooter={boardFooter}
       asidePanel={asidePanel}
+      showNavigation={showNavigation}
       showMoveComment={showMoveComment}
       selectFirstMove={selectFirstMove}
     />
@@ -86,6 +89,7 @@ function PgnViewerContent({
   boardHeader,
   boardFooter,
   asidePanel,
+  showNavigation,
   showMoveComment,
   selectFirstMove,
 }: {
@@ -98,6 +102,7 @@ function PgnViewerContent({
   boardHeader?: ReactNode;
   boardFooter?: ReactNode;
   asidePanel?: ReactNode;
+  showNavigation: boolean;
   showMoveComment: boolean;
   selectFirstMove: boolean;
 }) {
@@ -191,7 +196,7 @@ function PgnViewerContent({
 
   return (
     <div
-      className={`pgn-viewer-layout${contextPanel ? " pgn-viewer-layout-with-context" : ""}`}
+      className={`pgn-viewer-layout${contextPanel ? " pgn-viewer-layout-with-context" : ""}${showNavigation ? "" : " pgn-viewer-layout-without-navigation"}`}
     >
       {contextPanel && (
         <aside className="pgn-viewer-context">{contextPanel}</aside>
@@ -210,49 +215,51 @@ function PgnViewerContent({
         {boardFooter}
       </div>
 
-      <nav
-        aria-label="Move navigation"
-        className="pgn-viewer-navigation flex items-center justify-center gap-3"
-      >
-        <button
-          type="button"
-          aria-label="First move"
-          onClick={() => setCurrentPath(null)}
-          disabled={!currentPath}
-          className="hidden h-11 min-w-11 rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:inline-flex lg:items-center lg:justify-center"
+      {showNavigation && (
+        <nav
+          aria-label="Move navigation"
+          className="pgn-viewer-navigation flex items-center justify-center gap-3"
         >
-          |&lt;
-        </button>
-        <button
-          type="button"
-          aria-label="Previous move"
-          onClick={movePrevious}
-          disabled={!currentPath}
-          className="h-12 flex-1 rounded-lg bg-panel-2 px-4 text-lg text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:h-11 lg:flex-none"
-        >
-          <span className="lg:hidden">&lt; Prev</span>
-          <span className="hidden lg:inline">&lt;</span>
-        </button>
-        <button
-          type="button"
-          aria-label="Next move"
-          onClick={moveNext}
-          disabled={!nextPath}
-          className="h-12 flex-1 rounded-lg bg-accent px-4 text-lg font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent lg:h-11 lg:flex-none"
-        >
-          <span className="lg:hidden">Next &gt;</span>
-          <span className="hidden lg:inline">&gt;</span>
-        </button>
-        <button
-          type="button"
-          aria-label="Last move"
-          onClick={() => setCurrentPath(lastMainLinePath)}
-          disabled={!lastMainLinePath || isAtLastMainLineMove}
-          className="hidden h-11 min-w-11 rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:inline-flex lg:items-center lg:justify-center"
-        >
-          &gt;|
-        </button>
-      </nav>
+          <button
+            type="button"
+            aria-label="First move"
+            onClick={() => setCurrentPath(null)}
+            disabled={!currentPath}
+            className="hidden h-11 min-w-11 rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:inline-flex lg:items-center lg:justify-center"
+          >
+            |&lt;
+          </button>
+          <button
+            type="button"
+            aria-label="Previous move"
+            onClick={movePrevious}
+            disabled={!currentPath}
+            className="h-12 flex-1 rounded-lg bg-panel-2 px-4 text-lg text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:h-11 lg:flex-none"
+          >
+            <span className="lg:hidden">&lt; Prev</span>
+            <span className="hidden lg:inline">&lt;</span>
+          </button>
+          <button
+            type="button"
+            aria-label="Next move"
+            onClick={moveNext}
+            disabled={!nextPath}
+            className="h-12 flex-1 rounded-lg bg-accent px-4 text-lg font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent lg:h-11 lg:flex-none"
+          >
+            <span className="lg:hidden">Next &gt;</span>
+            <span className="hidden lg:inline">&gt;</span>
+          </button>
+          <button
+            type="button"
+            aria-label="Last move"
+            onClick={() => setCurrentPath(lastMainLinePath)}
+            disabled={!lastMainLinePath || isAtLastMainLineMove}
+            className="hidden h-11 min-w-11 rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:inline-flex lg:items-center lg:justify-center"
+          >
+            &gt;|
+          </button>
+        </nav>
+      )}
 
       <aside className="pgn-viewer-aside">
         {asidePanel}
