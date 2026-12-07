@@ -2,6 +2,9 @@
 
 Students only. Responsive: every student screen has a phone layout and a desktop layout (students may use a phone, laptop or computer). Build one responsive page per route that switches layout at about 1024px. No engine anywhere. Data names refer to `supabase/migrations/0001_init.sql`.
 
+On screens narrower than 1024px, the student header collapses to a compact
+mobile menu containing My studies, Settings, and the available account action.
+
 ### Student: my studies: `/my-studies`
 ![Student: my studies, phone](../design/images/my-studies-phone.png)
 ![Student: my studies, desktop](../design/images/my-studies-desktop.png)

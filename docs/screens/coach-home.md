@@ -1,6 +1,6 @@
 # Coach: home and settings
 
-Coach only. Desktop first. Shared top navigation: Studies, Games, Students. Data names refer to `supabase/migrations/0001_init.sql`.
+Coach only. Desktop first. Shared top navigation: Studies, Games, Students and Comments. On screens narrower than 1024px, these links and Settings are available from the compact, keyboard-operable mobile menu. Data names refer to `supabase/migrations/0001_init.sql`.
 
 ### Coach: dashboard: `/dashboard`
 ![Coach: dashboard](../design/images/dashboard.png)

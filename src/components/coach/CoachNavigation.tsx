@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import MobileNavigationMenu from "@/src/components/navigation/MobileNavigationMenu";
 
 const links = [
   { label: "Studies", href: "/studies" },
@@ -20,14 +21,17 @@ export default function CoachNavigation({
   const pathname = usePathname();
 
   return (
-    <header className="flex h-14 items-center border-b border-border bg-background px-4 sm:px-6">
+    <header className="relative z-50 flex h-14 items-center border-b border-border bg-background px-4 sm:px-6">
       <Link
         href="/dashboard"
         className="mr-6 shrink-0 text-lg font-bold text-text outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         ChessStudy
       </Link>
-      <nav aria-label="Coach navigation" className="flex h-full items-center gap-1">
+      <nav
+        aria-label="Coach navigation"
+        className="hidden h-full items-center gap-1 lg:flex"
+      >
         {links.map((link) => {
           const active =
             pathname === link.href || pathname.startsWith(`${link.href}/`);
@@ -63,10 +67,23 @@ export default function CoachNavigation({
       <Link
         href="/settings"
         aria-label={`Account settings for ${name}`}
-        className="ml-auto inline-flex min-h-11 max-w-48 items-center truncate rounded-lg pl-3 text-sm text-text-muted outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
+        className="ml-auto hidden min-h-11 max-w-48 items-center truncate rounded-lg pl-3 text-sm text-text-muted outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-accent lg:inline-flex"
       >
         {name}
       </Link>
+      <MobileNavigationMenu
+        role="coach"
+        name={name}
+        links={[
+          { label: "Dashboard", href: "/dashboard" },
+          ...links.map((link) => ({
+            ...link,
+            badgeCount:
+              link.href === "/comments" ? newCommentCount : undefined,
+          })),
+          { label: "Settings", href: "/settings" },
+        ]}
+      />
     </header>
   );
 }
