@@ -13,20 +13,134 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 6px;
+  container-type: inline-size;
   touch-action: none;
 }
 
 .chess-board cg-board {
-  background: conic-gradient(
-      #e7e7e7 25%,
-      #7c8bb4 0 50%,
-      #e7e7e7 0 75%,
-      #7c8bb4 0
-    )
-    0 0 / 25% 25%;
+  background: #dee3e6 url("/board/lichess-blue.svg") 0 0 / 100% 100%;
 }
 
-.chess-board cg-board square.last-move,
+.chess-board cg-board square.last-move {
+  background-color: rgb(155 199 0 / 41%);
+}
+
 .chess-board cg-board square.selected {
   background-color: rgb(255 230 100 / 48%);
 }
+
+.chess-board piece.pawn.white {
+  background-image: url("/pieces/merida/wP.svg");
+}
+
+.chess-board piece.knight.white {
+  background-image: url("/pieces/merida/wN.svg");
+}
+
+.chess-board piece.bishop.white {
+  background-image: url("/pieces/merida/wB.svg");
+}
+
+.chess-board piece.rook.white {
+  background-image: url("/pieces/merida/wR.svg");
+}
+
+.chess-board piece.queen.white {
+  background-image: url("/pieces/merida/wQ.svg");
+}
+
+.chess-board piece.king.white {
+  background-image: url("/pieces/merida/wK.svg");
+}
+
+.chess-board piece.pawn.black {
+  background-image: url("/pieces/merida/bP.svg");
+}
+
+.chess-board piece.knight.black {
+  background-image: url("/pieces/merida/bN.svg");
+}
+
+.chess-board piece.bishop.black {
+  background-image: url("/pieces/merida/bB.svg");
+}
+
+.chess-board piece.rook.black {
+  background-image: url("/pieces/merida/bR.svg");
+}
+
+.chess-board piece.queen.black {
+  background-image: url("/pieces/merida/bQ.svg");
+}
+
+.chess-board piece.king.black {
+  background-image: url("/pieces/merida/bK.svg");
+}
+
+.chess-board coords {
+  opacity: 1;
+  font-size: clamp(7px, 2.14cqw, 12px);
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.chess-board coords.files {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 12.5%;
+  align-items: flex-end;
+  text-transform: none;
+}
+
+.chess-board coords.ranks {
+  top: 0;
+  right: 0;
+  left: auto;
+  width: 12.5%;
+  height: 100%;
+  align-items: stretch;
+}
+
+.chess-board coords.ranks.left {
+  right: 0;
+  left: auto;
+}
+
+.chess-board coords.files coord,
+.chess-board coords.ranks coord {
+  box-sizing: border-box;
+  display: flex;
+}
+
+.chess-board coords.files coord {
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0 0 0.75cqw 0.75cqw;
+}
+
+.chess-board coords.ranks coord {
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 2% 5% 0;
+  text-align: right;
+  transform: none;
+}
+
+.chess-board coords.files coord:nth-child(odd),
+.chess-board coords.ranks.black coord:nth-child(even) {
+  color: #dee3e6;
+}
+
+.chess-board coords.files coord:nth-child(even),
+.chess-board coords.ranks.black coord:nth-child(odd),
+.chess-board coords.ranks coord:nth-child(odd) {
+  color: #8ca2ad;
+}
+
+.chess-board coords.ranks coord:nth-child(even) {
+  color: #dee3e6;
+}
+
+/* Check: a1, d4 and h8 are dark; h1, a8 and e4 are light in either orientation. */

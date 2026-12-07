@@ -10,4 +10,6 @@ Keep this list up to date. Add a line for every screen you change on purpose.
 | Settings and About     | Added role-aware settings and a signed-in licenses page without changing existing screen layouts | no |
 | Coach and student navigation | Linked account settings from the top bars and added an About link in the signed-in footer | no |
 
+Board: Lichess blue colors, merida pieces (prompt 11)
+
 Rule for the AI assistant: when a prompt touches one of these screens, keep the current layout and only add what the prompt asks for.

@@ -67,11 +67,21 @@ export default async function AboutPage() {
           <h2 className='text-xl font-semibold'>Credits and licenses</h2>
           <ul className='mt-4 space-y-4 text-sm leading-6 text-text-soft'>
             <li>
-              <strong className='text-text'>
-                Chessground and cburnett pieces:
-              </strong>{" "}
-              provided by Lichess; chessground is GPL-3.0-or-later. Piece set by
-              Colin M. L. Burnett, GPLv2+.
+              <strong className='text-text'>Chessground:</strong> provided by
+              Lichess, GPL-3.0-or-later.
+            </li>
+            <li>
+              <strong className='text-text'>Merida piece set:</strong> by
+              Armando Hernandez Marroquin, from Lichess, GPLv2+ (see{" "}
+              <a
+                href='https://github.com/lichess-org/lila/blob/master/COPYING.md'
+                target='_blank'
+                rel='noreferrer'
+                className='text-accent underline-offset-2 hover:underline'
+              >
+                Lichess COPYING.md
+              </a>
+              ).
             </li>
             <li>
               <strong className='text-text'>Stockfish:</strong> chess engine,

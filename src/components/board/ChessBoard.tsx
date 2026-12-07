@@ -8,7 +8,6 @@ import type { DrawBrushes, DrawShape } from "chessground/draw";
 import type { Square } from "chess.js";
 import type { PgnAnnotationColor } from "@/src/lib/chess/pgn";
 import "chessground/assets/chessground.base.css";
-import "chessground/assets/chessground.cburnett.css";
 import "./chess-board.css";
 
 const EMPTY_SHAPES: DrawShape[] = [];

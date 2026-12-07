@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" preserveAspectRatio="none">
+  <defs>
+    <pattern id="board" width="2" height="2" patternUnits="userSpaceOnUse">
+      <path fill="#dee3e6" d="M0 0h1v1H0zM1 1h1v1H1z" />
+      <path fill="#8ca2ad" d="M1 0h1v1H1zM0 1h1v1H0z" />
+    </pattern>
+  </defs>
+  <path fill="url(#board)" d="M0 0h8v8H0z" />
+</svg>
