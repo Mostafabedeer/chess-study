@@ -40,13 +40,16 @@ export default async function StudyEditorPage({
       ? { ply, san, fen }
       : null;
   return (
-    <main className="mx-auto max-w-[1600px] p-4 sm:p-6">
+    <main className="study-editor-page mx-auto max-w-[1600px] p-4 sm:p-6">
       {activeChapter ? (
         <PgnEditor
           studyId={data.study.id}
           studyTitle={data.study.title}
           chapter={activeChapter}
           chapters={data.chapters}
+          sessionStudents={data.students.filter((student) =>
+            data.assignedStudentIds.includes(student.id),
+          )}
           initialPosition={initialPosition}
         />
       ) : (

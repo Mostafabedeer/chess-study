@@ -134,11 +134,15 @@ export async function getStudiesPageData(categoryId?: string | null) {
 export async function getStudyChapterData(studyId: string): Promise<{
   study: Pick<Study, "id" | "title">;
   chapters: Chapter[];
+  students: Pick<Profile, "id" | "full_name">[];
+  assignedStudentIds: string[];
 } | null> {
   const { supabase } = await requireCoach();
   const [
     { data: study, error: studyError },
     { data: chapters, error: chaptersError },
+    { data: students, error: studentsError },
+    { data: assignments, error: assignmentsError },
   ] = await Promise.all([
     supabase
       .from("studies")
@@ -151,6 +155,15 @@ export async function getStudyChapterData(studyId: string): Promise<{
       .eq("study_id", studyId)
       .order("position")
       .order("created_at"),
+    supabase
+      .from("profiles")
+      .select("id,full_name")
+      .eq("role", "student")
+      .order("full_name"),
+    supabase
+      .from("assignments")
+      .select("student_id")
+      .eq("study_id", studyId),
   ]);
 
   if (studyError) {
@@ -159,9 +172,20 @@ export async function getStudyChapterData(studyId: string): Promise<{
   if (chaptersError) {
     throw new Error(`Could not load study chapters: ${chaptersError.message}`);
   }
+  if (studentsError) {
+    throw new Error(`Could not load students: ${studentsError.message}`);
+  }
+  if (assignmentsError) {
+    throw new Error(`Could not load study assignments: ${assignmentsError.message}`);
+  }
   if (!study) return null;
 
-  return { study, chapters };
+  return {
+    study,
+    chapters,
+    students,
+    assignedStudentIds: assignments.map((assignment) => assignment.student_id),
+  };
 }
 
 export async function getStudyEditorData(

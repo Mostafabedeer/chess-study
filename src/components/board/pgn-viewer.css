@@ -238,3 +238,49 @@
     max-width: min(720px, max(320px, calc(100vh - 187px)));
   }
 }
+
+@media (min-width: 1024px) {
+  main.study-editor-page {
+    display: flex;
+    height: calc(100vh - 56px);
+    height: calc(100dvh - 56px);
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+
+  .study-editor-page > .pgn-editor {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .study-editor-page .pgn-editor-layout {
+    grid-template-areas: "board aside";
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.9fr);
+    min-height: 0;
+    flex: 1;
+    align-items: stretch;
+    gap: 16px 24px;
+  }
+
+  .study-editor-page .pgn-viewer-board {
+    min-height: 0;
+  }
+
+  .study-editor-page .pgn-editor-aside {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .study-editor-page .pgn-editor-layout .chess-board-frame,
+  .study-editor-page .pgn-editor-layout .pgn-viewer-board > div {
+    max-width: min(640px, max(320px, calc(100vh - 248px)));
+    max-width: min(640px, max(320px, calc(100dvh - 248px)));
+  }
+}

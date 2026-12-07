@@ -6,6 +6,10 @@ import ChessBoard from "@/src/components/board/ChessBoard";
 import EnginePanel from "@/src/components/board/EnginePanel";
 import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
 import MoveList from "@/src/components/board/MoveList";
+import "../../board/pgn-viewer.css";
+import SessionStartDialog, {
+  type SessionStudentOption,
+} from "@/src/components/coach/SessionStartDialog";
 import {
   getNextPath,
   getNodeForPath,
@@ -65,6 +69,7 @@ interface PgnEditorProps {
   studyTitle: string;
   chapter: ChapterRow;
   chapters: ChapterRow[];
+  sessionStudents: SessionStudentOption[];
   initialPosition?: PgnPositionReference | null;
 }
 
@@ -95,6 +100,7 @@ function EditorContent({
   studyTitle,
   chapter,
   chapters,
+  sessionStudents,
   initialPosition,
   initialTree,
 }: PgnEditorProps & { initialTree: PgnTree }) {
@@ -472,7 +478,7 @@ function EditorContent({
   const displayedShapes = getPgnNodeShapes(currentNode);
 
   return (
-    <section className="min-w-0">
+    <section className="pgn-editor min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <h1 className="truncate text-xl font-semibold">{chapter.title}</h1>
@@ -509,6 +515,11 @@ function EditorContent({
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <SessionStartDialog
+            studies={[{ id: studyId, title: studyTitle, chapterId: chapter.id }]}
+            students={sessionStudents}
+            triggerLabel="Session mode"
+          />
           <button
             type="button"
             aria-label={`Flip board. Current orientation: ${state.orientation}`}

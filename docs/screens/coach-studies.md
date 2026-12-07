@@ -20,7 +20,7 @@ Open from the studies screen. List of categories with drag to reorder (`position
 ### Coach: study editor: `/studies/[id]/edit`
 ![Coach: study editor](../design/images/study-editor.png)
 Focused editor for the selected chapter; study actions and chapter management are on `/studies/[id]`.
-Board (up to 640px) with move navigation buttons (first, previous, next, last) and keyboard arrows (left and right for moves, up and down for variations).
+Board (up to 640px) with move navigation buttons (first, previous, next, last) and keyboard arrows (left and right for moves, up and down for variations). The editor toolbar also offers Session mode for the selected chapter.
 Right: annotation tools (arrow, highlight, symbol), engine row "Hidden from students", move list with variations, and comment box for the selected move. The board and tools remain side by side on wide screens and stack on narrower screens.
 
 ### Dialog: share study
