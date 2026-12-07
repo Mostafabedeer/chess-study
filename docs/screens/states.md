@@ -4,6 +4,7 @@
 
 - Loading: skeleton cards (grey blocks) for lists.
 - Error: banner at the top with the message and a "Try again" button, for example "Could not save your changes. Check your connection and try again."
+- Route loading uses skeleton placeholders. Uncaught route errors use a "Try again" boundary; root-layout errors use a global fallback with the same recovery action. Unknown routes use the styled 404 page.
 
 ## Demo mode banner
 

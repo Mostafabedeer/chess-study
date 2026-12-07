@@ -180,7 +180,7 @@ export async function setStudentStudyAssignmentAction(
 ): Promise<ActionState> {
   const context = await getCoachContext();
   if ("error" in context) return context;
-  if (!isUuid(studyId) || !isUuid(studentId)) {
+  if (!isUuid(studyId) || !isUuid(studentId) || typeof assign !== "boolean") {
     return { error: "Invalid study or student." };
   }
   if (!assign && context.isDemo) {

@@ -211,7 +211,7 @@ export function DeleteGameButton({ gameId }: { gameId: string }) {
       >
         {pending ? "Deleting..." : "Delete game"}
       </button>
-      {error && <p role="alert" className="mt-2 text-sm text-error-border">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-text">{error}</p>}
     </div>
   );
 }

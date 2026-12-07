@@ -1,36 +1,99 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ChessStudy
 
-## Getting Started
+ChessStudy is a private chess-study app for a coach and invited students. Coaches
+organize annotated PGN chapters, share studies, review student comments, analyze
+games, and run sessions. Students see only their assigned studies.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Next.js 16 App Router, React, TypeScript, Tailwind CSS
+- Supabase Postgres and Auth, using `@supabase/ssr`
+- `chess.js`, `chessground`, and Stockfish WASM
+
+## Run locally
+
+Requirements: Node.js 20.9 or later and npm.
+
+1. Create `.env.local` with the variables listed below. Fill in the Supabase
+   project URL and publishable key. Keep `SUPABASE_SECRET_KEY` server-only.
+2. Install dependencies and start the development server:
+
+   ```sh
+   npm install
+   npm run dev
+   ```
+
+3. Open <http://localhost:3000>. Sign in using an account in your Supabase
+   project; public sign-up is disabled.
+
+Useful checks:
+
+```sh
+npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser-safe Supabase publishable key |
+| `SUPABASE_SECRET_KEY` | Server-only key, used for invite acceptance only |
+| `NEXT_PUBLIC_SITE_URL` | Canonical app URL used for invitation and password-reset links |
+| `NEXT_PUBLIC_DEMO_MODE` | Set to `true` only for the separate demo deployment |
+| `DEMO_COACH_EMAIL`, `DEMO_COACH_PASSWORD` | Server-only demo coach credentials |
+| `DEMO_STUDENT_EMAIL`, `DEMO_STUDENT_PASSWORD` | Server-only demo student credentials |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Never commit `.env.local` or put `SUPABASE_SECRET_KEY` in browser code.
 
-## Learn More
+## Database
 
-To learn more about Next.js, take a look at the following resources:
+The database schema and RLS policies are the source of truth and must be applied
+to the matching Supabase project before running the app. This checkout currently
+does not contain `supabase/migrations/`; only Supabase CLI metadata is present.
+Do not run `supabase db push` until the numbered migration SQL files have been
+added or restored.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+When migration files are available, link the Supabase CLI to the intended
+project, review the migrations, and apply them:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sh
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
+```
 
-## Deploy on Vercel
+Regenerate the public database types after schema changes:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```sh
+npx supabase gen types typescript --project-id YOUR_PROJECT_REF --schema public > src/types/database.types.ts
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Never point the demo deployment at the private app's Supabase project.
+
+## Demo deployment
+
+Demo mode is enabled only with `NEXT_PUBLIC_DEMO_MODE=true` on a separate
+deployment and Supabase project seeded with fake data. Visitors use the
+server-side “Try as coach” / “Try as student” actions; there is no public
+sign-up. Demo data is intended to reset nightly, and destructive actions,
+invites, and password changes are restricted. See
+[`docs/product/demo-mode.md`](docs/product/demo-mode.md).
+
+## Documentation and prompts
+
+- [`docs/product/`](docs/product): product decisions, roadmap, and demo-mode
+  contract.
+- [`docs/screens/`](docs/screens): behavior and routes, grouped by role.
+- [`docs/design/`](docs/design): visual tokens, PNG references, and owner-made
+  changes that should not be reverted to the original screenshots.
+- [`docs/prompts/`](docs/prompts): implementation prompts for build slices.
+- [`docs/product/security-checklist.md`](docs/product/security-checklist.md):
+  manual authorization and RLS verification steps.
+
+## Licensing
+
+Third-party credits and license references are listed on the signed-in
+[`About and licenses`](app/about/page.tsx) page. The repository-level license
+has not been added; confirm the project's license before creating that file.

@@ -6,7 +6,6 @@ export const coachRoutes = [
   "/games",
   "/students",
   "/comments",
-  "/settings",
 ];
 
 export function isPublicRoute(pathname: string) {

@@ -23,18 +23,23 @@ export async function addStudentCommentAction(
     return { error: "This chapter or comment is no longer available." };
   }
   if (
+    typeof position !== "object" ||
+    position === null ||
     !Number.isSafeInteger(position.ply) ||
     position.ply < 1 ||
-    !position.san ||
+    typeof position.san !== "string" ||
+    position.san.length === 0 ||
     position.san.length > 32 ||
-    !position.fen ||
+    typeof position.fen !== "string" ||
+    position.fen.length === 0 ||
     position.fen.length > 128
   ) {
     return { error: "Select a valid move before sending a comment." };
   }
 
-  const body = validateText(formData, "body", "Comment", 2000, false).value;
-  if (!body) return null;
+  const bodyResult = validateText(formData, "body", "Comment", 2000);
+  if (bodyResult.error) return { error: bodyResult.error };
+  const body = bodyResult.value;
 
   const { data: chapter, error: chapterError } = await supabase
     .from("chapters")
@@ -42,7 +47,7 @@ export async function addStudentCommentAction(
     .eq("id", chapterId)
     .maybeSingle();
   if (chapterError) {
-    throw new Error(`Could not check chapter access: ${chapterError.message}`);
+    return { error: "Could not check chapter access. Please try again." };
   }
   if (!chapter) {
     return { error: "This chapter is no longer available to you." };
@@ -55,7 +60,7 @@ export async function addStudentCommentAction(
     .eq("study_id", chapter.study_id)
     .maybeSingle();
   if (assignmentError) {
-    throw new Error(`Could not check study access: ${assignmentError.message}`);
+    return { error: "Could not check study access. Please try again." };
   }
   if (!assignment) {
     return { error: "You can only comment on studies shared with you." };
@@ -73,7 +78,7 @@ export async function addStudentCommentAction(
       .eq("id", parentId)
       .maybeSingle();
     if (parentError) {
-      throw new Error(`Could not check comment thread: ${parentError.message}`);
+      return { error: "Could not check the comment thread. Please try again." };
     }
     if (!parent || parent.chapter_id !== chapter.id) {
       return { error: "You can only reply within your own comment thread." };
@@ -87,7 +92,7 @@ export async function addStudentCommentAction(
         .eq("id", parent.parent_id)
         .maybeSingle();
       if (rootError) {
-        throw new Error(`Could not check comment thread: ${rootError.message}`);
+        return { error: "Could not check the comment thread. Please try again." };
       }
       belongsToStudent =
         root?.author_id === user.id && root.chapter_id === chapter.id;
@@ -109,10 +114,10 @@ export async function addStudentCommentAction(
     .select("id", { count: "exact", head: true })
     .eq("author_id", user.id)
     .gte("created_at", since);
-  if (rateLimitError) {
-    throw new Error(`Could not check comment limit: ${rateLimitError.message}`);
+  if (rateLimitError || count === null) {
+    return { error: "Could not check the comment limit. Please try again." };
   }
-  if ((count ?? 0) >= 20) {
+  if (count >= 20) {
     return {
       error: "You have reached the 20-comment hourly limit. Please try again later.",
     };
@@ -133,7 +138,7 @@ export async function addStudentCommentAction(
         error: "You have reached the 20-comment hourly limit. Please try again later.",
       };
     }
-    throw new Error(`Could not send comment: ${insertError.message}`);
+    return { error: "Could not send comment. Please try again." };
   }
 
   revalidatePath(`/my-studies/${chapter.study_id}`);
@@ -146,16 +151,17 @@ export async function replyToStudentCommentAction(
   formData: FormData,
 ): Promise<CommentActionState> {
   if (!isUuid(commentId)) return { error: "This comment is no longer available." };
-  const body = validateText(formData, "body", "Reply", 2000, false).value;
+  const bodyResult = validateText(formData, "body", "Reply", 2000);
+  if (bodyResult.error) return { error: bodyResult.error };
+  const body = bodyResult.value;
   const { supabase, user } = await requireCoach();
-  if (!body) return {};
   const { data: original, error: commentError } = await supabase
     .from("comments")
     .select("id,chapter_id,author_id,parent_id,ply,san,fen")
     .eq("id", commentId)
     .maybeSingle();
   if (commentError) {
-    throw new Error(`Could not load student comment: ${commentError.message}`);
+    return { error: "Could not load this comment. Please try again." };
   }
   if (!original || original.parent_id !== null || original.author_id === user.id) {
     return { error: "This student comment is no longer available to reply to." };
@@ -167,7 +173,7 @@ export async function replyToStudentCommentAction(
     .eq("id", original.chapter_id)
     .maybeSingle();
   if (chapterError) {
-    throw new Error(`Could not check chapter access: ${chapterError.message}`);
+    return { error: "Could not check chapter access. Please try again." };
   }
   if (!chapter) return { error: "This chapter is no longer available." };
 
@@ -178,7 +184,7 @@ export async function replyToStudentCommentAction(
     .eq("owner_id", user.id)
     .maybeSingle();
   if (studyError) {
-    throw new Error(`Could not check study access: ${studyError.message}`);
+    return { error: "Could not check study access. Please try again." };
   }
   if (!study) return { error: "You can only reply to comments on your studies." };
 
@@ -189,7 +195,7 @@ export async function replyToStudentCommentAction(
     .eq("role", "student")
     .maybeSingle();
   if (studentError) {
-    throw new Error(`Could not check comment author: ${studentError.message}`);
+    return { error: "Could not check the comment author. Please try again." };
   }
   if (!student) return { error: "This comment was not written by a student." };
 
@@ -200,7 +206,7 @@ export async function replyToStudentCommentAction(
     .eq("author_id", user.id)
     .limit(1);
   if (replyError) {
-    throw new Error(`Could not check existing replies: ${replyError.message}`);
+    return { error: "Could not check existing replies. Please try again." };
   }
   if (replies.length > 0) return { error: "This comment has already been answered." };
 
@@ -214,7 +220,7 @@ export async function replyToStudentCommentAction(
     body,
   });
   if (insertError) {
-    throw new Error(`Could not send reply: ${insertError.message}`);
+    return { error: "Could not send reply. Please try again." };
   }
 
   revalidatePath("/comments");

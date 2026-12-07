@@ -60,9 +60,13 @@ export default function CoachNavigation({
           );
         })}
       </nav>
-      <span className="ml-auto truncate pl-3 text-sm text-text-muted">
+      <Link
+        href="/settings"
+        aria-label={`Account settings for ${name}`}
+        className="ml-auto inline-flex min-h-11 max-w-48 items-center truncate rounded-lg pl-3 text-sm text-text-muted outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
+      >
         {name}
-      </span>
+      </Link>
     </header>
   );
 }

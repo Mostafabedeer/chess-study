@@ -47,7 +47,7 @@ export default function CommentReplyForm({
         {pending ? "Replying..." : "Reply"}
       </button>
       {state.error && (
-        <p role="alert" className="basis-full text-sm text-error-border">
+        <p role="alert" className="basis-full text-sm text-text">
           {state.error}
         </p>
       )}

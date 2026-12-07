@@ -532,13 +532,13 @@ function EditorContent({
               <button
                 type="button"
                 onClick={() => void saveActionRef.current()}
-                className="min-h-11 rounded px-2 text-error-border underline outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="min-h-11 rounded px-2 text-text underline outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Could not save. Retry
               </button>
             )}
             {saveState === "conflict" && (
-              <span className="flex flex-wrap items-center gap-2 text-error-border">
+              <span className="flex flex-wrap items-center gap-2 text-text">
                 This chapter changed somewhere else. Reload to continue.
                 <button
                   type="button"
@@ -615,12 +615,12 @@ function EditorContent({
       </div>
 
       {saveError && saveState !== "conflict" && (
-        <p role="alert" className="mb-3 text-sm text-error-border">
+        <p role="alert" className="mb-3 text-sm text-text">
           {saveError}
         </p>
       )}
       {downloadError && (
-        <p role="alert" className="mb-3 text-sm text-error-border">
+        <p role="alert" className="mb-3 text-sm text-text">
           {downloadError}
         </p>
       )}

@@ -109,8 +109,8 @@ export async function deleteStudyAction(
   void _previousState;
   void _formData;
   if (!isUuid(studyId)) return { error: "Invalid study." };
-  const { supabase } = await requireCoach();
-  if (isDemoMode()) {
+  const { supabase, profile } = await requireCoach();
+  if (profile.is_demo || isDemoMode()) {
     return { error: "Studies cannot be deleted in demo mode." };
   }
 
@@ -229,8 +229,8 @@ export async function deleteCategoryAction(
   void _previousState;
   void _formData;
   if (!isUuid(categoryId)) return { error: "Invalid category." };
-  const { supabase } = await requireCoach();
-  if (isDemoMode()) {
+  const { supabase, profile } = await requireCoach();
+  if (profile.is_demo || isDemoMode()) {
     return { error: "Categories cannot be deleted in demo mode." };
   }
 
@@ -402,8 +402,8 @@ export async function deleteChapterAction(
   if (!isUuid(studyId) || !isUuid(chapterId)) {
     return { error: "Invalid chapter." };
   }
-  const { supabase } = await requireCoach();
-  if (isDemoMode()) {
+  const { supabase, profile } = await requireCoach();
+  if (profile.is_demo || isDemoMode()) {
     return { error: "Chapters cannot be deleted in demo mode." };
   }
 

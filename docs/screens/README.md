@@ -14,6 +14,7 @@ Roles: **coach** (one coach owns all content) and **student**. Student screens a
 | `coach-students.md` | Students, invite student, comments inbox |
 | `student.md` | My studies, study viewer |
 | `states.md` | Loading, error and empty states, open decisions |
+| `about.md` | Shared About page for signed-in users |
 
 ## Routes
-`/login`, `/forgot-password`, `/accept-invite/[token]`, `/dashboard`, `/studies`, `/studies/[id]`, `/studies/[id]/edit`, `/session/[studyId]?student=[id]`, `/session/game/[gameId]`, `/games`, `/games/[id]`, `/students`, `/comments`, `/settings`, `/my-studies`, `/my-studies/[id]/chapters`, `/my-studies/[id]`.
+`/login`, `/forgot-password`, `/accept-invite/[token]`, `/dashboard`, `/studies`, `/studies/[id]`, `/studies/[id]/edit`, `/session/[studyId]?student=[id]`, `/session/game/[gameId]`, `/games`, `/games/[id]`, `/students`, `/comments`, `/settings`, `/about`, `/my-studies`, `/my-studies/[id]/chapters`, `/my-studies/[id]`.

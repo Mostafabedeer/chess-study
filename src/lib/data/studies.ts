@@ -273,7 +273,11 @@ export function validateText(
   maxLength: number,
   required = true,
 ): { value: string; error?: string } {
-  const value = String(formData.get(fieldName) ?? "").trim();
+  const fieldValue = formData.get(fieldName);
+  if (fieldValue !== null && typeof fieldValue !== "string") {
+    return { value: "", error: `${label} is invalid.` };
+  }
+  const value = fieldValue?.trim() ?? "";
   if (required && !value) return { value, error: `${label} is required.` };
   if (value.length > maxLength) {
     return { value, error: `${label} must be ${maxLength} characters or fewer.` };

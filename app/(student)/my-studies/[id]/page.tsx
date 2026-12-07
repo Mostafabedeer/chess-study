@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { io } from "next/cache";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import StudentChapterNavigation from "@/src/components/student/StudentChapterNavigation";
 import StudentStudyViewer from "@/src/components/student/StudentStudyViewer";
@@ -24,7 +25,6 @@ export default function StudentStudyPage({
     </Suspense>
   );
 }
-
 async function StudentStudyContent({
   params,
   searchParams,
@@ -34,10 +34,10 @@ async function StudentStudyContent({
 }) {
   await io();
   const [{ id }, search] = await Promise.all([params, searchParams]);
-  if (!isUuid(id)) return <StudyNotFound />;
+  if (!isUuid(id)) notFound();
 
   const data = await getStudentStudyData(id);
-  if (!data) return <StudyNotFound />;
+  if (!data) notFound();
 
   const requestedChapter = Array.isArray(search.chapter)
     ? search.chapter[0]
@@ -143,13 +143,5 @@ function StudentStudyFallback() {
         <div className="mx-4 mt-4 h-24 rounded-xl border border-border bg-panel lg:mx-0" />
       </main>
     </div>
-  );
-}
-
-function StudyNotFound() {
-  return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="text-[28px] font-semibold">Study not found</h1>
-    </main>
   );
 }

@@ -89,10 +89,11 @@ export function ForgotPasswordForm() {
   return (
     <form action={formAction} className='flex flex-col gap-4'>
       {state?.success && (
-        <div className='rounded-lg border border-accent/40 bg-panel-2 px-4 py-3 text-sm text-text-soft'>
+        <div role='status' className='rounded-lg border border-accent/40 bg-panel-2 px-4 py-3 text-sm text-text-soft'>
           If an account exists for that email, a reset link has been sent.
         </div>
       )}
+      {state?.error && <ErrorMessage message={state.error} />}
       <Field
         label='Email'
         name='email'
@@ -139,6 +140,7 @@ export function AcceptInviteForm({
         type='password'
         placeholder='At least 8 characters'
         minLength={8}
+        maxLength={128}
       />
       <button
         type='submit'
@@ -157,12 +159,14 @@ function Field({
   type,
   placeholder,
   minLength,
+  maxLength,
 }: {
   label: string;
   name: string;
   type: string;
   placeholder: string;
   minLength?: number;
+  maxLength?: number;
 }) {
   return (
     <label className='flex flex-col gap-2 text-[15px] text-text-soft'>
@@ -172,6 +176,7 @@ function Field({
         name={name}
         type={type}
         minLength={minLength}
+        maxLength={maxLength ?? (type === "password" ? 128 : undefined)}
         placeholder={placeholder}
         className='h-[46px] rounded-lg border border-border bg-panel px-4 text-text outline-none placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent'
       />

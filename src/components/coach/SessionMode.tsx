@@ -499,7 +499,7 @@ function SessionBoardContent({
                 Temporary analysis line — not saved to the chapter.
               </p>
               {saveError && (
-                <p role="alert" className="mt-2 text-sm text-error-border">
+                <p role="alert" className="mt-2 text-sm text-text">
                   {saveError}
                 </p>
               )}
@@ -552,7 +552,7 @@ function SessionBoardContent({
           />
         </section>
         {saveError && !isTemporary && (
-          <p role="alert" className="text-sm text-error-border">
+          <p role="alert" className="text-sm text-text">
             {saveError}
           </p>
         )}
@@ -682,7 +682,7 @@ function PrivateSessionNotes({
         {Array.from(body).length}/10000
       </p>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-error-border">
+        <p role="alert" className="mt-2 text-sm text-text">
           {error}{" "}
           <button
             type="button"

@@ -9,3 +9,5 @@ Four count tiles: studies, students, games, new student comments. "Recent studen
 ### Settings: `/settings` (coach)
 ![Settings](../design/images/settings.png)
 Profile (name, FIDE ID, email), new password, "Save changes", "Sign out". A student settings screen is not designed yet; reuse this one without the FIDE ID if needed. In demo mode, hide the password section and disable "Sign out" in favor of "Switch role".
+
+The settings page also links to `/about` for third-party credits and licenses. The account name in the coach navigation opens settings.

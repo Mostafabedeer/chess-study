@@ -163,7 +163,7 @@ function EngineAnalysis({
         </p>
       )}
       {error && (
-        <p role="alert" className="text-xs text-error-border">
+        <p role="alert" className="text-xs text-text">
           Engine unavailable: {error}
         </p>
       )}

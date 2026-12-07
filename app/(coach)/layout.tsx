@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import CoachNavigation from "@/src/components/coach/CoachNavigation";
+import SiteFooter from "@/src/components/SiteFooter";
 import { getCoachNewCommentCount } from "@/src/lib/data/comments";
 import { requireCoach } from "@/src/lib/data/studies";
 
@@ -20,6 +21,7 @@ export default async function CoachLayout({
         newCommentCount={newCommentCount}
       />
       {children}
+      <SiteFooter />
     </>
   );
 }

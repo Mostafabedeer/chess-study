@@ -2,14 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { createClient } from "@/src/lib/supabase/server";
 import { getCurrentProfile, homeForRole } from "@/src/lib/auth/profile";
 import { createAdminClient } from "@/src/lib/supabase/admin";
+import type { ActionState } from "@/src/lib/data/types";
 
 export async function signInAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  if (
+    email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    password.length === 0 ||
+    password.length > 1024
+  ) {
+    return { error: "Email or password is incorrect." };
+  }
   const supabase = await createClient();
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -21,29 +29,66 @@ export async function signInAction(formData: FormData) {
 }
 
 export async function forgotPasswordAction(formData: FormData) {
-  const email = String(formData.get("email") ?? "").trim();
-  const supabase = await createClient();
-  const headerStore = await headers();
-  const origin =
-    headerStore.get("origin") ??
-    `${headerStore.get("x-forwarded-proto") ?? "http"}://${headerStore.get("x-forwarded-host") ?? headerStore.get("host") ?? "localhost"}`;
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (
+    email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) {
+    return { error: "Enter a valid email address." };
+  }
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!configuredSiteUrl) {
+    return { error: "Password reset is not configured. Please contact your coach." };
+  }
 
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/login`,
+  let siteOrigin: string;
+  try {
+    const siteUrl = new URL(configuredSiteUrl);
+    if (
+      !["http:", "https:"].includes(siteUrl.protocol) ||
+      siteUrl.username ||
+      siteUrl.password
+    ) {
+      return { error: "Password reset is not configured. Please contact your coach." };
+    }
+    siteOrigin = siteUrl.origin;
+  } catch {
+    return { error: "Password reset is not configured. Please contact your coach." };
+  }
+
+  const supabase = await createClient();
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteOrigin}/login`,
   });
+  if (error) {
+    return { error: "Could not send the reset link. Please try again later." };
+  }
 
   return { success: true };
 }
 
-export async function signOutAction() {
+export async function signOutAction(
+  _previousState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  void _previousState;
+  void _formData;
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) return { error: "Could not sign out. Please try again." };
   revalidatePath("/", "layout");
   redirect("/login");
 }
 
 export async function acceptInviteAction(token: string, formData: FormData) {
   const password = String(formData.get("password") ?? "");
+  if (typeof token !== "string" || token.length < 20 || token.length > 200) {
+    return { error: "This invitation link is invalid." };
+  }
+  if (password.length < 8 || password.length > 128) {
+    return { error: "Password must be between 8 and 128 characters." };
+  }
   const admin = createAdminClient();
 
   const { data: invite, error: inviteError } = await admin
@@ -61,10 +106,6 @@ export async function acceptInviteAction(token: string, formData: FormData) {
   if (new Date(invite.expires_at).getTime() <= Date.now()) {
     return { error: "This invitation link has expired." };
   }
-  if (password.length < 8) {
-    return { error: "Password must be at least 8 characters." };
-  }
-
   const { data: created, error: createError } =
     await admin.auth.admin.createUser({
       email: invite.email,
@@ -79,13 +120,15 @@ export async function acceptInviteAction(token: string, formData: FormData) {
     return { error: "We could not create this account. It may already exist." };
   }
 
-  const { error: updateError } = await admin
+  const { data: acceptedInvite, error: updateError } = await admin
     .from("invites")
     .update({ accepted_at: new Date().toISOString() })
     .eq("id", invite.id)
-    .is("accepted_at", null);
+    .is("accepted_at", null)
+    .select("id")
+    .maybeSingle();
 
-  if (updateError) {
+  if (updateError || !acceptedInvite) {
     return {
       error:
         "The account was created, but the invitation could not be marked as accepted.",
@@ -108,6 +151,9 @@ export async function acceptInviteAction(token: string, formData: FormData) {
 export async function demoSignInAction(role: "coach" | "student") {
   if (process.env.NEXT_PUBLIC_DEMO_MODE !== "true") {
     redirect("/login");
+  }
+  if (role !== "coach" && role !== "student") {
+    return { error: "Choose a valid demo role." };
   }
 
   const email =

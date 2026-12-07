@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signOutAction } from "@/src/lib/auth/actions";
+import SignOutForm from "@/src/components/auth/SignOutForm";
 
 export default function StudentNavigation({
   name,
@@ -27,15 +27,14 @@ export default function StudentNavigation({
         <span className="hidden sm:inline">{name} · </span>
         Student
       </span>
+      <Link
+        href="/settings"
+        className="ml-2 inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm text-text-soft outline-none hover:bg-panel-2 focus-visible:ring-2 focus-visible:ring-accent sm:ml-3 sm:px-3"
+      >
+        Settings
+      </Link>
       {!demoMode && (
-        <form action={signOutAction} className="ml-3">
-          <button
-            type="submit"
-            className="min-h-11 rounded-lg px-3 text-sm text-text-soft outline-none hover:bg-panel-2 focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            Sign out
-          </button>
-        </form>
+        <SignOutForm className="ml-1 sm:ml-2" />
       )}
     </header>
   );

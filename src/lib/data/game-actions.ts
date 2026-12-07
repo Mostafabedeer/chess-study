@@ -270,8 +270,8 @@ export async function deleteGameAction(
   if (typeof gameId !== "string" || !isUuid(gameId)) {
     return { error: "Game not found." };
   }
-  const { supabase, user } = await requireCoach();
-  if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+  const { supabase, user, profile } = await requireCoach();
+  if (profile.is_demo || process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
     return { error: "Games cannot be deleted in demo mode." };
   }
 

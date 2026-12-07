@@ -2,6 +2,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense, type ReactNode } from "react";
 import StudentNavigation from "@/src/components/student/StudentNavigation";
+import SiteFooter from "@/src/components/SiteFooter";
 import { requireStudent } from "@/src/lib/data/students";
 import "./student.css";
 
@@ -20,6 +21,7 @@ export default function StudentLayout({
         <AuthenticatedStudentNavigation demoMode={demoMode} />
       </Suspense>
       {children}
+      <SiteFooter />
     </>
   );
 }
