@@ -189,9 +189,9 @@ export type Database = {
           pgn: string
           result: string | null
           student_id: string | null
-          year: number | null
           white: string | null
           white_elo: number | null
+          year: number | null
         }
         ComputedFields: never
         Insert: {
@@ -208,9 +208,9 @@ export type Database = {
           pgn: string
           result?: string | null
           student_id?: string | null
-          year?: number | null
           white?: string | null
           white_elo?: number | null
+          year?: number | null
         }
         Update: {
           black?: string | null
@@ -226,9 +226,9 @@ export type Database = {
           pgn?: string
           result?: string | null
           student_id?: string | null
-          year?: number | null
           white?: string | null
           white_elo?: number | null
+          year?: number | null
         }
         Relationships: [
           {
@@ -439,6 +439,8 @@ export type Database = {
         Args: { p_student_ids: string[]; p_study: string }
         Returns: undefined
       }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
       [_ in never]: never
