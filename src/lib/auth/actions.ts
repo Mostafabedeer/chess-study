@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/src/lib/supabase/server";
+import { createClient } from "@/supabase/server";
 import { getCurrentProfile, homeForRole } from "@/src/lib/auth/profile";
-import { createAdminClient } from "@/src/lib/supabase/admin";
 import type { ActionState } from "@/src/lib/data/types";
+import { createAdminClient } from "@/supabase/admin";
 
 export async function signInAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
@@ -29,16 +29,17 @@ export async function signInAction(formData: FormData) {
 }
 
 export async function forgotPasswordAction(formData: FormData) {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (
-    email.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-  ) {
+  const email = String(formData.get("email") ?? "")
+    .trim()
+    .toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: "Enter a valid email address." };
   }
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (!configuredSiteUrl) {
-    return { error: "Password reset is not configured. Please contact your coach." };
+    return {
+      error: "Password reset is not configured. Please contact your coach.",
+    };
   }
 
   let siteOrigin: string;
@@ -49,11 +50,15 @@ export async function forgotPasswordAction(formData: FormData) {
       siteUrl.username ||
       siteUrl.password
     ) {
-      return { error: "Password reset is not configured. Please contact your coach." };
+      return {
+        error: "Password reset is not configured. Please contact your coach.",
+      };
     }
     siteOrigin = siteUrl.origin;
   } catch {
-    return { error: "Password reset is not configured. Please contact your coach." };
+    return {
+      error: "Password reset is not configured. Please contact your coach.",
+    };
   }
 
   const supabase = await createClient();

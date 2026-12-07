@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import PgnViewer from "@/src/components/board/PgnViewer";
 import { getCurrentProfile } from "@/src/lib/auth/profile";
-import { createClient } from "@/src/lib/supabase/server";
+import { createClient } from "@/supabase/server";
 
 export const instant = false;
 
@@ -23,24 +23,24 @@ export default async function BoardDevPage() {
   if (profile.role !== "coach") redirect("/my-studies");
 
   return (
-    <main className="mx-auto flex max-w-[1120px] flex-col gap-10 px-4 py-8 sm:px-6">
+    <main className='mx-auto flex max-w-[1120px] flex-col gap-10 px-4 py-8 sm:px-6'>
       <header>
-        <h1 className="text-[28px] font-semibold">Board and PGN viewer</h1>
-        <p className="mt-2 text-sm text-text-muted">
+        <h1 className='text-[28px] font-semibold'>Board and PGN viewer</h1>
+        <p className='mt-2 text-sm text-text-muted'>
           Development preview. Use arrow keys to navigate moves and variations.
         </p>
       </header>
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Sicilian Najdorf</h2>
+      <section className='flex flex-col gap-4'>
+        <h2 className='text-xl font-semibold'>Sicilian Najdorf</h2>
         <PgnViewer pgn={openingPgn} />
       </section>
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">FEN starting position</h2>
+      <section className='flex flex-col gap-4'>
+        <h2 className='text-xl font-semibold'>FEN starting position</h2>
         <PgnViewer pgn={fenPgn} />
       </section>
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Invalid PGN</h2>
-        <PgnViewer pgn="1. ThisIsNotAMove" />
+      <section className='flex flex-col gap-4'>
+        <h2 className='text-xl font-semibold'>Invalid PGN</h2>
+        <PgnViewer pgn='1. ThisIsNotAMove' />
       </section>
     </main>
   );

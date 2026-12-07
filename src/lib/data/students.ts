@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
-import { createClient } from "@/src/lib/supabase/server";
+import { createClient } from "@/supabase/server";
 import type { Profile } from "@/src/lib/auth/profile";
 import { requireCoach } from "@/src/lib/data/studies";
 import type { Tables } from "@/src/types/database.types";
@@ -105,7 +105,9 @@ export async function getCoachStudentsPageData(studentId?: string | null) {
       .eq("student_id", selectedStudent.id);
 
     if (result.error) {
-      throw new Error(`Could not load student assignments: ${result.error.message}`);
+      throw new Error(
+        `Could not load student assignments: ${result.error.message}`,
+      );
     }
     assignments = result.data;
   }
@@ -113,7 +115,9 @@ export async function getCoachStudentsPageData(studentId?: string | null) {
   const assignmentByStudy = new Map(
     assignments.map((assignment) => [assignment.study_id, assignment]),
   );
-  const categoryById = new Map(categories.map((category) => [category.id, category.name]));
+  const categoryById = new Map(
+    categories.map((category) => [category.id, category.name]),
+  );
   const studyAssignments: CoachStudyAssignment[] = studies.map((study) => {
     const assignment = assignmentByStudy.get(study.id);
     return {
@@ -156,7 +160,9 @@ export async function getStudentStudiesPageData() {
     .eq("student_id", user.id);
 
   if (assignmentsError) {
-    throw new Error(`Could not load assigned studies: ${assignmentsError.message}`);
+    throw new Error(
+      `Could not load assigned studies: ${assignmentsError.message}`,
+    );
   }
   if (assignments.length === 0) {
     return { studies: [] as StudentStudyCard[], categories: [] as Category[] };
@@ -188,7 +194,10 @@ export async function getStudentStudiesPageData() {
   }
 
   const assignmentByStudy = new Map(
-    assignments.map((assignment) => [assignment.study_id, assignment.last_viewed_at]),
+    assignments.map((assignment) => [
+      assignment.study_id,
+      assignment.last_viewed_at,
+    ]),
   );
   const chapterCounts = new Map<string, number>();
   for (const chapter of chapters) {
@@ -198,7 +207,9 @@ export async function getStudentStudiesPageData() {
     );
   }
 
-  const categoryById = new Map(categories.map((category) => [category.id, category]));
+  const categoryById = new Map(
+    categories.map((category) => [category.id, category]),
+  );
   const studentStudies: StudentStudyCard[] = studies.map((study) => {
     const category = study.category_id
       ? categoryById.get(study.category_id)
@@ -222,14 +233,19 @@ export async function getStudentStudiesPageData() {
 
   return {
     studies: studentStudies,
-    categories: categories.filter((category) => usedCategoryIds.has(category.id)),
+    categories: categories.filter((category) =>
+      usedCategoryIds.has(category.id),
+    ),
   };
 }
 
 export async function getStudentStudyData(studyId: string): Promise<{
   studentId: string;
   study: Pick<Study, "id" | "title">;
-  chapters: Pick<Chapter, "id" | "title" | "position" | "pgn" | "orientation">[];
+  chapters: Pick<
+    Chapter,
+    "id" | "title" | "position" | "pgn" | "orientation"
+  >[];
 } | null> {
   const { supabase, user } = await requireStudent();
   const { data: study, error: studyError } = await supabase
@@ -264,7 +280,9 @@ export async function getStudentStudyData(studyId: string): Promise<{
   return { studentId: user.id, study, chapters };
 }
 
-export async function getStudentStudyChapterSelectionData(studyId: string): Promise<{
+export async function getStudentStudyChapterSelectionData(
+  studyId: string,
+): Promise<{
   study: Pick<Study, "id" | "title">;
   chapters: Pick<Chapter, "id" | "title" | "position">[];
 } | null> {

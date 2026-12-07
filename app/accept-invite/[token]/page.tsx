@@ -1,5 +1,5 @@
-import { createAdminClient } from "@/src/lib/supabase/admin";
 import { AcceptInviteForm } from "@/src/lib/auth/auth-forms";
+import { createAdminClient } from "@/supabase/admin";
 
 export const instant = false;
 

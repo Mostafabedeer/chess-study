@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/src/types/database.types";
-import { createClient } from "@/src/lib/supabase/server";
+import { createClient } from "@/supabase/server";
 import type { Profile } from "@/src/lib/auth/profile";
 
 type Category = Tables<"categories">;
@@ -91,17 +91,16 @@ export async function getStudiesPageData(categoryId?: string | null) {
       { data: assignments, error: assignmentsError },
     ] = await Promise.all([
       supabase.from("chapters").select("study_id").in("study_id", studyIds),
-      supabase
-        .from("assignments")
-        .select("study_id")
-        .in("study_id", studyIds),
+      supabase.from("assignments").select("study_id").in("study_id", studyIds),
     ]);
 
     if (chaptersError) {
       throw new Error(`Could not count chapters: ${chaptersError.message}`);
     }
     if (assignmentsError) {
-      throw new Error(`Could not count assigned students: ${assignmentsError.message}`);
+      throw new Error(
+        `Could not count assigned students: ${assignmentsError.message}`,
+      );
     }
 
     for (const chapter of chapters) {
@@ -118,7 +117,9 @@ export async function getStudiesPageData(categoryId?: string | null) {
     }
   }
 
-  const categoriesById = new Map(categories.map((item) => [item.id, item.name]));
+  const categoriesById = new Map(
+    categories.map((item) => [item.id, item.name]),
+  );
   const cards: StudyCard[] = studies.map((study) => ({
     ...study,
     categoryName: study.category_id
@@ -144,11 +145,7 @@ export async function getStudyChapterData(studyId: string): Promise<{
     { data: students, error: studentsError },
     { data: assignments, error: assignmentsError },
   ] = await Promise.all([
-    supabase
-      .from("studies")
-      .select("id,title")
-      .eq("id", studyId)
-      .maybeSingle(),
+    supabase.from("studies").select("id,title").eq("id", studyId).maybeSingle(),
     supabase
       .from("chapters")
       .select("*")
@@ -160,10 +157,7 @@ export async function getStudyChapterData(studyId: string): Promise<{
       .select("id,full_name")
       .eq("role", "student")
       .order("full_name"),
-    supabase
-      .from("assignments")
-      .select("student_id")
-      .eq("study_id", studyId),
+    supabase.from("assignments").select("student_id").eq("study_id", studyId),
   ]);
 
   if (studyError) {
@@ -176,7 +170,9 @@ export async function getStudyChapterData(studyId: string): Promise<{
     throw new Error(`Could not load students: ${studentsError.message}`);
   }
   if (assignmentsError) {
-    throw new Error(`Could not load study assignments: ${assignmentsError.message}`);
+    throw new Error(
+      `Could not load study assignments: ${assignmentsError.message}`,
+    );
   }
   if (!study) return null;
 
@@ -209,30 +205,22 @@ export async function getStudyEditorData(
     { data: students, error: studentsError },
     { data: assignments, error: assignmentsError },
     { data: studyOptions, error: studyOptionsError },
-  ] =
-    await Promise.all([
-      supabase
-        .from("chapters")
-        .select("*")
-        .eq("study_id", study.id)
-        .order("position")
-        .order("created_at"),
-      supabase
-        .from("categories")
-        .select("*")
-        .order("position")
-        .order("name"),
-      supabase
-        .from("profiles")
-        .select("id,full_name")
-        .eq("role", "student")
-        .order("full_name"),
-      supabase
-        .from("assignments")
-        .select("student_id")
-        .eq("study_id", study.id),
-      supabase.from("studies").select("id,title").order("title"),
-    ]);
+  ] = await Promise.all([
+    supabase
+      .from("chapters")
+      .select("*")
+      .eq("study_id", study.id)
+      .order("position")
+      .order("created_at"),
+    supabase.from("categories").select("*").order("position").order("name"),
+    supabase
+      .from("profiles")
+      .select("id,full_name")
+      .eq("role", "student")
+      .order("full_name"),
+    supabase.from("assignments").select("student_id").eq("study_id", study.id),
+    supabase.from("studies").select("id,title").order("title"),
+  ]);
 
   if (chaptersError) {
     throw new Error(`Could not load chapters: ${chaptersError.message}`);
@@ -244,7 +232,9 @@ export async function getStudyEditorData(
     throw new Error(`Could not load students: ${studentsError.message}`);
   }
   if (assignmentsError) {
-    throw new Error(`Could not load study assignments: ${assignmentsError.message}`);
+    throw new Error(
+      `Could not load study assignments: ${assignmentsError.message}`,
+    );
   }
   if (studyOptionsError) {
     throw new Error(`Could not load study list: ${studyOptionsError.message}`);
@@ -280,7 +270,10 @@ export function validateText(
   const value = fieldValue?.trim() ?? "";
   if (required && !value) return { value, error: `${label} is required.` };
   if (value.length > maxLength) {
-    return { value, error: `${label} must be ${maxLength} characters or fewer.` };
+    return {
+      value,
+      error: `${label} must be ${maxLength} characters or fewer.`,
+    };
   }
   return { value };
 }

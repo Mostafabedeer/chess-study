@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/src/lib/supabase/server";
+import { createClient } from "@/supabase/server";
 import { getCurrentProfile, homeForRole } from "@/src/lib/auth/profile";
 
 export const instant = false;

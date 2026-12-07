@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { createClient } from "@/src/lib/supabase/server";
+import { createClient } from "@/supabase/server";
 import { isUuid } from "@/src/lib/data/studies";
 
 export async function getCoachSessionData(
@@ -86,7 +86,7 @@ export async function getCoachSessionData(
   if (requestedChapterId && !isUuid(requestedChapterId)) notFound();
   const activeChapter = requestedChapterId
     ? chapters.find((chapter) => chapter.id === requestedChapterId)
-    : chapters[0] ?? null;
+    : (chapters[0] ?? null);
   if (requestedChapterId && !activeChapter) notFound();
 
   let noteQuery = supabase
@@ -94,12 +94,15 @@ export async function getCoachSessionData(
     .select("body")
     .eq("coach_id", user.id)
     .eq("study_id", study.id);
-  noteQuery = studentId !== null
-    ? noteQuery.eq("student_id", studentId)
-    : noteQuery.is("student_id", null);
+  noteQuery =
+    studentId !== null
+      ? noteQuery.eq("student_id", studentId)
+      : noteQuery.is("student_id", null);
   const { data: note, error: noteError } = await noteQuery.maybeSingle();
   if (noteError) {
-    throw new Error(`Could not load private session notes: ${noteError.message}`);
+    throw new Error(
+      `Could not load private session notes: ${noteError.message}`,
+    );
   }
 
   return {

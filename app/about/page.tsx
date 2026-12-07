@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import AccountChrome from "@/src/components/settings/AccountChrome";
 import SiteFooter from "@/src/components/SiteFooter";
 import { getCoachNewCommentCount } from "@/src/lib/data/comments";
-import { createClient } from "@/src/lib/supabase/server";
+import { createClient } from "@/supabase/server";
 
 export const metadata: Metadata = { title: "About and licenses | ChessStudy" };
 

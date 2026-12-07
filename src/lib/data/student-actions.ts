@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/src/lib/supabase/server";
+import { createClient } from "@/supabase/server";
 import { isUuid } from "@/src/lib/data/studies";
 import type { ActionState } from "@/src/lib/data/types";
 
@@ -11,9 +11,7 @@ type CoachContext = {
   isDemo: boolean;
 };
 
-async function getCoachContext(): Promise<
-  CoachContext | { error: string }
-> {
+async function getCoachContext(): Promise<CoachContext | { error: string }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -55,12 +53,11 @@ export async function inviteStudentAction(
   if ("error" in context) return context;
   if (context.isDemo) return { error: "Invites are disabled in demo mode." };
 
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const email = String(formData.get("email") ?? "")
+    .trim()
+    .toLowerCase();
   const fullName = String(formData.get("fullName") ?? "").trim();
-  if (
-    email.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-  ) {
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: "Enter a valid email address." };
   }
   if (fullName.length > 120) {
@@ -107,7 +104,9 @@ export async function inviteStudentAction(
     .is("accepted_at", null);
 
   if (pendingError) {
-    return { error: `Could not check pending invitations: ${pendingError.message}` };
+    return {
+      error: `Could not check pending invitations: ${pendingError.message}`,
+    };
   }
 
   for (const invite of pendingInvites) {
@@ -155,7 +154,8 @@ export async function revokeInviteAction(
 ): Promise<ActionState> {
   const context = await getCoachContext();
   if ("error" in context) return context;
-  if (context.isDemo) return { error: "Invitations cannot be revoked in demo mode." };
+  if (context.isDemo)
+    return { error: "Invitations cannot be revoked in demo mode." };
   if (!isUuid(inviteId)) return { error: "Invalid invitation." };
 
   const { data: deletedInvite, error } = await context.supabase
@@ -187,23 +187,26 @@ export async function setStudentStudyAssignmentAction(
     return { error: "Assignments cannot be removed in demo mode." };
   }
 
-  const [{ data: study, error: studyError }, { data: student, error: studentError }] =
-    await Promise.all([
-      context.supabase
-        .from("studies")
-        .select("id")
-        .eq("id", studyId)
-        .eq("owner_id", context.userId)
-        .maybeSingle(),
-      context.supabase
-        .from("profiles")
-        .select("id")
-        .eq("id", studentId)
-        .eq("role", "student")
-        .maybeSingle(),
-    ]);
+  const [
+    { data: study, error: studyError },
+    { data: student, error: studentError },
+  ] = await Promise.all([
+    context.supabase
+      .from("studies")
+      .select("id")
+      .eq("id", studyId)
+      .eq("owner_id", context.userId)
+      .maybeSingle(),
+    context.supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", studentId)
+      .eq("role", "student")
+      .maybeSingle(),
+  ]);
 
-  if (studyError) return { error: `Could not verify study: ${studyError.message}` };
+  if (studyError)
+    return { error: `Could not verify study: ${studyError.message}` };
   if (!study) return { error: "Study not found." };
   if (studentError) {
     return { error: `Could not verify student: ${studentError.message}` };
@@ -241,7 +244,11 @@ export async function updateStudyAssignmentsAction(
 ): Promise<ActionState> {
   const context = await getCoachContext();
   if ("error" in context) return context;
-  if (!isUuid(studyId) || !Array.isArray(studentIds) || studentIds.length > 500) {
+  if (
+    !isUuid(studyId) ||
+    !Array.isArray(studentIds) ||
+    studentIds.length > 500
+  ) {
     return { error: "Invalid study or student selection." };
   }
 
@@ -250,24 +257,29 @@ export async function updateStudyAssignmentsAction(
     return { error: "Invalid student selection." };
   }
 
-  const [{ data: study, error: studyError }, { data: currentAssignments, error: assignmentError }] =
-    await Promise.all([
-      context.supabase
-        .from("studies")
-        .select("id")
-        .eq("id", studyId)
-        .eq("owner_id", context.userId)
-        .maybeSingle(),
-      context.supabase
-        .from("assignments")
-        .select("student_id")
-        .eq("study_id", studyId),
-    ]);
+  const [
+    { data: study, error: studyError },
+    { data: currentAssignments, error: assignmentError },
+  ] = await Promise.all([
+    context.supabase
+      .from("studies")
+      .select("id")
+      .eq("id", studyId)
+      .eq("owner_id", context.userId)
+      .maybeSingle(),
+    context.supabase
+      .from("assignments")
+      .select("student_id")
+      .eq("study_id", studyId),
+  ]);
 
-  if (studyError) return { error: `Could not verify study: ${studyError.message}` };
+  if (studyError)
+    return { error: `Could not verify study: ${studyError.message}` };
   if (!study) return { error: "Study not found." };
   if (assignmentError) {
-    return { error: `Could not check current assignments: ${assignmentError.message}` };
+    return {
+      error: `Could not check current assignments: ${assignmentError.message}`,
+    };
   }
 
   if (
@@ -287,7 +299,9 @@ export async function updateStudyAssignmentsAction(
       .in("id", selectedIds);
 
     if (studentsError) {
-      return { error: `Could not verify selected students: ${studentsError.message}` };
+      return {
+        error: `Could not verify selected students: ${studentsError.message}`,
+      };
     }
     if (students.length !== selectedIds.length) {
       return { error: "Every selected account must be a student." };

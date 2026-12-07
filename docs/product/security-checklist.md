@@ -36,16 +36,78 @@ Fixes made during the review:
   than returning success-shaped results or redirecting as if the operation
   succeeded.
 
-## Important schema limitation
+## Migration RLS review
 
-This checkout has generated database types but does not contain
-`supabase/migrations/` or another checked-in source for its RLS policies.
-Therefore, the policy definitions themselves could not be verified here. The
-permissions below are the intended contract inferred from the application and
-product decisions; treat the SQL checks as required verification once the
-numbered migrations are restored. Do not run write tests against production.
+Reviewed all migrations in `supabase/migrations/` (`0001_init.sql` through
+`0009_games_search.sql`) in order, accounting for policies replaced by later
+migrations. This is a static review of the checked-in SQL; it does not confirm
+that these migrations have been applied to any particular Supabase project.
+Do not run write tests against production.
+
+The following gaps need to be resolved or explicitly accepted before treating
+the intended access matrix below as verified:
+
+- **Profile updates may fail; demo status is not protected.** In `0001`,
+  `profiles_update_own` queries `public.profiles` from a policy on
+  `public.profiles`, which can trigger PostgreSQL's infinite-RLS-recursion
+  error on updates. The check also protects `role` only, not `is_demo` added in
+  `0002`; once the recursive check is made usable, an authenticated user could
+  change their own demo flag. In a demo deployment, setting it to false would
+  remove the restrictive demo policies. Verify ordinary name/FIDE ID edits,
+  and that neither protected field can be changed; use a non-recursive trusted
+  check and prevent client updates to both fields.
+- **Assignments can grant access to non-students.** The `assignments_coach`
+  policy in `0001` checks that the coach owns the study, but does not check that
+  `student_id` belongs to a student. The `set_study_assignments` function in
+  `0004` does check the role, but direct table writes bypass that function.
+  Since student study/chapter reads are based on assignment without checking
+  the profile role, an owner coach can assign another coach and grant that
+  account read access. Enforce the student-role condition in the database policy
+  or a database-only write path, and keep the student-role condition on reads.
+- **Comment threads remain readable after access is revoked.** The final
+  `comments_read` policy from `0007` uses `is_student_comment_thread` but does
+  not require a current assignment to the chapter's study. A student can still
+  query their old comment and coach replies after the study is unassigned, even
+  though the study and chapter policies hide those rows. The original
+  author-only delete policy also lets the former student delete their comment,
+  cascading to its replies. Include current assignment in student read/write
+  conditions if access should end on unassignment.
+- **Comment writes do not enforce the documented one-reply thread shape.** The
+  final insert policy (`0006`) lets a coach use any comment in an owned
+  chapter as `parent_id`, including a coach comment or an existing reply, and
+  does not prevent multiple replies to one student comment. It also lets a
+  student reply to comments in their own thread, including a coach reply. The
+  existing index on `(chapter_id, parent_id)` is not unique. This is broader
+  than the checklist contract of one coach reply to a student root comment;
+  direct authenticated writes can bypass any restriction implemented only in
+  an app action. Enforce the allowed parent/author relationship and decide how
+  to enforce the one-reply rule at the database boundary.
+- **Demo delete restrictions are incomplete.** `0002` adds restrictive delete
+  policies for studies, chapters, games, categories, and assignments, but not
+  `invites` or `comments`. The existing coach-all invite policy and
+  author-only comment delete policy therefore still permit demo users to
+  delete their own invites/comments through direct authenticated requests; a
+  student's root-comment deletion also cascades to its replies. Add database
+  restrictions if demo users must be unable to perform any destructive action,
+  as the demo guidance requires.
+- **Session-note student scope is not checked.** The `session_notes` policy in
+  `0008` verifies the coach and study ownership but does not validate
+  `student_id`. It allows a coach to associate a note with a non-student or a
+  student not assigned to that study. The row remains visible only to its
+  owning coach, but this does not meet the checklist's assigned-student scope;
+  validate the profile role and assignment when `student_id` is non-null.
+- **Last-viewed state can be spoofed through the exposed RPC.** The
+  `SECURITY DEFINER` `mark_study_viewed` function from `0001` has no explicit
+  execute revoke and updates any assignment belonging to the caller based only
+  on the supplied study ID. An authenticated student can call it directly
+  without proving that the study/chapter was actually opened, changing the
+  coach-visible timestamp. Confirm that this is an accepted trust boundary or
+  route it through a guarded viewing flow.
 
 ## Expected access matrix
+
+This is the intended contract, not a claim that the current policies satisfy
+it; see the migration review findings above.
 
 | Table | Coach | Student |
 | --- | --- | --- |
@@ -78,11 +140,30 @@ Create one coach account and two student accounts, Student A and Student B.
    session routes, and other coach-only actions are inaccessible.
 7. As coach, verify another coach's studies, games, comments, assignments,
    invites, and session notes cannot be read or changed.
-8. Verify a student cannot change `role` or `is_demo` through `/settings` or a
-   direct request. Verify the email is read-only and the student has no FIDE ID
-   field.
+8. Verify the email is read-only and the student has no FIDE ID field.
 9. Verify an invite can be accepted once, only before expiry, and that the email
    used for the created account matches the stored invitation.
+10. Verify a student can update permitted profile fields, but cannot update
+    `role` or `is_demo`; confirm profile updates do not fail with an RLS
+    recursion error.
+11. As the owner coach, try assigning a coach account to a study with a direct
+    authenticated database write. It must be rejected; then verify the assigned
+    student can read the study and chapter.
+12. After a student's assignment is removed, query `comments` directly as that
+    student and verify neither their former comments nor coach replies remain
+    visible; also verify the student cannot delete a former comment if
+    unassignment is intended to end all access.
+13. Try a second coach reply to one student root comment, a coach reply to a
+    coach comment/reply, and a student reply to a coach reply. Confirm each
+    disallowed thread shape is rejected by the database, not only the UI.
+14. In demo mode, try deleting an invite and an authored comment as the demo
+    coach, and a root comment as the demo student. Each destructive write
+    should be rejected if demo users are intended to have no delete capability.
+15. Try creating a session note scoped to a non-student or to a student not
+    assigned to that study. Confirm it is rejected when a student scope is
+    supplied.
+16. Call `mark_study_viewed` directly for an assigned study without opening it;
+    verify the intended timestamp trust boundary.
 
 ## SQL Editor probes
 

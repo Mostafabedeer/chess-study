@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/src/lib/supabase/server";
+import { createClient } from "@/supabase/server";
 import type { ActionState } from "@/src/lib/data/types";
 
 type SettingsContext = {
@@ -21,7 +21,8 @@ async function getSettingsContext(): Promise<
     error: authError,
   } = await supabase.auth.getUser();
 
-  if (authError) return { error: "Could not verify your sign-in. Please try again." };
+  if (authError)
+    return { error: "Could not verify your sign-in. Please try again." };
   if (!user) redirect("/login");
 
   const { data: profile, error: profileError } = await supabase
@@ -79,7 +80,9 @@ export async function saveProfileAction(
 
   if (error) return { error: "Could not save your profile. Please try again." };
   if (!updatedProfile) {
-    return { error: "Your profile could not be updated. Please refresh and try again." };
+    return {
+      error: "Your profile could not be updated. Please refresh and try again.",
+    };
   }
 
   revalidatePath("/settings");
@@ -106,7 +109,8 @@ export async function changePasswordAction(
   }
 
   const { error } = await context.supabase.auth.updateUser({ password });
-  if (error) return { error: "Could not change your password. Please try again." };
+  if (error)
+    return { error: "Could not change your password. Please try again." };
 
   revalidatePath("/settings");
   return { message: "Password changed successfully." };
