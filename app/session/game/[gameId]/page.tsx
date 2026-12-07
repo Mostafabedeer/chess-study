@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import GameViewer from "@/src/components/coach/games/GameViewer";
+import GameSessionMode from "@/src/components/coach/games/GameSessionMode";
 import { getGameDetailData } from "@/src/lib/data/games";
 import { isUuid } from "@/src/lib/data/studies";
 
@@ -32,31 +31,14 @@ async function GameSessionContent({
   if (!game) notFound();
 
   return (
-    <main className="min-h-screen">
-      <header className="flex min-h-[72px] items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-6">
-        <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold">Session</h1>
-          <p className="truncate text-sm text-text-muted">
-            {game.white || "Unknown"} vs {game.black || "Unknown"}
-          </p>
-        </div>
-        <Link
-          href={`/games/${game.id}`}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          Exit session
-        </Link>
-      </header>
-      <div className="mx-auto max-w-[1360px] p-4 sm:p-6">
-        <GameViewer
-          pgn={game.pgn}
-          white={game.white}
-          whiteElo={game.white_elo}
-          black={game.black}
-          blackElo={game.black_elo}
-        />
-      </div>
-    </main>
+    <GameSessionMode
+      gameId={game.id}
+      pgn={game.pgn}
+      white={game.white}
+      whiteElo={game.white_elo}
+      black={game.black}
+      blackElo={game.black_elo}
+    />
   );
 }
 
