@@ -81,7 +81,7 @@ export default function GameViewer({
           onEnabledChange={setEngineEnabled}
         />
       }
-      showNavigation={false}
+      navigationMobileOnly
       showMoveComment={false}
     />
   );

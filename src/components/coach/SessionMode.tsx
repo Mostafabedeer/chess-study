@@ -438,46 +438,48 @@ function SessionBoardContent({
           </div>
         )}
         <div className="session-board-controls">
-          <nav
-            aria-label="Move navigation"
-            className="flex justify-center gap-3"
-          >
-            <button
-              type="button"
-              aria-label="First move"
-              disabled={!currentPath}
-              onClick={() => setCurrentPath(null)}
-              className={sessionButton}
+          <div className="flex flex-wrap justify-center gap-3">
+            <nav
+              aria-label="Move navigation"
+              className="session-move-navigation justify-center gap-3"
             >
-              |&lt;
-            </button>
-            <button
-              type="button"
-              aria-label="Previous move"
-              disabled={!currentPath}
-              onClick={movePrevious}
-              className={sessionButton}
-            >
-              &lt;
-            </button>
-            <button
-              type="button"
-              aria-label="Next move"
-              disabled={!nextPath}
-              onClick={moveNext}
-              className={`${sessionButton} bg-accent font-semibold text-accent-text`}
-            >
-              &gt;
-            </button>
-            <button
-              type="button"
-              aria-label="Last move"
-              disabled={!lastPath}
-              onClick={() => lastPath && setCurrentPath(lastPath)}
-              className={sessionButton}
-            >
-              &gt;|
-            </button>
+              <button
+                type="button"
+                aria-label="First move"
+                disabled={!currentPath}
+                onClick={() => setCurrentPath(null)}
+                className={sessionButton}
+              >
+                |&lt;
+              </button>
+              <button
+                type="button"
+                aria-label="Previous move"
+                disabled={!currentPath}
+                onClick={movePrevious}
+                className={sessionButton}
+              >
+                &lt;
+              </button>
+              <button
+                type="button"
+                aria-label="Next move"
+                disabled={!nextPath}
+                onClick={moveNext}
+                className={`${sessionButton} bg-accent font-semibold text-accent-text`}
+              >
+                &gt;
+              </button>
+              <button
+                type="button"
+                aria-label="Last move"
+                disabled={!lastPath}
+                onClick={() => lastPath && setCurrentPath(lastPath)}
+                className={sessionButton}
+              >
+                &gt;|
+              </button>
+            </nav>
             <button
               type="button"
               aria-label={`Flip board. Current orientation: ${orientation}`}
@@ -490,7 +492,7 @@ function SessionBoardContent({
             >
               Flip board
             </button>
-          </nav>
+          </div>
           {isTemporary && (
             <div className="mt-4 rounded-xl border border-accent bg-panel p-4">
               <p role="status" className="text-sm text-text-soft">

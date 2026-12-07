@@ -67,6 +67,10 @@
   margin: 16px auto 0;
 }
 
+.session-move-navigation {
+  display: flex;
+}
+
 .session-side {
   grid-area: side;
   display: flex;
@@ -81,6 +85,10 @@
 }
 
 @media (min-width: 1024px) {
+  .session-move-navigation {
+    display: none;
+  }
+
   .session-workspace {
     grid-template-areas:
       "context context"

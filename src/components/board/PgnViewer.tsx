@@ -29,6 +29,7 @@ export interface PgnViewerProps {
   boardFooter?: ReactNode;
   asidePanel?: ReactNode;
   showNavigation?: boolean;
+  navigationMobileOnly?: boolean;
   showMoveComment?: boolean;
   selectFirstMove?: boolean;
 }
@@ -44,6 +45,7 @@ export default function PgnViewer({
   boardFooter,
   asidePanel,
   showNavigation = true,
+  navigationMobileOnly = false,
   showMoveComment = true,
   selectFirstMove = false,
 }: PgnViewerProps) {
@@ -73,6 +75,7 @@ export default function PgnViewer({
       boardFooter={boardFooter}
       asidePanel={asidePanel}
       showNavigation={showNavigation}
+      navigationMobileOnly={navigationMobileOnly}
       showMoveComment={showMoveComment}
       selectFirstMove={selectFirstMove}
     />
@@ -90,6 +93,7 @@ function PgnViewerContent({
   boardFooter,
   asidePanel,
   showNavigation,
+  navigationMobileOnly,
   showMoveComment,
   selectFirstMove,
 }: {
@@ -103,6 +107,7 @@ function PgnViewerContent({
   boardFooter?: ReactNode;
   asidePanel?: ReactNode;
   showNavigation: boolean;
+  navigationMobileOnly: boolean;
   showMoveComment: boolean;
   selectFirstMove: boolean;
 }) {
@@ -196,7 +201,7 @@ function PgnViewerContent({
 
   return (
     <div
-      className={`pgn-viewer-layout${contextPanel ? " pgn-viewer-layout-with-context" : ""}${showNavigation ? "" : " pgn-viewer-layout-without-navigation"}`}
+      className={`pgn-viewer-layout${contextPanel ? " pgn-viewer-layout-with-context" : ""}${showNavigation ? "" : " pgn-viewer-layout-without-navigation"}${navigationMobileOnly ? " pgn-viewer-layout-with-mobile-navigation" : ""}`}
     >
       {contextPanel && (
         <aside className="pgn-viewer-context">{contextPanel}</aside>
