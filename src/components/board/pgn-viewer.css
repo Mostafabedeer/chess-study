@@ -64,6 +64,10 @@
   flex-direction: column;
 }
 
+.pgn-viewer-layout-context-in-aside .pgn-viewer-aside {
+  flex-direction: column;
+}
+
 .pgn-editor-aside {
   flex-direction: column;
 }
@@ -473,6 +477,16 @@
     gap: 16px;
   }
 
+  main.game-detail-page .pgn-viewer-layout-context-in-aside {
+    height: 100%;
+    min-height: 0;
+    grid-template-areas: "board aside";
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 16px;
+  }
+
   main.game-detail-page .pgn-viewer-layout-with-context .chess-board-frame,
   .student-study-viewer .chess-board-frame {
     max-width: none;
@@ -483,6 +497,19 @@
   .student-study-viewer .pgn-viewer-aside {
     height: 100%;
     overflow-y: auto;
+  }
+
+  main.game-detail-page .pgn-viewer-layout-context-in-aside .pgn-viewer-aside {
+    flex-direction: column;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1023px) {
+  main.game-detail-page .pgn-viewer-layout-context-in-aside {
+    grid-template-areas:
+      "board aside"
+      "navigation aside";
+    grid-template-rows: minmax(0, 1fr) auto;
   }
 }
 
@@ -558,6 +585,14 @@
       "aside";
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto auto;
+  }
+
+  .pgn-viewer-layout-context-in-aside {
+    grid-template-areas:
+      "board"
+      "navigation"
+      "aside";
+    grid-template-rows: auto auto auto;
   }
 
   .pgn-viewer-board {

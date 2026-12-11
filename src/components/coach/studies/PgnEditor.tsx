@@ -483,7 +483,7 @@ function EditorContent({
           <h1 className='truncate text-xl font-semibold'>{chapter.title}</h1>
           <span
             role='status'
-            className='whitespace-nowrap text-sm text-text-muted'
+            className='min-w-[4.5rem] whitespace-nowrap text-sm text-text-muted'
           >
             {saveState === "saved" && (dirty ? "Saving..." : "Saved")}
             {saveState === "saving" && "Saving..."}
@@ -593,8 +593,9 @@ function EditorContent({
         <div className='pgn-viewer-board'>
           <div className='w-full'>
             <BoardStage
-              orientation={state.orientation}
-              evaluation={engineEnabled ? evaluation?.score : null}
+              evaluation={evaluation?.score}
+              showEvaluationBar={engineEnabled}
+              reserveEvaluationSpace
             >
               <ChessBoard
                 fen={
@@ -656,6 +657,7 @@ function EditorContent({
             enabled={engineEnabled}
             onEnabledChange={setEngineEnabled}
             onPrimaryLineChange={setEvaluation}
+            primaryLine={evaluation}
           />
 
           <section aria-label='Move list'>

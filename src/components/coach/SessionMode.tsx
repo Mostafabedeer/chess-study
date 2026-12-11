@@ -26,7 +26,6 @@ import { getLegalDestinations, playEditorMove } from "@/src/lib/chess/editor";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
 import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
-import ChapterList from "@/src/components/ui/ChapterList";
 import type { Tables } from "@/src/types/database.types";
 import "./session-mode.css";
 
@@ -86,101 +85,69 @@ export default function SessionMode({
             <p className='truncate text-sm text-text-muted'>{studyTitle}</p>
           </div>
         </div>
-        <Link
-          href={editorHref}
-          className='inline-flex min-h-11 shrink-0 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent'
-        >
-          Exit session
-        </Link>
+        <div className='session-header-actions'>
+          {activeChapter && (
+            <nav
+              aria-label='Chapter navigation'
+              className='session-header-chapter-nav'
+            >
+              <button
+                type='button'
+                aria-label='Previous chapter'
+                disabled={activeIndex <= 0}
+                onClick={() => {
+                  const previousChapter = chapters[activeIndex - 1];
+                  if (previousChapter) router.push(chapterHref(previousChapter));
+                }}
+                className='session-chapter-arrow'
+              >
+                ‹
+              </button>
+              <select
+                aria-label={`Select chapter; currently ${activeIndex + 1} of ${chapters.length}`}
+                value={activeChapter.id}
+                onChange={(event) => {
+                  const chapter = chapters.find(
+                    (candidate) => candidate.id === event.currentTarget.value,
+                  );
+                  if (chapter) router.push(chapterHref(chapter));
+                }}
+                className='session-chapter-select-header'
+              >
+                {chapters.map((chapter, index) => (
+                  <option key={chapter.id} value={chapter.id}>
+                    Chapter {index + 1} of {chapters.length}
+                  </option>
+                ))}
+              </select>
+              <button
+                type='button'
+                aria-label='Next chapter'
+                disabled={
+                  activeIndex < 0 || activeIndex >= chapters.length - 1
+                }
+                onClick={() => {
+                  const nextChapter = chapters[activeIndex + 1];
+                  if (nextChapter) router.push(chapterHref(nextChapter));
+                }}
+                className='session-chapter-arrow'
+              >
+                ›
+              </button>
+            </nav>
+          )}
+          <Link
+            href={editorHref}
+            className='inline-flex min-h-11 shrink-0 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent'
+          >
+            Exit session
+          </Link>
+        </div>
       </header>
 
       {activeChapter ? (
         <div className='session-main'>
           <div className='session-workspace'>
-            <aside className='session-context'>
-              <section className='session-chapter-card ui-card'>
-                <div className='session-chapter-heading'>
-                  <h2 className='break-words text-xl font-medium'>{studyTitle}</h2>
-                  <p className='mt-1 text-sm text-text-muted'>
-                    {chapters.length} {chapters.length === 1 ? "chapter" : "chapters"}
-                  </p>
-                </div>
-                <label className='session-chapter-select mt-4 flex flex-col gap-2 text-sm text-text-muted'>
-                  <span className='sr-only'>Select chapter</span>
-                  <select
-                    aria-label='Select chapter'
-                    value={activeChapter.id}
-                    onChange={(event) => {
-                      const chapter = chapters.find(
-                        (candidate) => candidate.id === event.currentTarget.value,
-                      );
-                      if (chapter) router.push(chapterHref(chapter));
-                    }}
-                    className='min-h-11 rounded-lg border border-border bg-panel-2 px-3 text-text outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                  >
-                    {chapters.map((chapter, index) => (
-                      <option key={chapter.id} value={chapter.id}>
-                        {index + 1}. {chapter.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <nav aria-label='Study chapters' className='session-chapter-list-wrap'>
-                  <ChapterList
-                    variant='sidebar'
-                    className='session-chapter-list'
-                    items={chapters.map((chapter, index) => {
-                      const parsedChapter = parsePgn(chapter.pgn);
-                      const moveCount = parsedChapter.ok
-                        ? Math.ceil(parsedChapter.tree.moves.length / 2)
-                        : null;
-
-                      return {
-                        number: index + 1,
-                        title: chapter.title,
-                        meta:
-                          moveCount === null
-                            ? "Move count unavailable"
-                            : `${moveCount} ${moveCount === 1 ? "move" : "moves"}`,
-                        href: chapterHref(chapter),
-                        active: chapter.id === activeChapter.id,
-                      };
-                    })}
-                  />
-                </nav>
-                <nav
-                  aria-label='Chapter navigation'
-                  className='session-chapter-switcher'
-                >
-                  <button
-                    type='button'
-                    disabled={activeIndex <= 0}
-                    onClick={() => {
-                      const previousChapter = chapters[activeIndex - 1];
-                      if (previousChapter) {
-                        router.push(chapterHref(previousChapter));
-                      }
-                    }}
-                    className={chapterButton}
-                  >
-                    Previous chapter
-                  </button>
-                  <button
-                    type='button'
-                    disabled={
-                      activeIndex < 0 || activeIndex >= chapters.length - 1
-                    }
-                    onClick={() => {
-                      const nextChapter = chapters[activeIndex + 1];
-                      if (nextChapter) router.push(chapterHref(nextChapter));
-                    }}
-                    className={chapterButton}
-                  >
-                    Next chapter
-                  </button>
-                </nav>
-              </section>
-            </aside>
             <SessionBoard
               key={activeChapter.id}
               studyId={studyId}
@@ -465,8 +432,9 @@ function SessionBoardContent({
     <div className='session-board-layout'>
       <section className='session-board-main'>
         <BoardStage
-          orientation={orientation}
-          evaluation={engineEnabled ? evaluation?.score : null}
+          evaluation={evaluation?.score}
+          showEvaluationBar={engineEnabled}
+          reserveEvaluationSpace
         >
           <ChessBoard
             fen={currentNode?.fen ?? tree.initialFen}
@@ -555,7 +523,7 @@ function SessionBoardContent({
                   current === "white" ? "black" : "white",
                 )
               }
-              className={`${sessionButton} lg:hidden`}
+              className={`${sessionButton} session-mobile-flip`}
             >
               Flip board
             </button>
@@ -603,7 +571,7 @@ function SessionBoardContent({
               current === "white" ? "black" : "white",
             )
           }
-          className={`${sessionButton} hidden self-start lg:inline-flex`}
+          className={`${sessionButton} session-desktop-flip self-start`}
         >
           Flip board
         </button>
@@ -612,6 +580,7 @@ function SessionBoardContent({
           enabled={engineEnabled}
           onEnabledChange={setEngineEnabled}
           onPrimaryLineChange={setEvaluation}
+          primaryLine={evaluation}
         />
         <section aria-label='Move list'>
           <MoveList
@@ -770,7 +739,5 @@ function PrivateSessionNotes({
   );
 }
 
-const chapterButton =
-  "inline-flex min-h-11 items-center rounded-lg bg-panel-2 px-3 text-sm text-text-soft outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";
 const sessionButton =
   "inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";

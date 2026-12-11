@@ -1,28 +1,27 @@
 "use client";
 
-import { lazy, Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { AdvantageScore } from "@/src/lib/chess/annotations";
-
-const EvaluationBar = lazy(
-  () => import("@/src/components/board/EvaluationBar"),
-);
+import EvaluationBar from "@/src/components/board/EvaluationBar";
 
 export default function BoardStage({
   children,
-  orientation,
   evaluation,
+  showEvaluationBar = false,
+  reserveEvaluationSpace = false,
 }: {
   children: ReactNode;
-  orientation: "white" | "black";
   evaluation?: AdvantageScore | null;
+  showEvaluationBar?: boolean;
+  reserveEvaluationSpace?: boolean;
 }) {
   return (
-    <div className="chess-board-stage">
+    <div
+      className={`chess-board-stage${reserveEvaluationSpace ? " chess-board-stage-with-evaluation-space" : ""}`}
+    >
       <div className="chess-board-stage-content">
-        {evaluation && (
-          <Suspense fallback={null}>
-            <EvaluationBar score={evaluation} orientation={orientation} />
-          </Suspense>
+        {showEvaluationBar && (
+          <EvaluationBar score={evaluation ?? null} />
         )}
         {children}
       </div>

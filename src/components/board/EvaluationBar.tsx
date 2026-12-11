@@ -8,43 +8,37 @@ import {
 
 export default function EvaluationBar({
   score,
-  orientation,
 }: {
-  score: AdvantageScore;
-  orientation: "white" | "black";
+  score: AdvantageScore | null;
 }) {
-  const whitePercent = getWhiteWinPercentage(score);
+  const whitePercent = score ? getWhiteWinPercentage(score) : 50;
   const whiteIsWinning = whitePercent > 50;
-  const scoreLabel = formatScore(score);
-  const position =
-    whitePercent === 50
-      ? 50
-      : whiteIsWinning
-        ? orientation === "white"
-          ? 100 - whitePercent / 2
-          : whitePercent / 2
-        : orientation === "white"
-          ? (100 - whitePercent) / 2
-          : 50 + whitePercent / 2;
+  const scoreLabel = score ? formatScore(score) : "...";
+  const scoreClass = !score
+    ? "evaluation-bar-score-neutral"
+    : whiteIsWinning
+      ? "evaluation-bar-score-white"
+      : "evaluation-bar-score-black";
 
   return (
     <div
-      className={`evaluation-bar evaluation-bar-${orientation}`}
+      className="evaluation-bar"
       role="img"
-      aria-label={`Evaluation ${scoreLabel}. ${getAdvantageLabel(score)}. White winning chance ${whitePercent.toFixed(1)} percent.`}
+      aria-label={
+        score
+          ? `Evaluation ${scoreLabel}. ${getAdvantageLabel(score)}. White winning chance ${whitePercent.toFixed(1)} percent.`
+          : "Engine evaluation pending."
+      }
     >
       <div className="evaluation-bar-track">
         <div
           className="evaluation-bar-white"
-          style={{
-            height: `${whitePercent}%`,
-            [orientation === "white" ? "bottom" : "top"]: 0,
-          }}
+          style={{ height: `${whitePercent}%`, bottom: 0 }}
         />
         <div className="evaluation-bar-middle" />
         <span
-          className={`evaluation-bar-score ${whiteIsWinning ? "evaluation-bar-score-white" : "evaluation-bar-score-black"}`}
-          style={{ top: `${position}%` }}
+          className={`evaluation-bar-score ${scoreClass}`}
+          style={{ top: "50%" }}
         >
           {scoreLabel}
         </span>

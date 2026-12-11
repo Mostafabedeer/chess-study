@@ -59,8 +59,11 @@ export default function GameViewer({
     <PgnViewer
       pgn={pgn}
       evaluation={engineEnabled ? evaluation : null}
+      evaluationEnabled={engineEnabled}
+      reserveEvaluationSpace
       onMoveSelected={handleMoveSelected}
       contextPanel={contextPanel}
+      contextInAside
       boardHeader={
         <GamePlayerLabel
           name={black}
@@ -83,6 +86,7 @@ export default function GameViewer({
           enabled={engineEnabled}
           onEnabledChange={setEngineEnabled}
           onPrimaryLineChange={setEvaluation}
+          primaryLine={evaluation}
         />
       }
       navigationMobileOnly

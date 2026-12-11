@@ -222,31 +222,7 @@ export default function GameSessionMode({
       </header>
 
       <div className='session-main'>
-        <div className='session-workspace'>
-          <aside className='session-context'>
-            <section className='ui-card p-4'>
-              <h2 className='text-sm font-semibold'>Game details</h2>
-              <dl className='mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm'>
-                <dt className='text-text-muted'>Result</dt>
-                <dd className='text-text-soft'>{formatResult(result)}</dd>
-                <dt className='text-text-muted'>Opening</dt>
-                <dd className='text-text-soft'>
-                  {opening || "Unknown"}
-                  {eco ? ` (${eco})` : ""}
-                </dd>
-                <dt className='text-text-muted'>Event</dt>
-                <dd className='break-words text-text-soft'>{event || "—"}</dd>
-                <dt className='text-text-muted'>Date</dt>
-                <dd className='text-text-soft'>{date || "Unknown"}</dd>
-              </dl>
-              <Link
-                href={`/games/${gameId}`}
-                className='mt-4 inline-flex min-h-11 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent'
-              >
-                Game details
-              </Link>
-            </section>
-          </aside>
+        <div className='session-workspace session-game-workspace'>
           <section className='session-board-main session-board session-game-board'>
             <div className='mb-3'>
               <GamePlayerLabel
@@ -258,8 +234,9 @@ export default function GameSessionMode({
             </div>
 
             <BoardStage
-              orientation={orientation}
-              evaluation={engineEnabled ? evaluation?.score : null}
+              evaluation={evaluation?.score}
+              showEvaluationBar={engineEnabled}
+              reserveEvaluationSpace
             >
               <ChessBoard
                 fen={currentNode?.fen ?? tree.initialFen}
@@ -356,7 +333,7 @@ export default function GameSessionMode({
                 aria-label={`Flip board. Current orientation: ${orientation}`}
                 onClick={() =>
                   setOrientation((current) =>
-                    current === "white" ? "black" : "white",
+                    current === 'white' ? 'black' : 'white',
                   )
                 }
                 className={sessionButton}
@@ -381,11 +358,34 @@ export default function GameSessionMode({
           </section>
           <aside className='session-side'>
             <div id='board-symbol-tools' className='chess-board-symbol-host' />
+            <section className='ui-card p-4'>
+              <h2 className='text-sm font-semibold'>Game details</h2>
+              <dl className='mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm'>
+                <dt className='text-text-muted'>Result</dt>
+                <dd className='text-text-soft'>{formatResult(result)}</dd>
+                <dt className='text-text-muted'>Opening</dt>
+                <dd className='text-text-soft'>
+                  {opening || "Unknown"}
+                  {eco ? ` (${eco})` : ""}
+                </dd>
+                <dt className='text-text-muted'>Event</dt>
+                <dd className='break-words text-text-soft'>{event || "—"}</dd>
+                <dt className='text-text-muted'>Date</dt>
+                <dd className='text-text-soft'>{date || "Unknown"}</dd>
+              </dl>
+              <Link
+                href={`/games/${gameId}`}
+                className='mt-4 inline-flex min-h-11 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent'
+              >
+                Game details
+              </Link>
+            </section>
             <EnginePanel
               fen={currentNode?.fen ?? tree.initialFen}
               enabled={engineEnabled}
               onEnabledChange={setEngineEnabled}
               onPrimaryLineChange={setEvaluation}
+              primaryLine={evaluation}
             />
             <section aria-label='Move list'>
               <MoveList

@@ -15,6 +15,7 @@ The look of the app: calm, clean, dark. Deep navy surfaces, one periwinkle accen
 | muted | #8492b4 | hints, captions, numbers, small labels |
 | accent | #7b97f2 | primary buttons, links, active states, progress |
 | accent-text | #07102a | text on accent |
+| evaluation-track | #232c44 | track for the evaluation bar beside the board |
 | danger-text / danger-border | #f29aa0 / #4a2a35 | delete buttons |
 | error-bg / error-border | #2a1a24 / #6b2f3f | error banner |
 | overlay | rgba(4, 8, 20, 0.72) | behind dialogs |

@@ -42,6 +42,7 @@
   --move-quality-good-text: #14171c;
   --move-quality-brilliant: #26a69a;
   --move-quality-brilliant-text: #14171c;
+  --evaluation-track: #232c44;
   --evaluation-white: #ffffff;
   --evaluation-black: #14171c;
 
@@ -99,6 +100,7 @@
   --color-move-quality-brilliant-text: #14171c;
   --color-evaluation-white: #ffffff;
   --color-evaluation-black: #14171c;
+  --color-evaluation-track: var(--evaluation-track);
   --font-sans: var(--font-inter), Inter, Arial, sans-serif;
   --font-heading: var(--font-newsreader), Georgia, serif;
   --font-mono: ui-monospace, Menlo, Consolas, monospace;

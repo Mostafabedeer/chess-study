@@ -3,33 +3,31 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { EngineLine, StockfishEngine } from "@/src/lib/chess/engine";
 import { getAdvantageLabel } from "@/src/lib/chess/annotations";
+import {
+  getDisplayableEngineLines,
+  getEngineDisplayDelay,
+} from "@/src/lib/chess/engine-display";
 
 export default function EnginePanel({
   fen,
   enabled,
   onEnabledChange,
   onPrimaryLineChange,
+  primaryLine,
 }: {
   fen: string;
   enabled: boolean;
   onEnabledChange: (enabled: boolean) => void;
   onPrimaryLineChange?: (line: EngineLine | null) => void;
+  primaryLine: EngineLine | null;
 }) {
   const [multiPv, setMultiPv] = useState(3);
   const [depth, setDepth] = useState(20);
-  const analysisKey = `${enabled}:${fen}:${multiPv}:${depth}`;
-  const [analysis, setAnalysis] = useState<{
-    key: string;
-    line: EngineLine | null;
-  } | null>(null);
-  const primaryLine = analysis?.key === analysisKey ? analysis.line : null;
-  const handlePrimaryLineChange = useCallback(
-    (line: EngineLine | null) => {
-      setAnalysis({ key: analysisKey, line });
-      onPrimaryLineChange?.(line);
-    },
-    [analysisKey, onPrimaryLineChange],
-  );
+
+  useEffect(() => {
+    if (enabled) return;
+    onPrimaryLineChange?.(null);
+  }, [enabled, onPrimaryLineChange]);
 
   return (
     <section className="ui-card flex h-[22rem] flex-col p-4 sm:p-5">
@@ -55,17 +53,21 @@ export default function EnginePanel({
       </div>
 
       <div className="mt-4 h-16">
-        {enabled && primaryLine && (
+        {enabled && (
           <div className="flex h-full items-center gap-3 rounded-lg bg-panel-2 px-3 py-2">
             <strong className="font-mono text-2xl font-semibold text-text">
-              {formatScore(primaryLine.score)}
+              {primaryLine ? formatScore(primaryLine.score) : "..."}
             </strong>
             <div className="min-w-0">
               <p className="text-xs font-medium text-text-soft">
-                Stockfish · depth {primaryLine.depth}
+                {primaryLine
+                  ? `Stockfish · depth ${primaryLine.depth}`
+                  : "Stockfish · waiting"}
               </p>
               <p className="text-xs text-text-muted">
-                {getAdvantageLabel(primaryLine.score)}
+                {primaryLine
+                  ? getAdvantageLabel(primaryLine.score)
+                  : "Waiting for depth 8"}
               </p>
             </div>
           </div>
@@ -111,7 +113,7 @@ export default function EnginePanel({
             fen={fen}
             multiPv={multiPv}
             depth={depth}
-            onPrimaryLineChange={handlePrimaryLineChange}
+            onPrimaryLineChange={onPrimaryLineChange}
           />
         )}
       </div>
@@ -133,22 +135,53 @@ function EngineAnalysis({
   const engineRef = useRef<StockfishEngine | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
-  const [analysis, setAnalysis] = useState<{
+  const [lines, setLines] = useState<EngineLine[]>([]);
+  const analysisKey = `${fen}:${multiPv}:${depth}`;
+  const activeAnalysisKey = useRef<string | null>(null);
+  const pendingDisplayUpdate = useRef<{
     key: string;
     lines: EngineLine[];
   } | null>(null);
-  const analysisKey = `${fen}:${multiPv}:${depth}`;
-  const activeAnalysisKey = useRef<string | null>(null);
-  const lines = analysis?.key === analysisKey ? analysis.lines : [];
+  const displayUpdateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastDisplayUpdateAt = useRef<number | null>(null);
   const primaryLine = lines.find((line) => line.multipv === 1) ?? null;
 
-  useEffect(() => {
-    onPrimaryLineChange?.(primaryLine);
-  }, [onPrimaryLineChange, primaryLine]);
+  const publishPendingUpdate = useCallback(() => {
+    displayUpdateTimer.current = null;
+    const pending = pendingDisplayUpdate.current;
+    pendingDisplayUpdate.current = null;
+    if (!pending || pending.key !== activeAnalysisKey.current) return;
+    setLines(pending.lines);
+    lastDisplayUpdateAt.current = Date.now();
+  }, []);
+
+  const queueDisplayUpdate = useCallback(
+    (nextLines: EngineLine[]) => {
+      const key = activeAnalysisKey.current;
+      const displayableLines = getDisplayableEngineLines(nextLines);
+      if (!key || displayableLines.length === 0) return;
+
+      pendingDisplayUpdate.current = { key, lines: displayableLines };
+      const delay = getEngineDisplayDelay(lastDisplayUpdateAt.current, Date.now());
+      if (delay === 0) {
+        if (displayUpdateTimer.current !== null) {
+          clearTimeout(displayUpdateTimer.current);
+          displayUpdateTimer.current = null;
+        }
+        publishPendingUpdate();
+      } else if (displayUpdateTimer.current === null) {
+        displayUpdateTimer.current = setTimeout(
+          publishPendingUpdate,
+          delay,
+        );
+      }
+    },
+    [publishPendingUpdate],
+  );
 
   useEffect(() => {
-    return () => onPrimaryLineChange?.(null);
-  }, [onPrimaryLineChange]);
+    if (primaryLine) onPrimaryLineChange?.(primaryLine);
+  }, [onPrimaryLineChange, primaryLine]);
 
   useEffect(() => {
     let cancelled = false;
@@ -159,10 +192,7 @@ function EngineAnalysis({
         if (cancelled) return;
         setError("");
         engine = createStockfishEngine(
-          (nextLines) => {
-            const key = activeAnalysisKey.current;
-            if (key) setAnalysis({ key, lines: nextLines });
-          },
+          queueDisplayUpdate,
           (reason) => {
             if (!cancelled) {
               engine?.destroy();
@@ -191,22 +221,33 @@ function EngineAnalysis({
 
     return () => {
       cancelled = true;
+      if (displayUpdateTimer.current !== null) {
+        clearTimeout(displayUpdateTimer.current);
+      }
+      displayUpdateTimer.current = null;
+      pendingDisplayUpdate.current = null;
       if (engine) {
         engine.stop();
         engine.destroy();
       }
       if (engineRef.current === engine) engineRef.current = null;
     };
-  }, []);
+  }, [queueDisplayUpdate]);
 
   useEffect(() => {
     if (!ready) return;
+    if (displayUpdateTimer.current !== null) {
+      clearTimeout(displayUpdateTimer.current);
+      displayUpdateTimer.current = null;
+    }
+    pendingDisplayUpdate.current = null;
     const timeout = window.setTimeout(() => {
       const engine = engineRef.current;
       if (!engine) return;
       try {
-        engine.setPosition(fen);
+        engine.stop();
         activeAnalysisKey.current = analysisKey;
+        engine.setPosition(fen);
         engine.analyse({ multiPv, depth });
       } catch (cause) {
         setError(

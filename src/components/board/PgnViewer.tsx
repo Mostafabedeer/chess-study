@@ -28,10 +28,13 @@ export interface PgnViewerProps {
   onMoveSelected?: (node: PgnNode | null, path: PgnPath | null) => void;
   commentPanel?: ReactNode;
   contextPanel?: ReactNode;
+  contextInAside?: boolean;
   boardHeader?: ReactNode;
   boardFooter?: ReactNode;
   asidePanel?: ReactNode;
   evaluation?: EngineLine | null;
+  evaluationEnabled?: boolean;
+  reserveEvaluationSpace?: boolean;
   showSymbols?: boolean;
   showNavigation?: boolean;
   navigationMobileOnly?: boolean;
@@ -46,10 +49,13 @@ export default function PgnViewer({
   onMoveSelected,
   commentPanel,
   contextPanel,
+  contextInAside = false,
   boardHeader,
   boardFooter,
   asidePanel,
   evaluation,
+  evaluationEnabled = false,
+  reserveEvaluationSpace = false,
   showSymbols = false,
   showNavigation = true,
   navigationMobileOnly = false,
@@ -78,10 +84,13 @@ export default function PgnViewer({
       onMoveSelected={onMoveSelected}
       commentPanel={commentPanel}
       contextPanel={contextPanel}
+      contextInAside={contextInAside}
       boardHeader={boardHeader}
       boardFooter={boardFooter}
       asidePanel={asidePanel}
       evaluation={evaluation}
+      evaluationEnabled={evaluationEnabled}
+      reserveEvaluationSpace={reserveEvaluationSpace}
       showSymbols={showSymbols}
       showNavigation={showNavigation}
       navigationMobileOnly={navigationMobileOnly}
@@ -98,10 +107,13 @@ function PgnViewerContent({
   onMoveSelected,
   commentPanel,
   contextPanel,
+  contextInAside,
   boardHeader,
   boardFooter,
   asidePanel,
   evaluation,
+  evaluationEnabled,
+  reserveEvaluationSpace,
   showSymbols,
   showNavigation,
   navigationMobileOnly,
@@ -114,10 +126,13 @@ function PgnViewerContent({
   onMoveSelected?: (node: PgnNode | null, path: PgnPath | null) => void;
   commentPanel?: ReactNode;
   contextPanel?: ReactNode;
+  contextInAside: boolean;
   boardHeader?: ReactNode;
   boardFooter?: ReactNode;
   asidePanel?: ReactNode;
   evaluation?: EngineLine | null;
+  evaluationEnabled: boolean;
+  reserveEvaluationSpace: boolean;
   showSymbols: boolean;
   showNavigation: boolean;
   navigationMobileOnly: boolean;
@@ -215,15 +230,19 @@ function PgnViewerContent({
 
   return (
     <div
-      className={`pgn-viewer-layout${contextPanel ? " pgn-viewer-layout-with-context" : ""}${showNavigation ? "" : " pgn-viewer-layout-without-navigation"}${navigationMobileOnly ? " pgn-viewer-layout-with-mobile-navigation" : ""}`}
+      className={`pgn-viewer-layout${contextPanel && !contextInAside ? " pgn-viewer-layout-with-context" : ""}${contextInAside ? " pgn-viewer-layout-context-in-aside" : ""}${showNavigation ? "" : " pgn-viewer-layout-without-navigation"}${navigationMobileOnly ? " pgn-viewer-layout-with-mobile-navigation" : ""}`}
     >
-      {contextPanel && (
+      {contextPanel && !contextInAside && (
         <aside className='pgn-viewer-context'>{contextPanel}</aside>
       )}
       <div className='pgn-viewer-board'>
         {boardHeader}
 
-        <BoardStage orientation={orientation} evaluation={evaluation?.score}>
+        <BoardStage
+          evaluation={evaluation?.score}
+          showEvaluationBar={evaluationEnabled}
+          reserveEvaluationSpace={reserveEvaluationSpace}
+        >
           <ChessBoard
             fen={currentNode?.fen ?? tree.initialFen}
             orientation={orientation}
@@ -291,6 +310,9 @@ function PgnViewerContent({
       )}
 
       <aside className='pgn-viewer-aside'>
+        {contextPanel && contextInAside && (
+          <div className='pgn-viewer-context-in-aside'>{contextPanel}</div>
+        )}
         {showSymbols && (
           <div id='board-symbol-tools' className='chess-board-symbol-host' />
         )}

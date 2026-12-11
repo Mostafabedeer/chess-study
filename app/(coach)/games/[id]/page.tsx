@@ -40,44 +40,19 @@ export default async function GameDetailPage({
         black={game.black}
         blackElo={game.black_elo}
         contextPanel={
-          <div className="game-detail-context ui-card flex flex-col gap-4 p-4">
+          <div className="game-detail-context flex flex-col gap-3">
             <Breadcrumbs
               items={[
                 { label: "Games", href: "/games" },
                 { label: gameTitle },
               ]}
             />
-            <section className="ui-card p-4">
-              <h1 className="text-xl font-semibold">{game.event || "Game"}</h1>
-              <div className="mt-4 space-y-2 border-t border-border pt-4">
-                <div className="flex min-w-0 items-center gap-2 text-sm">
-                  <span
-                    aria-hidden="true"
-                    className="h-3 w-3 shrink-0 rounded-full border border-border bg-white"
-                  />
-                  <span className="min-w-0 truncate text-text">
-                    {game.white || "Unknown"}
-                  </span>
-                  {game.white_elo !== null && (
-                    <span className="shrink-0 text-text-muted">
-                      ({game.white_elo})
-                    </span>
-                  )}
-                </div>
-                <div className="flex min-w-0 items-center gap-2 text-sm">
-                  <span
-                    aria-hidden="true"
-                    className="h-3 w-3 shrink-0 rounded-full border border-text-muted bg-black"
-                  />
-                  <span className="min-w-0 truncate text-text">
-                    {game.black || "Unknown"}
-                  </span>
-                  {game.black_elo !== null && (
-                    <span className="shrink-0 text-text-muted">
-                      ({game.black_elo})
-                    </span>
-                  )}
-                </div>
+            <section className="ui-card flex min-h-0 flex-col gap-4 p-4">
+              <div>
+                <h1 className="text-xl font-semibold">{gameTitle}</h1>
+                <p className="mt-1 text-sm text-text-muted">
+                  {game.event || "Game"}
+                </p>
               </div>
               <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
                 <dt className="text-text-muted">Result</dt>
@@ -92,23 +67,23 @@ export default async function GameDetailPage({
                   {game.date || (game.year ? String(game.year) : "Unknown")}
                 </dd>
               </dl>
+              <div className="flex flex-col gap-2">
+                <AddGameToStudyDialog
+                  gameId={game.id}
+                  studies={destinations.studies}
+                  categories={destinations.categories}
+                  initialOpen={firstParam(search.action) === "add-to-study"}
+                />
+                <Link href={`/session/game/${game.id}`} className={actionButton}>
+                  Open in session
+                </Link>
+                <a href={`/games/${game.id}/pgn`} className={actionButton}>
+                  Download PGN
+                </a>
+                {!demoMode && <DeleteGameButton gameId={game.id} />}
+              </div>
+              <p className="mt-auto text-xs text-text-muted">Source: Coach</p>
             </section>
-            <div className="flex flex-col gap-2">
-              <AddGameToStudyDialog
-                gameId={game.id}
-                studies={destinations.studies}
-                categories={destinations.categories}
-                initialOpen={firstParam(search.action) === "add-to-study"}
-              />
-              <Link href={`/session/game/${game.id}`} className={actionButton}>
-                Open in session
-              </Link>
-              <a href={`/games/${game.id}/pgn`} className={actionButton}>
-                Download PGN
-              </a>
-              {!demoMode && <DeleteGameButton gameId={game.id} />}
-            </div>
-            <p className="mt-auto text-xs text-text-muted">Source: Coach</p>
           </div>
         }
       />

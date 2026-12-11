@@ -21,23 +21,11 @@
 .session-workspace {
   display: grid;
   grid-template-areas:
-    "context"
     "board"
     "side";
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 16px;
-}
-
-.session-context {
-  grid-area: context;
-  min-width: 0;
-}
-
-.session-chapter-switcher {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
 }
 
 .session-board-layout {
@@ -88,6 +76,14 @@
   gap: 16px;
 }
 
+.session-desktop-flip {
+  display: none;
+}
+
+.session-mobile-flip {
+  display: inline-flex;
+}
+
 .session-notes-panel {
   position: sticky;
   top: 16px;
@@ -107,10 +103,9 @@
   }
 
   .session-workspace {
-    grid-template-areas:
-      "context context"
-      "board side";
-    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.9fr);
+    grid-template-areas: "board side";
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
+    grid-template-rows: minmax(0, 1fr);
     gap: 20px;
   }
 }
@@ -122,19 +117,12 @@
   }
 
   .session-workspace {
-    grid-template-areas: "context board side";
-    grid-template-columns:
-      minmax(220px, 0.7fr)
-      minmax(0, 1.7fr)
-      minmax(300px, 0.9fr);
+    grid-template-areas: "board side";
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
     height: 100%;
     min-height: 0;
     align-items: stretch;
     gap: 24px;
-  }
-
-  .session-context {
-    display: flex;
   }
 
   .session-game-board .chess-board-frame {
@@ -151,9 +139,6 @@
     position: static;
   }
 
-  .session-context > * {
-    flex: 1;
-  }
 
   .session-board-main:not(.session-game-board) .chess-board-frame {
     max-width: none;
@@ -210,15 +195,11 @@
   .session-main {
     padding: 16px;
   }
-
-  .session-chapter-switcher {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .session-page {
   display: grid;
-  height: 100%;
+  height: 100dvh;
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
@@ -229,6 +210,10 @@
   height: 100dvh;
   grid-template-rows: var(--spacing-app-nav-slot) minmax(0, 1fr);
   overflow: hidden;
+}
+
+.coach-app-shell:has(.session-page) > .session-page {
+  height: 100%;
 }
 
 .coach-app-shell:has(.session-page) > footer {
@@ -278,8 +263,51 @@
   max-width: none;
 }
 
-.session-chapter-select {
-  display: none;
+.session-header-actions,
+.session-header-chapter-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.session-header-actions {
+  flex: 0 0 auto;
+}
+
+.session-chapter-select-header {
+  width: 220px;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-card-2);
+  padding-inline: 14px;
+  color: var(--color-text);
+  outline: none;
+}
+
+.session-chapter-select-header:focus-visible,
+.session-chapter-arrow:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.session-chapter-arrow {
+  display: inline-flex;
+  width: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-card-2);
+  color: var(--color-text);
+}
+
+.session-chapter-arrow:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .session-header-content {
@@ -297,72 +325,23 @@
   gap: 4px 16px;
 }
 
-.session-chapter-list-wrap {
-  display: none;
-}
-
-.session-chapter-card {
-  min-width: 0;
-}
-
-@media (min-width: 1280px) {
-  .session-context > .session-chapter-card {
-    display: flex;
-    height: 100%;
-    min-height: 0;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 18px;
-  }
-
-  .session-chapter-list-wrap {
-    display: block;
-    min-height: 0;
-    flex: 1 1 auto;
-    overflow-y: auto;
-    margin-top: 16px;
-  }
-
-  .session-chapter-switcher {
-    margin-top: auto;
-    padding-top: 16px;
-  }
-}
-
-@media (min-width: 900px) and (max-width: 1279px) {
-  .session-context > .session-chapter-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.6fr);
-    align-items: center;
-    gap: 12px 20px;
-    padding: 12px 16px;
-  }
-
-  .session-chapter-select {
-    min-width: 0;
-    margin-top: 0;
-  }
-
-  .session-chapter-switcher {
-    display: none;
-  }
-}
-
 @media (min-width: 1280px) {
   .session-workspace {
     height: 100%;
-    grid-template-areas: "context board side";
-    grid-template-columns:
-      minmax(220px, 280px)
-      minmax(0, 1fr)
-      clamp(360px, 30vw, 480px);
+    grid-template-areas: "board side";
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
     grid-template-rows: minmax(0, 1fr);
     gap: 20px;
   }
 
-  .session-context,
+  .session-board-main,
   .session-side {
     height: 100%;
+    min-height: 0;
+  }
+
+  .session-side {
+    overflow-y: auto;
   }
 }
 
@@ -372,24 +351,31 @@
   }
 
   .session-workspace {
-    grid-template-areas:
-      "context context"
-      "board side";
+    grid-template-areas: "board side";
     grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
-    grid-template-rows: min-content minmax(0, 1fr);
-    gap: 12px 20px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 20px;
+    height: 100%;
+    min-height: 0;
   }
 
-  .session-context {
-    max-height: 18dvh;
+  .session-board-main,
+  .session-side {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .session-side {
     overflow-y: auto;
   }
+}
 
-  .session-chapter-select {
-    display: flex;
+@media (min-width: 900px) {
+  .session-desktop-flip {
+    display: inline-flex;
   }
 
-  .session-chapter-switcher {
+  .session-mobile-flip {
     display: none;
   }
 }
@@ -422,11 +408,10 @@
 
   .session-workspace {
     grid-template-areas:
-      "context"
       "board"
       "side";
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
+    grid-template-rows: auto auto;
   }
 
   .session-board-main {
@@ -452,15 +437,25 @@
     min-height: 48px;
   }
 
-  .session-chapter-switcher {
-    display: none;
+  .session-header {
+    flex-wrap: wrap;
+    padding: 12px 16px;
   }
 
-  .session-chapter-select {
-    display: flex;
+  .session-header-content {
+    flex: 1 1 100%;
   }
 
-  .session-context > .session-chapter-card {
-    padding: 16px;
+  .session-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .session-header-chapter-nav {
+    gap: 4px;
+  }
+
+  .session-chapter-select-header {
+    width: min(220px, 30vw);
   }
 }
