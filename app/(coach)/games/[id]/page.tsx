@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import GameViewer from "@/src/components/coach/games/GameViewer";
+import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
 import {
   AddGameToStudyDialog,
   DeleteGameButton,
@@ -28,6 +29,7 @@ export default async function GameDetailPage({
   ]);
   if (!game) notFound();
   const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const gameTitle = `${game.white || "Unknown"} vs ${game.black || "Unknown"}`;
 
   return (
     <main className="game-detail-page mx-auto max-w-[1800px] px-4 py-8 sm:px-6 lg:px-8">
@@ -38,14 +40,14 @@ export default async function GameDetailPage({
         black={game.black}
         blackElo={game.black_elo}
         contextPanel={
-          <div className="game-detail-context flex flex-col gap-4 rounded-xl border border-border bg-panel p-4">
-            <Link
-              href="/games"
-              className="text-sm text-text-muted underline-offset-2 hover:text-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              ← Games database
-            </Link>
-            <section className="rounded-xl border border-border bg-background p-4">
+          <div className="game-detail-context ui-card flex flex-col gap-4 p-4">
+            <Breadcrumbs
+              items={[
+                { label: "Games", href: "/games" },
+                { label: gameTitle },
+              ]}
+            />
+            <section className="ui-card p-4">
               <h1 className="text-xl font-semibold">{game.event || "Game"}</h1>
               <div className="mt-4 space-y-2 border-t border-border pt-4">
                 <div className="flex min-w-0 items-center gap-2 text-sm">

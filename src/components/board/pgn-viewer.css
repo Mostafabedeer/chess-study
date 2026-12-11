@@ -577,6 +577,11 @@
   .pgn-editor-bottom-navigation button {
     min-height: 48px;
   }
+
+  .pgn-viewer-board .chess-board-stage {
+    width: min(100%, calc(100dvh - 200px));
+    margin-inline: auto;
+  }
 }
 
 .dev-board-page {
@@ -667,5 +672,41 @@
       "navigation"
       "aside";
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.board-page-breadcrumbs {
+  flex: 0 0 auto;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 900px) and (max-width: 1023px) {
+  main.game-detail-page .pgn-viewer-layout-with-context {
+    grid-template-areas:
+      "context context"
+      "board aside"
+      "navigation aside";
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 34vw);
+    grid-template-rows: minmax(0, 18dvh) minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+
+  main.game-detail-page .pgn-viewer-context {
+    max-height: 18dvh;
+    overflow-y: auto;
+  }
+
+  main.game-detail-page .pgn-viewer-aside {
+    height: 100%;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 899px) {
+  main.game-detail-page {
+    height: auto;
+    min-height: calc(100dvh - var(--spacing-app-nav-slot));
+    overflow: visible;
+    padding: 16px 12px;
   }
 }

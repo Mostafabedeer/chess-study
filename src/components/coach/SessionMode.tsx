@@ -25,6 +25,8 @@ import {
 import { getLegalDestinations, playEditorMove } from "@/src/lib/chess/editor";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
+import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
+import ChapterList from "@/src/components/ui/ChapterList";
 import type { Tables } from "@/src/types/database.types";
 import "./session-mode.css";
 
@@ -68,11 +70,21 @@ export default function SessionMode({
   return (
     <main className='session-page'>
       <header className='session-header'>
-        <div className='flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1'>
-          <h1 className='truncate text-lg font-semibold'>
-            {studentId ? `Session with ${studentName || "Student"}` : "Session"}
-          </h1>
-          <p className='truncate text-sm text-text-muted'>{studyTitle}</p>
+        <div className='session-header-content'>
+          <Breadcrumbs
+            className='session-breadcrumbs'
+            items={[
+              { label: "Studies", href: "/studies" },
+              { label: studyTitle, href: `/studies/${studyId}` },
+              { label: "Session" },
+            ]}
+          />
+          <div className='session-header-title'>
+            <h1 className='truncate text-2xl font-medium'>
+              {studentId ? `Session with ${studentName || "Student"}` : "Session"}
+            </h1>
+            <p className='truncate text-sm text-text-muted'>{studyTitle}</p>
+          </div>
         </div>
         <Link
           href={editorHref}
@@ -86,13 +98,13 @@ export default function SessionMode({
         <div className='session-main'>
           <div className='session-workspace'>
             <aside className='session-context'>
-              <section className='rounded-xl border border-border bg-panel p-4'>
-                <p className='text-xs font-semibold uppercase tracking-wider text-text-muted'>
-                  Chapter {activeIndex + 1} of {chapters.length}
-                </p>
-                <h2 className='mt-2 break-words text-base font-semibold'>
-                  {activeChapter.title}
-                </h2>
+              <section className='session-chapter-card ui-card'>
+                <div className='session-chapter-heading'>
+                  <h2 className='break-words text-xl font-medium'>{studyTitle}</h2>
+                  <p className='mt-1 text-sm text-text-muted'>
+                    {chapters.length} {chapters.length === 1 ? "chapter" : "chapters"}
+                  </p>
+                </div>
                 <label className='session-chapter-select mt-4 flex flex-col gap-2 text-sm text-text-muted'>
                   <span className='sr-only'>Select chapter</span>
                   <select
@@ -113,9 +125,32 @@ export default function SessionMode({
                     ))}
                   </select>
                 </label>
+                <nav aria-label='Study chapters' className='session-chapter-list-wrap'>
+                  <ChapterList
+                    variant='sidebar'
+                    className='session-chapter-list'
+                    items={chapters.map((chapter, index) => {
+                      const parsedChapter = parsePgn(chapter.pgn);
+                      const moveCount = parsedChapter.ok
+                        ? Math.ceil(parsedChapter.tree.moves.length / 2)
+                        : null;
+
+                      return {
+                        number: index + 1,
+                        title: chapter.title,
+                        meta:
+                          moveCount === null
+                            ? "Move count unavailable"
+                            : `${moveCount} ${moveCount === 1 ? "move" : "moves"}`,
+                        href: chapterHref(chapter),
+                        active: chapter.id === activeChapter.id,
+                      };
+                    })}
+                  />
+                </nav>
                 <nav
                   aria-label='Chapter navigation'
-                  className='session-chapter-switcher mt-4'
+                  className='session-chapter-switcher'
                 >
                   <button
                     type='button'
@@ -687,7 +722,7 @@ function PrivateSessionNotes({
   }
 
   return (
-    <section className='session-notes-panel rounded-xl border border-border bg-panel p-4 sm:p-5'>
+    <section className='session-notes-panel ui-card p-4 sm:p-5'>
       <div className='mb-3 flex items-center justify-between gap-3'>
         <label
           htmlFor='private-session-notes'

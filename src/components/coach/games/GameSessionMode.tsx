@@ -23,6 +23,7 @@ import {
 import { getLegalDestinations, playEditorMove } from "@/src/lib/chess/editor";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
+import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
 import "./../session-mode.css";
 
 export default function GameSessionMode({
@@ -179,15 +180,24 @@ export default function GameSessionMode({
   }
 
   const clocks = getClockSnapshotAtPath(tree, currentPath);
+  const gameTitle = `${white || "Unknown"} vs ${black || "Unknown"}`;
 
   return (
     <main className='session-page'>
       <header className='session-header'>
-        <div className='min-w-0'>
-          <h1 className='truncate text-lg font-semibold'>Session</h1>
-          <p className='truncate text-sm text-text-muted'>
-            {white || "Unknown"} vs {black || "Unknown"}
-          </p>
+        <div className='session-header-content'>
+          <Breadcrumbs
+            className='session-breadcrumbs'
+            items={[
+              { label: "Games", href: "/games" },
+              { label: gameTitle, href: `/games/${gameId}` },
+              { label: "Session" },
+            ]}
+          />
+          <div className='session-header-title'>
+            <h1 className='truncate text-2xl font-medium'>Session</h1>
+            <p className='truncate text-sm text-text-muted'>{gameTitle}</p>
+          </div>
         </div>
         <div className='flex shrink-0 items-center gap-2'>
           <button
@@ -214,7 +224,7 @@ export default function GameSessionMode({
       <div className='session-main'>
         <div className='session-workspace'>
           <aside className='session-context'>
-            <section className='rounded-xl border border-border bg-panel p-4'>
+            <section className='ui-card p-4'>
               <h2 className='text-sm font-semibold'>Game details</h2>
               <dl className='mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm'>
                 <dt className='text-text-muted'>Result</dt>

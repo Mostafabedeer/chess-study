@@ -98,7 +98,7 @@ function StudentCommentPanel({
   );
 
   return (
-    <section className="mt-5 border-t border-border pt-4">
+    <section className="ui-card mt-5 p-4 sm:p-5">
       <h3 className="text-sm font-semibold text-text">
         {position ? `Your comments on ${position.san}` : "Ask your coach"}
       </h3>
@@ -127,7 +127,7 @@ function StudentCommentPanel({
               <article
                 key={root.id}
                 aria-label="Comment thread"
-                className="rounded-lg bg-panel-2 p-3"
+                className="rounded-xl border border-border bg-panel-2 p-3"
               >
                 <CommentMessage author="You" body={root.body} />
                 {thread.map((message) => (

@@ -160,3 +160,72 @@
     padding-inline: 12px;
   }
 }
+
+.student-study-chapter-list {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.student-study-chapters {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.student-study-viewer .pgn-viewer-aside {
+  flex-direction: column;
+}
+
+.student-study-page-header .ui-breadcrumbs {
+  margin-bottom: 8px;
+}
+
+@media (min-width: 900px) {
+  .student-study-layout {
+    height: 100%;
+  }
+
+  .student-study-layout > main {
+    display: grid;
+    min-width: 0;
+    min-height: 0;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    padding: 12px 20px;
+  }
+
+  .student-study-page-header {
+    min-width: 0;
+  }
+
+  .student-study-viewer {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .student-study-viewer .pgn-viewer-layout {
+    height: 100%;
+    min-height: 0;
+    grid-template-areas:
+      "board aside"
+      "navigation aside";
+    grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.9fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 16px 20px;
+  }
+
+  .student-study-viewer .pgn-viewer-board .chess-board-frame,
+  .student-study-viewer .pgn-viewer-board .board-display-options,
+  .student-study-viewer .pgn-viewer-board .chess-board-stage {
+    max-width: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .student-study-chapter-list {
+    display: none;
+  }
+
+  .student-study-page-header .ui-breadcrumbs {
+    margin-bottom: 8px;
+  }
+}

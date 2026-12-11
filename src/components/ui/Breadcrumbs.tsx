@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 export type BreadcrumbItem = { label: string; href?: string };

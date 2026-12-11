@@ -4,11 +4,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import StudentChapterNavigation from "@/src/components/student/StudentChapterNavigation";
 import StudentStudyViewer from "@/src/components/student/StudentStudyViewer";
+import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
+import ChapterList from "@/src/components/ui/ChapterList";
 import {
   getStudentStudyData,
 } from "@/src/lib/data/students";
 import { getStudentChapterComments } from "@/src/lib/data/comments";
 import { isUuid } from "@/src/lib/data/studies";
+import { parsePgn } from "@/src/lib/chess/pgn";
 
 export const instant = false;
 
@@ -46,6 +49,24 @@ async function StudentStudyContent({
     data.chapters.find((chapter) => chapter.id === requestedChapter) ??
     data.chapters[0] ??
     null;
+  const activeChapterIndex = activeChapter
+    ? data.chapters.findIndex((chapter) => chapter.id === activeChapter.id)
+    : -1;
+  const chapterListItems = data.chapters.map((chapter, index) => {
+    const parsed = parsePgn(chapter.pgn);
+    const moveCount = parsed.ok ? Math.ceil(parsed.tree.moves.length / 2) : null;
+
+    return {
+      number: index + 1,
+      title: chapter.title,
+      meta:
+        moveCount === null
+          ? "Move count unavailable"
+          : `${moveCount} ${moveCount === 1 ? "move" : "moves"}`,
+      href: `/my-studies/${id}?chapter=${chapter.id}`,
+      active: chapter.id === activeChapter?.id,
+    };
+  });
   const commentData = activeChapter
     ? await getStudentChapterComments(activeChapter.id)
     : { studentId: data.studentId, comments: [] };
@@ -60,29 +81,30 @@ async function StudentStudyContent({
           &lt; My studies
         </Link>
         <h1 className="mt-4 text-xl font-semibold">{data.study.title}</h1>
+        <p className="mt-2 text-sm text-text-muted">
+          {data.chapters.length} {data.chapters.length === 1 ? "chapter" : "chapters"}
+        </p>
         <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-text-muted">
           Chapters
         </h2>
-        <nav aria-label="Study chapters" className="mt-2 flex flex-col gap-1">
-          {data.chapters.map((chapter, index) => (
-            <Link
-              key={chapter.id}
-              href={`/my-studies/${id}?chapter=${chapter.id}`}
-              aria-current={chapter.id === activeChapter?.id ? "page" : undefined}
-              className={`flex min-h-11 items-center rounded-lg px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                chapter.id === activeChapter?.id
-                  ? "bg-panel-2 text-text"
-                  : "text-text-soft hover:bg-panel"
-              }`}
-            >
-              {index + 1}. {chapter.title}
-            </Link>
-          ))}
+        <nav aria-label="Study chapters" className="student-study-chapter-list mt-2">
+          <ChapterList items={chapterListItems} variant="sidebar" />
         </nav>
       </aside>
 
       <main className="min-w-0 py-5 lg:px-5">
-        <header className="mb-4 px-4 lg:px-0">
+        <header className="student-study-page-header mb-4 px-4 lg:px-0">
+          <Breadcrumbs
+            items={[
+              { label: "My studies", href: "/my-studies" },
+              { label: data.study.title, href: `/my-studies/${id}/chapters` },
+              {
+                label: activeChapter
+                  ? `Chapter ${activeChapterIndex + 1}`
+                  : "Chapters",
+              },
+            ]}
+          />
           <p className="text-sm text-text-muted">{data.study.title}</p>
           <h1 className="mt-1 text-xl font-semibold">
             {activeChapter?.title ?? "No chapters yet"}

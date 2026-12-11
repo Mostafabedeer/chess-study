@@ -282,6 +282,72 @@
   display: none;
 }
 
+.session-header-content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.session-header-title {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.session-chapter-list-wrap {
+  display: none;
+}
+
+.session-chapter-card {
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .session-context > .session-chapter-card {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 18px;
+  }
+
+  .session-chapter-list-wrap {
+    display: block;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    margin-top: 16px;
+  }
+
+  .session-chapter-switcher {
+    margin-top: auto;
+    padding-top: 16px;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1279px) {
+  .session-context > .session-chapter-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.6fr);
+    align-items: center;
+    gap: 12px 20px;
+    padding: 12px 16px;
+  }
+
+  .session-chapter-select {
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  .session-chapter-switcher {
+    display: none;
+  }
+}
+
 @media (min-width: 1280px) {
   .session-workspace {
     height: 100%;
@@ -371,9 +437,11 @@
   }
 
   .session-board-main .chess-board-stage {
+    width: min(100%, calc(100dvh - 200px));
     height: auto;
     flex: 0 0 auto;
     aspect-ratio: 1;
+    margin-inline: auto;
   }
 
   .session-board-main .chess-board-frame {
@@ -390,5 +458,9 @@
 
   .session-chapter-select {
     display: flex;
+  }
+
+  .session-context > .session-chapter-card {
+    padding: 16px;
   }
 }

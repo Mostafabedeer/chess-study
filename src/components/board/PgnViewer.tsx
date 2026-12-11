@@ -303,7 +303,7 @@ function PgnViewerContent({
           />
         </section>
         {showMoveComment && (
-          <section className='rounded-xl border border-border bg-panel p-4 sm:p-5'>
+          <section className='ui-card p-4 sm:p-5'>
             <h2 className='text-xs font-semibold uppercase tracking-wider text-text-muted'>
               {currentNode ? `Comment on ${currentNode.san}` : "Move comment"}
             </h2>

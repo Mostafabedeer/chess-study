@@ -32,10 +32,10 @@ export default function EnginePanel({
   );
 
   return (
-    <section className="flex h-[22rem] flex-col rounded-xl border border-border bg-panel p-4 sm:p-5">
+    <section className="ui-card flex h-[22rem] flex-col p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-text">Engine</h2>
+          <h2 className="text-base font-semibold text-text">Engine</h2>
           <p className="mt-1 text-xs text-text-muted">Hidden from students</p>
         </div>
         <button

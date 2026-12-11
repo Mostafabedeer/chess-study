@@ -15,6 +15,7 @@ Keep this list up to date. Add a line for every screen you change on purpose.
 | Games database | Restyled filters and results with a mobile card layout; search, result, opening, year, pagination and add-to-study behavior are unchanged | no |
 | Coach students | Restyled student selection, pending invites and assignment rows while retaining demo-mode restrictions | no |
 | Coach comments | Restyled new/answered comment cards and reply forms while preserving editor deep links and reply actions | no |
+| Board screens | Added route breadcrumbs, shared chapter lists, midnight cards and viewport-constrained desktop/mobile layouts around the existing boards; progress percentages remain omitted because no completion data is stored | no |
 
 Rule for the AI assistant: when a prompt touches one of these screens, keep the current layout and only add what the prompt asks for.
 

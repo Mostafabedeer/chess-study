@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PgnEditor from "@/src/components/coach/studies/PgnEditor";
+import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
 import type { PgnPositionReference } from "@/src/lib/chess/pgn";
 import { getStudyChapterData, isUuid } from "@/src/lib/data/studies";
 
@@ -31,6 +32,9 @@ export default async function StudyEditorPage({
     data.chapters.find((chapter) => chapter.id === requestedChapter) ??
     data.chapters[0] ??
     null;
+  const activeChapterIndex = activeChapter
+    ? data.chapters.findIndex((chapter) => chapter.id === activeChapter.id)
+    : -1;
   const plyValue = Array.isArray(search.ply) ? search.ply[0] : search.ply;
   const san = Array.isArray(search.san) ? search.san[0] : search.san;
   const fen = Array.isArray(search.fen) ? search.fen[0] : search.fen;
@@ -42,16 +46,26 @@ export default async function StudyEditorPage({
   return (
     <main className="study-editor-page mx-auto max-w-[1600px] p-4 sm:p-6">
       {activeChapter ? (
-        <PgnEditor
-          studyId={data.study.id}
-          studyTitle={data.study.title}
-          chapter={activeChapter}
-          chapters={data.chapters}
-          sessionStudents={data.students.filter((student) =>
-            data.assignedStudentIds.includes(student.id),
-          )}
-          initialPosition={initialPosition}
-        />
+        <>
+          <Breadcrumbs
+            className="board-page-breadcrumbs"
+            items={[
+              { label: "Studies", href: "/studies" },
+              { label: data.study.title, href: `/studies/${data.study.id}` },
+              { label: `Chapter ${activeChapterIndex + 1}` },
+            ]}
+          />
+          <PgnEditor
+            studyId={data.study.id}
+            studyTitle={data.study.title}
+            chapter={activeChapter}
+            chapters={data.chapters}
+            sessionStudents={data.students.filter((student) =>
+              data.assignedStudentIds.includes(student.id),
+            )}
+            initialPosition={initialPosition}
+          />
+        </>
       ) : (
         <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-border bg-panel px-5 py-12 text-center">
           <h1 className="text-xl font-semibold">No chapters yet</h1>

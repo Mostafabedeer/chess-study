@@ -19,7 +19,7 @@ export default function MoveList({
   onSelect,
 }: MoveListProps) {
   return (
-    <div className="rounded-xl border border-border bg-panel p-4 sm:p-5">
+    <div className="ui-card p-4 sm:p-5">
       <MoveLine
         line={tree.moves}
         linePath={[]}
