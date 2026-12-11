@@ -20,9 +20,10 @@ Match the screenshots in `docs/design/`.
 
 ## Board and pieces
 
-- Light squares #e7e7e7, dark squares #7c8bb4, frame #3e4961 (about 12px), radius 6px.
-- Pieces: the Lichess default set `cburnett`, from the `chessground` package CSS (`chessground/assets/chessground.cburnett.css`, piece sprites). Do not import `chessground.brown.css`; the board uses the colors above. Credit: Colin M.L. Burnett (GPLv2+).
-- Last-move and selected highlights: use a light yellow overlay on the board; arrows use the arrow color.
+- Squares: Lichess "blue" board. Light #dee3e6, dark #8ca2ad. Square colors follow the real chessboard: a1 is dark, h1 is light, a8 is light, h8 is dark (so the top-left and bottom-right squares are light, with either orientation).
+- Pieces: the Lichess "merida" set (Armando Hernandez Marroquin), files in `public/pieces/merida/` (wK.svg, bQ.svg, and so on), mapped to chessground's piece classes in CSS. Credit it on the About page.
+- Last-move highlight: rgba(155, 199, 0, 0.41) over the two squares (as on Lichess). Arrows use the arrow color.
+- Move-quality colors (badges and move list): `??` #db3031, `?` #f2b01e, `?!` #56b4e9, `!?` #b48ae6, `!` #81b64c, `!!` #26a69a. Text on them is dark (#14171c) except on red, which uses white.
 
 ## Type
 
@@ -38,7 +39,7 @@ Match the screenshots in `docs/design/`.
 
 ## Board sizes in the designs
 
-Study editor, session mode and game detail up to 720px, student viewer up to 640px on desktop (context left, move details right) and full width on a phone. Boards stay fluid within their available column width.
+Study editor 560px, session mode 640px, game detail 520px, student viewer 560px on desktop (chapters left, comments right) and full width (390px) on a phone.
 
 ## Demo banner
 

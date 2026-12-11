@@ -15,13 +15,13 @@ export default async function CoachLayout({
   const newCommentCount = await getCoachNewCommentCount(supabase, user.id);
 
   return (
-    <>
+    <div className="coach-app-shell">
       <CoachNavigation
         name={profile.full_name ?? "Coach"}
         newCommentCount={newCommentCount}
       />
       {children}
       <SiteFooter />
-    </>
+    </div>
   );
 }

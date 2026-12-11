@@ -220,7 +220,8 @@ export function parsePgn(pgn: string): PgnParseResult {
       },
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown PGN error.";
+    const message =
+      error instanceof Error ? error.message : "Unknown PGN error.";
     return { ok: false, error: `Invalid PGN: ${message}` };
   }
 }
@@ -229,10 +230,7 @@ export function getMainLine(tree: PgnTree): PgnNode[] {
   return tree.moves;
 }
 
-export function getNodeForPath(
-  tree: PgnTree,
-  path: PgnPath,
-): PgnNode | null {
+export function getNodeForPath(tree: PgnTree, path: PgnPath): PgnNode | null {
   if (path.length === 0 || path.length % 2 === 0) return null;
   const line = getLineForPath(tree, path.slice(0, -1));
   return line?.[path[path.length - 1]] ?? null;
@@ -255,7 +253,11 @@ export function getClockSnapshotAtPath(
       collectLine(linePath.slice(0, -2), anchorIndex - 1);
     }
 
-    for (let index = 0; index <= throughIndex && index < line.length; index += 1) {
+    for (
+      let index = 0;
+      index <= throughIndex && index < line.length;
+      index += 1
+    ) {
       const node = line[index];
       if (node.clock !== null) {
         clocks[node.ply % 2 === 1 ? "white" : "black"] = node.clock;
@@ -299,11 +301,15 @@ export function getPathForPosition(
         return path;
       }
 
-      for (let variationIndex = 0; variationIndex < node.variations.length; variationIndex += 1) {
-        const variationPath = findInLine(
-          node.variations[variationIndex],
-          [...path, variationIndex],
-        );
+      for (
+        let variationIndex = 0;
+        variationIndex < node.variations.length;
+        variationIndex += 1
+      ) {
+        const variationPath = findInLine(node.variations[variationIndex], [
+          ...path,
+          variationIndex,
+        ]);
         if (variationPath) return variationPath;
       }
     }
@@ -314,20 +320,14 @@ export function getPathForPosition(
   return findInLine(tree.moves, []);
 }
 
-export function getNextPath(
-  tree: PgnTree,
-  path: PgnPath,
-): PgnPath | null {
+export function getNextPath(tree: PgnTree, path: PgnPath): PgnPath | null {
   const linePath = path.slice(0, -1);
   const line = getLineForPath(tree, linePath);
   const nextIndex = path[path.length - 1] + 1;
   return line && nextIndex < line.length ? [...linePath, nextIndex] : null;
 }
 
-export function getPreviousPath(
-  tree: PgnTree,
-  path: PgnPath,
-): PgnPath | null {
+export function getPreviousPath(tree: PgnTree, path: PgnPath): PgnPath | null {
   if (path.length === 0) return null;
   const linePath = path.slice(0, -1);
   const currentIndex = path[path.length - 1];
@@ -339,18 +339,12 @@ export function getPreviousPath(
   return anchorIndex > 0 ? [...parentLinePath, anchorIndex - 1] : null;
 }
 
-export function getNextNode(
-  tree: PgnTree,
-  path: PgnPath,
-): PgnNode | null {
+export function getNextNode(tree: PgnTree, path: PgnPath): PgnNode | null {
   const nextPath = getNextPath(tree, path);
   return nextPath ? getNodeForPath(tree, nextPath) : null;
 }
 
-export function getPreviousNode(
-  tree: PgnTree,
-  path: PgnPath,
-): PgnNode | null {
+export function getPreviousNode(tree: PgnTree, path: PgnPath): PgnNode | null {
   const previousPath = getPreviousPath(tree, path);
   return previousPath ? getNodeForPath(tree, previousPath) : null;
 }
@@ -432,7 +426,9 @@ export function splitPgnGames(pgn: string): string[] {
       isHeader &&
       (hasMoves ||
         (/^\[Event\s+"/.test(trimmed) &&
-          currentLines.some((currentLine) => /^\s*\[Event\s+"/.test(currentLine))))
+          currentLines.some((currentLine) =>
+            /^\s*\[Event\s+"/.test(currentLine),
+          )))
     ) {
       saveCurrent();
     }
@@ -587,9 +583,7 @@ function serializeLine(line: PgnNode[]): string {
   const tokens: string[] = [];
   for (const node of line) {
     const moveNumber =
-      node.ply % 2 === 1
-        ? `${Math.ceil(node.ply / 2)}.`
-        : `${node.ply / 2}...`;
+      node.ply % 2 === 1 ? `${Math.ceil(node.ply / 2)}.` : `${node.ply / 2}...`;
     tokens.push(moveNumber, node.san);
     for (const nag of node.nags) tokens.push(serializeNag(nag));
 

@@ -5,9 +5,7 @@ import type { DrawShape } from "chessground/draw";
 import type { ReactNode } from "react";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import MoveList from "@/src/components/board/MoveList";
-import BoardDisplayOptions from "@/src/components/board/BoardDisplayOptions";
 import BoardStage from "@/src/components/board/BoardStage";
-import { useBoardDisplayOptions } from "@/src/components/board/useBoardDisplayOptions";
 import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
 import "./pgn-viewer.css";
 import {
@@ -34,6 +32,7 @@ export interface PgnViewerProps {
   boardFooter?: ReactNode;
   asidePanel?: ReactNode;
   evaluation?: EngineLine | null;
+  showSymbols?: boolean;
   showNavigation?: boolean;
   navigationMobileOnly?: boolean;
   showMoveComment?: boolean;
@@ -51,6 +50,7 @@ export default function PgnViewer({
   boardFooter,
   asidePanel,
   evaluation,
+  showSymbols = false,
   showNavigation = true,
   navigationMobileOnly = false,
   showMoveComment = true,
@@ -61,8 +61,8 @@ export default function PgnViewer({
   if (!parsed.ok) {
     return (
       <div
-        role="alert"
-        className="rounded-xl border border-error-border bg-error-bg p-5 text-text"
+        role='alert'
+        className='rounded-xl border border-error-border bg-error-bg p-5 text-text'
       >
         {parsed.error}
       </div>
@@ -82,6 +82,7 @@ export default function PgnViewer({
       boardFooter={boardFooter}
       asidePanel={asidePanel}
       evaluation={evaluation}
+      showSymbols={showSymbols}
       showNavigation={showNavigation}
       navigationMobileOnly={navigationMobileOnly}
       showMoveComment={showMoveComment}
@@ -101,6 +102,7 @@ function PgnViewerContent({
   boardFooter,
   asidePanel,
   evaluation,
+  showSymbols,
   showNavigation,
   navigationMobileOnly,
   showMoveComment,
@@ -116,12 +118,12 @@ function PgnViewerContent({
   boardFooter?: ReactNode;
   asidePanel?: ReactNode;
   evaluation?: EngineLine | null;
+  showSymbols: boolean;
   showNavigation: boolean;
   navigationMobileOnly: boolean;
   showMoveComment: boolean;
   selectFirstMove: boolean;
 }) {
-  const { options, setOptions } = useBoardDisplayOptions();
   const [currentPath, setCurrentPath] = useState<PgnPath | null>(() =>
     selectFirstMove && tree.moves.length > 0 ? [0] : null,
   );
@@ -130,8 +132,7 @@ function PgnViewerContent({
     currentPath === null ? null : getNodeForPath(tree, currentPath);
   const selectedNode = currentNode ?? null;
   const firstPath = tree.moves.length > 0 ? [0] : null;
-  const lastMainLinePath =
-    mainLine.length > 0 ? [mainLine.length - 1] : null;
+  const lastMainLinePath = mainLine.length > 0 ? [mainLine.length - 1] : null;
   const nextPath =
     currentPath === null ? firstPath : getNextPath(tree, currentPath);
   const isAtLastMainLineMove =
@@ -181,7 +182,9 @@ function PgnViewerContent({
       const target = event.target;
       if (
         target instanceof HTMLElement &&
-        target.closest("button, input, textarea, select, [contenteditable=true]")
+        target.closest(
+          "button, input, textarea, select, [contenteditable=true]",
+        )
       ) {
         return;
       }
@@ -215,11 +218,11 @@ function PgnViewerContent({
       className={`pgn-viewer-layout${contextPanel ? " pgn-viewer-layout-with-context" : ""}${showNavigation ? "" : " pgn-viewer-layout-without-navigation"}${navigationMobileOnly ? " pgn-viewer-layout-with-mobile-navigation" : ""}`}
     >
       {contextPanel && (
-        <aside className="pgn-viewer-context">{contextPanel}</aside>
+        <aside className='pgn-viewer-context'>{contextPanel}</aside>
       )}
-      <div className="pgn-viewer-board">
+      <div className='pgn-viewer-board'>
         {boardHeader}
-        <BoardDisplayOptions options={options} onChange={setOptions} />
+
         <BoardStage orientation={orientation} evaluation={evaluation?.score}>
           <ChessBoard
             fen={currentNode?.fen ?? tree.initialFen}
@@ -229,9 +232,12 @@ function PgnViewerContent({
             }
             annotationSquare={currentNode?.to}
             moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
-            showMoveAnnotations={options.moveAnnotations}
-            showCoordinates={options.coordinates}
             shapes={[...(shapes ?? []), ...getPgnNodeShapes(currentNode)]}
+            drawing='temporary'
+            positionKey={currentPath?.join('.') ?? 'start'}
+            symbolsHostId='board-symbol-tools'
+            showSymbols={showSymbols}
+            moveNags={currentNode?.nags ?? []}
             viewOnly
           />
         </BoardStage>
@@ -240,53 +246,56 @@ function PgnViewerContent({
 
       {showNavigation && (
         <nav
-          aria-label="Move navigation"
-          className="pgn-viewer-navigation flex items-center justify-center gap-3"
+          aria-label='Move navigation'
+          className='pgn-viewer-navigation flex items-center justify-center gap-3'
         >
           <button
-            type="button"
-            aria-label="First move"
+            type='button'
+            aria-label='First move'
             onClick={() => setCurrentPath(null)}
             disabled={!currentPath}
-            className="hidden h-11 min-w-11 rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:inline-flex lg:items-center lg:justify-center"
+            className='hidden h-11 min-w-11 rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:inline-flex lg:items-center lg:justify-center'
           >
             |&lt;
           </button>
           <button
-            type="button"
-            aria-label="Previous move"
+            type='button'
+            aria-label='Previous move'
             onClick={movePrevious}
             disabled={!currentPath}
-            className="h-12 flex-1 rounded-lg bg-panel-2 px-4 text-lg text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:h-11 lg:flex-none"
+            className='h-12 flex-1 rounded-lg bg-panel-2 px-4 text-lg text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:h-11 lg:flex-none'
           >
-            <span className="lg:hidden">&lt; Prev</span>
-            <span className="hidden lg:inline">&lt;</span>
+            <span className='lg:hidden'>&lt; Prev</span>
+            <span className='hidden lg:inline'>&lt;</span>
           </button>
           <button
-            type="button"
-            aria-label="Next move"
+            type='button'
+            aria-label='Next move'
             onClick={moveNext}
             disabled={!nextPath}
-            className="h-12 flex-1 rounded-lg bg-accent px-4 text-lg font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent lg:h-11 lg:flex-none"
+            className='h-12 flex-1 rounded-lg bg-accent px-4 text-lg font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent lg:h-11 lg:flex-none'
           >
-            <span className="lg:hidden">Next &gt;</span>
-            <span className="hidden lg:inline">&gt;</span>
+            <span className='lg:hidden'>Next &gt;</span>
+            <span className='hidden lg:inline'>&gt;</span>
           </button>
           <button
-            type="button"
-            aria-label="Last move"
+            type='button'
+            aria-label='Last move'
             onClick={() => setCurrentPath(lastMainLinePath)}
             disabled={!lastMainLinePath || isAtLastMainLineMove}
-            className="hidden h-11 min-w-11 rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:inline-flex lg:items-center lg:justify-center"
+            className='hidden h-11 min-w-11 rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 lg:inline-flex lg:items-center lg:justify-center'
           >
             &gt;|
           </button>
         </nav>
       )}
 
-      <aside className="pgn-viewer-aside">
+      <aside className='pgn-viewer-aside'>
+        {showSymbols && (
+          <div id='board-symbol-tools' className='chess-board-symbol-host' />
+        )}
         {asidePanel}
-        <section aria-label="Move list" className="pgn-viewer-move-list">
+        <section aria-label='Move list' className='pgn-viewer-move-list'>
           <MoveList
             tree={tree}
             currentPath={currentPath}
@@ -294,11 +303,11 @@ function PgnViewerContent({
           />
         </section>
         {showMoveComment && (
-          <section className="rounded-xl border border-border bg-panel p-4 sm:p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+          <section className='rounded-xl border border-border bg-panel p-4 sm:p-5'>
+            <h2 className='text-xs font-semibold uppercase tracking-wider text-text-muted'>
               {currentNode ? `Comment on ${currentNode.san}` : "Move comment"}
             </h2>
-            <p className="mt-3 whitespace-pre-wrap text-[15px] leading-6 text-text-soft">
+            <p className='mt-3 whitespace-pre-wrap text-[15px] leading-6 text-text-soft'>
               {currentNode?.comment ||
                 (currentNode
                   ? "No comment for this move."

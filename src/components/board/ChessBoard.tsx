@@ -1,23 +1,49 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
 import { Chessground } from "chessground";
 import type { Api } from "chessground/api";
 import type { Config } from "chessground/config";
 import type { DrawBrushes, DrawShape } from "chessground/draw";
 import type { Square } from "chess.js";
-import { MOVE_QUALITY_COLOR_TOKENS, type MoveQualitySymbol } from "@/src/lib/chess/annotations";
-import type { PgnAnnotationColor } from "@/src/lib/chess/pgn";
+import {
+  MOVE_QUALITY_ANNOTATIONS,
+  MOVE_QUALITY_COLOR_TOKENS,
+  POSITION_ANNOTATIONS,
+  getMoveQualitySymbol,
+  nagToSymbol,
+  type MoveQualitySymbol,
+} from "@/src/lib/chess/annotations";
 import "chessground/assets/chessground.base.css";
 import "./chess-board.css";
 
 const EMPTY_SHAPES: DrawShape[] = [];
 const ARROW_BRUSHES: DrawBrushes = {
-  green: { key: "g", color: "#4fb3a3", opacity: 0.9, lineWidth: 10 },
-  red: { key: "r", color: "#6b2f2f", opacity: 0.9, lineWidth: 10 },
-  blue: { key: "b", color: "#7c8bb4", opacity: 0.9, lineWidth: 10 },
-  yellow: { key: "y", color: "#e8a33d", opacity: 0.9, lineWidth: 10 },
+  green: { key: "g", color: "#15781B", opacity: 1, lineWidth: 10 },
+  red: { key: "r", color: "#882020", opacity: 1, lineWidth: 10 },
+  blue: { key: "b", color: "#003088", opacity: 1, lineWidth: 10 },
+  yellow: { key: "y", color: "#e68f00", opacity: 1, lineWidth: 10 },
 };
+const SYMBOL_ANNOTATIONS = [
+  ...MOVE_QUALITY_ANNOTATIONS,
+  ...POSITION_ANNOTATIONS,
+];
+const MOVE_QUALITY_NAGS = new Set<number>(
+  MOVE_QUALITY_ANNOTATIONS.map(({ nag }) => nag),
+);
+const POSITION_NAGS = new Set<number>(
+  POSITION_ANNOTATIONS.map(({ nag }) => nag),
+);
+type DrawingMode = "save" | "temporary" | "off";
+type BrushColor = "green" | "red" | "blue" | "yellow";
+type TemporaryNagSelection = { positionKey: string; nags: number[] } | null;
 
 export interface ChessBoardProps {
   fen: string;
@@ -28,17 +54,16 @@ export interface ChessBoardProps {
   showMoveAnnotations?: boolean;
   showCoordinates?: boolean;
   shapes?: DrawShape[];
+  drawing?: DrawingMode;
+  positionKey?: string;
+  symbolsHostId: string;
+  showSymbols?: boolean;
   viewOnly?: boolean;
   legalDests?: Map<Square, Square[]>;
   onMove?: (from: Square, to: Square) => boolean | void;
-  drawingTool?: "arrow" | "highlight" | null;
-  drawingColor?: PgnAnnotationColor;
-  onDraw?: (
-    kind: "arrow" | "highlight",
-    from: Square,
-    to: Square | null,
-    color: PgnAnnotationColor,
-  ) => void;
+  moveNags?: number[];
+  onShapesChange?: (shapes: DrawShape[]) => void;
+  onToggleSymbol?: (nag: number) => void;
 }
 
 export default function ChessBoard({
@@ -50,43 +75,90 @@ export default function ChessBoard({
   showMoveAnnotations = true,
   showCoordinates = true,
   shapes = EMPTY_SHAPES,
+  drawing = "off",
+  positionKey,
+  symbolsHostId,
+  showSymbols = false,
   viewOnly = true,
   legalDests,
   onMove,
-  drawingTool = null,
-  drawingColor = "yellow",
-  onDraw,
+  moveNags,
+  onShapesChange,
+  onToggleSymbol,
 }: ChessBoardProps) {
   const boardElement = useRef<HTMLDivElement>(null);
+  const boardPosition = useRef<HTMLDivElement>(null);
   const ground = useRef<Api | null>(null);
   const fenRef = useRef(fen);
   const onMoveRef = useRef(onMove);
-  const onDrawRef = useRef(onDraw);
-  const drawingToolRef = useRef(drawingTool);
-  const drawingColorRef = useRef(drawingColor);
-  const pointerStart = useRef<{
-    pointerId: number;
-    from: Square;
-    button: number;
-  } | null>(null);
+  const onShapesChangeRef = useRef(onShapesChange);
+  const onToggleSymbolRef = useRef(onToggleSymbol);
+  const drawingRef = useRef(drawing);
+  const userShapesRef = useRef<DrawShape[]>(EMPTY_SHAPES);
+  const positionKeyRef = useRef(positionKey ?? fen);
+  const drawingBrushRef = useRef<{ from: Square; brush: BrushColor } | null>(null);
+  const drawingGestureRef = useRef(false);
+  const [temporaryShapes, setTemporaryShapes] = useState<DrawShape[]>([]);
+  const [temporaryNags, setTemporaryNags] = useState<TemporaryNagSelection>(null);
+  const [symbolsOpen, setSymbolsOpen] = useState(false);
+  const subscribeToSymbolsHost = useCallback(() => () => {}, []);
+  const getSymbolsHostSnapshot = useCallback(
+    () => document.getElementById(symbolsHostId),
+    [symbolsHostId],
+  );
+  const getSymbolsHostServerSnapshot = useCallback(() => null, []);
+  const symbolsHost = useSyncExternalStore(
+    subscribeToSymbolsHost,
+    getSymbolsHostSnapshot,
+    getSymbolsHostServerSnapshot,
+  );
+  const userShapes = drawing === "save" ? shapes : drawing === "temporary" ? temporaryShapes : EMPTY_SHAPES;
+  const activePositionKey = positionKey ?? fen;
+  const selectedTemporaryNags =
+    temporaryNags?.positionKey === activePositionKey ? temporaryNags.nags : null;
+  const currentNags = onToggleSymbol
+    ? moveNags ?? []
+    : selectedTemporaryNags ?? moveNags ?? [];
+  const visibleMoveAnnotation =
+    getMoveQualitySymbol(currentNags) ??
+    (moveNags === undefined ? moveAnnotation : null);
+  const visibleMoveSymbols = currentNags.length
+    ? currentNags.map(nagToSymbol)
+    : moveNags === undefined && moveAnnotation
+      ? [moveAnnotation]
+      : [];
 
   useEffect(() => {
     fenRef.current = fen;
     onMoveRef.current = onMove;
-    onDrawRef.current = onDraw;
-    drawingToolRef.current = drawingTool;
-    drawingColorRef.current = drawingColor;
-  }, [fen, onMove, onDraw, drawingTool, drawingColor]);
+    onShapesChangeRef.current = onShapesChange;
+    onToggleSymbolRef.current = onToggleSymbol;
+    drawingRef.current = drawing;
+    userShapesRef.current = userShapes;
+  }, [fen, onMove, onShapesChange, onToggleSymbol, drawing, userShapes]);
+
+  useEffect(() => {
+    const nextPositionKey = activePositionKey;
+    if (positionKeyRef.current !== nextPositionKey) {
+      positionKeyRef.current = nextPositionKey;
+      setTemporaryShapes([]);
+      setTemporaryNags(null);
+      setSymbolsOpen(false);
+    }
+  }, [activePositionKey]);
 
   useEffect(() => {
     if (!boardElement.current) return;
     const turnColor = fen.split(" ")[1] === "b" ? "black" : "white";
+    const boardViewOnly = viewOnly && drawing === "off";
+    const autoShapes = drawing === "temporary" || drawing === "off" ? shapes : EMPTY_SHAPES;
     const config: Config = {
       fen,
       orientation,
       turnColor,
       lastMove: lastMove ?? undefined,
-      viewOnly,
+      viewOnly: boardViewOnly,
+      disableContextMenu: true,
       coordinates: showCoordinates,
       highlight: { lastMove: true },
       movable: {
@@ -103,10 +175,49 @@ export default function ChessBoard({
       draggable: { enabled: !viewOnly },
       selectable: { enabled: !viewOnly },
       drawable: {
-        enabled: false,
+        enabled: drawing !== "off",
         visible: true,
-        shapes,
+        eraseOnClick: drawing === "temporary",
+        shapes: userShapes,
+        autoShapes,
         brushes: ARROW_BRUSHES,
+        onChange: (nextShapes) => {
+          if (drawingRef.current === "save" && !drawingGestureRef.current) {
+            ground.current?.set({
+              fen: fenRef.current,
+              drawable: { shapes: userShapesRef.current },
+            });
+            return;
+          }
+          let updatedShapes = nextShapes;
+          const pendingBrush = drawingBrushRef.current;
+          if (pendingBrush) {
+            const addedShapeIndex = nextShapes.findIndex(
+              (shape) =>
+                shape.orig === pendingBrush.from &&
+                !userShapesRef.current.some(
+                  (current) =>
+                    current.orig === shape.orig &&
+                    current.dest === shape.dest &&
+                    current.brush === shape.brush,
+                ),
+            );
+            if (addedShapeIndex >= 0) {
+              updatedShapes = nextShapes.map((shape, index) =>
+                index === addedShapeIndex
+                  ? { ...shape, brush: pendingBrush.brush }
+                  : shape,
+              );
+            }
+            drawingBrushRef.current = null;
+          }
+          userShapesRef.current = updatedShapes;
+          if (drawingRef.current === "save") {
+            onShapesChangeRef.current?.(updatedShapes);
+          } else if (drawingRef.current === "temporary") {
+            setTemporaryShapes(updatedShapes);
+          }
+        },
       },
     };
     if (ground.current) {
@@ -114,7 +225,16 @@ export default function ChessBoard({
     } else {
       ground.current = Chessground(boardElement.current, config);
     }
-  }, [fen, orientation, lastMove, shapes, viewOnly, legalDests, showCoordinates]);
+  }, [fen, orientation, lastMove, shapes, viewOnly, legalDests, showCoordinates, drawing, userShapes, temporaryShapes]);
+
+  useEffect(() => {
+    const element = boardPosition.current;
+    if (!element) return;
+
+    const observer = new ResizeObserver(() => ground.current?.redrawAll());
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   function squareAt(clientX: number, clientY: number): Square | null {
     const element = boardElement.current;
@@ -128,95 +248,44 @@ export default function ChessBoard({
     return `${String.fromCharCode(97 + file)}${rank + 1}` as Square;
   }
 
-  function startDrawing(
-    event: React.PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>,
-    pointerId: number,
-  ) {
-    if (viewOnly) return;
-    if (pointerId === -1 && pointerStart.current) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    const isRightClick = event.button === 2;
-    const tool = drawingToolRef.current;
-    if (!isRightClick && !tool) return;
+  function rememberShiftDraw(event: React.MouseEvent<HTMLDivElement>) {
+    drawingBrushRef.current = null;
+    drawingGestureRef.current = event.button === 2 || event.shiftKey;
+    if (drawing === "off" || event.button !== 0 || !event.shiftKey) return;
     const from = squareAt(event.clientX, event.clientY);
     if (!from) return;
-    event.preventDefault();
-    event.stopPropagation();
-    pointerStart.current = { pointerId, from, button: event.button };
-    if ("setPointerCapture" in event.currentTarget && "pointerId" in event) {
-      event.currentTarget.setPointerCapture(pointerId);
-    }
+
+    const modifierA = event.shiftKey || event.ctrlKey;
+    const modifierB = event.altKey || event.metaKey;
+    const brush: BrushColor =
+      modifierA && modifierB
+        ? "yellow"
+        : modifierA
+          ? "red"
+          : modifierB
+            ? "blue"
+            : "green";
+    drawingBrushRef.current = { from, brush };
   }
 
-  function stopDrawingEvent(
-    event: React.PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>,
-  ) {
-    if (!pointerStart.current) return;
-    event.preventDefault();
-    event.stopPropagation();
-  }
-
-  function endDrawing(
-    event: React.PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>,
-    pointerId: number,
-  ) {
-    const start = pointerStart.current;
-    if (!start || (start.pointerId !== pointerId && start.pointerId !== -1)) {
+  function toggleSymbol(nag: number) {
+    if (onToggleSymbolRef.current) {
+      onToggleSymbolRef.current(nag);
       return;
     }
-    event.preventDefault();
-    event.stopPropagation();
-    pointerStart.current = null;
-    const to = squareAt(event.clientX, event.clientY);
-    if (!to) return;
-    finishDrawing(start, to);
-  }
-
-  function finishDrawing(
-    start: { pointerId: number; from: Square; button: number },
-    to: Square,
-  ) {
-    const tool =
-      drawingToolRef.current ?? (start.button === 2 ? "arrow" : null);
-    if (!tool) return;
-    if (tool === "highlight") {
-      onDrawRef.current?.("highlight", start.from, null, drawingColorRef.current);
-    } else if (start.from !== to) {
-      onDrawRef.current?.("arrow", start.from, to, drawingColorRef.current);
-    }
-  }
-
-  function startTouchDrawing(event: React.TouchEvent<HTMLDivElement>) {
-    if (viewOnly || !drawingToolRef.current) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if ("PointerEvent" in window || pointerStart.current) return;
-    const touch = event.changedTouches[0];
-    if (!touch) return;
-    const from = squareAt(touch.clientX, touch.clientY);
-    if (from) pointerStart.current = { pointerId: -1, from, button: 0 };
-  }
-
-  function stopTouchDrawingEvent(event: React.TouchEvent<HTMLDivElement>) {
-    if (viewOnly || !drawingToolRef.current) return;
-    event.preventDefault();
-    event.stopPropagation();
-  }
-
-  function endTouchDrawing(event: React.TouchEvent<HTMLDivElement>) {
-    if (viewOnly || !drawingToolRef.current) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if ("PointerEvent" in window) return;
-    const start = pointerStart.current;
-    const touch = event.changedTouches[0];
-    pointerStart.current = null;
-    if (!start || !touch) return;
-    const to = squareAt(touch.clientX, touch.clientY);
-    if (to) finishDrawing(start, to);
+    const group = MOVE_QUALITY_NAGS.has(nag) ? MOVE_QUALITY_NAGS : POSITION_NAGS;
+    setTemporaryNags((current) => {
+      const selectedNags =
+        current?.positionKey === activePositionKey
+          ? current.nags
+          : moveNags ?? [];
+      const selected = selectedNags.includes(nag);
+      const remaining = selectedNags.filter((value) => !group.has(value));
+      return {
+        positionKey: activePositionKey,
+        nags: selected ? remaining : [...remaining, nag],
+      };
+    });
   }
 
   useEffect(() => {
@@ -226,53 +295,84 @@ export default function ChessBoard({
     };
   }, []);
 
-  return (
-    <div className="chess-board-frame">
-      <div className="chess-board-position">
+  const symbolControls = (
+    <div className="chess-board-symbol-tools">
+      <button
+        type="button"
+        aria-expanded={symbolsOpen}
+        aria-label="Symbols for current move"
+        disabled={!annotationSquare}
+        onClick={() => setSymbolsOpen((open) => !open)}
+        className="min-h-11 rounded-lg border border-border bg-panel px-3 text-sm font-medium text-text outline-none hover:bg-panel-2 focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Symbols
+      </button>
+      {symbolsOpen && (
         <div
-          ref={boardElement}
-          className="chess-board cg-wrap"
-          role={viewOnly ? "img" : "group"}
-          aria-label={`Chess position, ${orientation} side at the bottom`}
-          onContextMenu={(event) => {
-            if (!viewOnly) event.preventDefault();
-          }}
-          onPointerDownCapture={(event) => startDrawing(event, event.pointerId)}
-          onPointerMoveCapture={stopDrawingEvent}
-          onPointerUpCapture={(event) => endDrawing(event, event.pointerId)}
-          onPointerCancel={() => {
-            pointerStart.current = null;
-          }}
-          onMouseDownCapture={(event) => startDrawing(event, -1)}
-          onMouseMoveCapture={stopDrawingEvent}
-          onMouseUpCapture={(event) => endDrawing(event, -1)}
-          onTouchStartCapture={startTouchDrawing}
-          onTouchMoveCapture={stopTouchDrawingEvent}
-          onTouchEndCapture={endTouchDrawing}
-        />
-        {showMoveAnnotations && moveAnnotation && annotationSquare && (() => {
-          const file = annotationSquare.charCodeAt(0) - 97;
-          const rank = Number(annotationSquare[1]);
-          const column = orientation === "white" ? file : 7 - file;
-          const row = orientation === "white" ? 8 - rank : rank - 1;
-          const colorTokens = MOVE_QUALITY_COLOR_TOKENS[moveAnnotation];
-
-          return (
-            <span
-              aria-hidden="true"
-              className="chess-move-annotation"
-              style={{
-                left: `${(column + 1) * 12.5}%`,
-                top: `${row * 12.5}%`,
-                backgroundColor: `var(--${colorTokens.background})`,
-                color: `var(--${colorTokens.text})`,
-              }}
+          role="group"
+          aria-label="Move symbols"
+          className="chess-board-symbol-menu grid grid-cols-4 gap-1 rounded-xl border border-border bg-panel p-2 shadow-xl"
+        >
+          {SYMBOL_ANNOTATIONS.map(({ symbol, nag }) => (
+            <button
+              key={nag}
+              type="button"
+              aria-label={`Toggle ${symbol} annotation`}
+              aria-pressed={currentNags.includes(nag)}
+              onClick={() => toggleSymbol(nag)}
+              className="min-h-11 min-w-11 rounded-lg bg-panel-2 px-2 font-sans text-sm font-medium text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
             >
-              {moveAnnotation}
-            </span>
-          );
-        })()}
-      </div>
+              {symbol}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
+  );
+
+  return (
+    <>
+      <div className="chess-board-frame">
+        <div ref={boardPosition} className="chess-board-position">
+          <div
+            ref={boardElement}
+            className="chess-board cg-wrap"
+            role={viewOnly && drawing === "off" ? "img" : "group"}
+            aria-label={`Chess position, ${orientation} side at the bottom`}
+            onContextMenu={(event) => event.preventDefault()}
+            onMouseDownCapture={rememberShiftDraw}
+          />
+          {showMoveAnnotations && visibleMoveSymbols.length > 0 && annotationSquare && (() => {
+            const file = annotationSquare.charCodeAt(0) - 97;
+            const rank = Number(annotationSquare[1]);
+            const column = orientation === "white" ? file : 7 - file;
+            const row = orientation === "white" ? 8 - rank : rank - 1;
+            const colorTokens = visibleMoveAnnotation
+              ? MOVE_QUALITY_COLOR_TOKENS[visibleMoveAnnotation]
+              : null;
+
+            return (
+              <span
+                aria-hidden="true"
+                className="chess-move-annotation"
+                style={{
+                  left: `${(column + 1) * 12.5}%`,
+                  top: `${row * 12.5}%`,
+                  backgroundColor: colorTokens
+                    ? `var(--${colorTokens.background})`
+                    : "var(--panel-2)",
+                  color: colorTokens ? `var(--${colorTokens.text})` : "var(--text)",
+                }}
+              >
+                {visibleMoveSymbols.map((symbol, index) => (
+                  <span key={`${symbol}-${index}`}>{symbol}</span>
+                ))}
+              </span>
+            );
+          })()}
+        </div>
+      </div>
+      {showSymbols && symbolsHost && createPortal(symbolControls, symbolsHost)}
+    </>
   );
 }

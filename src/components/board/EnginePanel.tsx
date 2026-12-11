@@ -32,7 +32,7 @@ export default function EnginePanel({
   );
 
   return (
-    <section className="rounded-xl border border-border bg-panel p-4 sm:p-5">
+    <section className="flex h-[22rem] flex-col rounded-xl border border-border bg-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-text">Engine</h2>
@@ -54,21 +54,23 @@ export default function EnginePanel({
         </button>
       </div>
 
-      {enabled && primaryLine && (
-        <div className="mt-4 flex items-center gap-3 rounded-lg bg-panel-2 px-3 py-2">
-          <strong className="font-mono text-2xl font-semibold text-text">
-            {formatScore(primaryLine.score)}
-          </strong>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-text-soft">
-              Stockfish · depth {primaryLine.depth}
-            </p>
-            <p className="text-xs text-text-muted">
-              {getAdvantageLabel(primaryLine.score)}
-            </p>
+      <div className="mt-4 h-16">
+        {enabled && primaryLine && (
+          <div className="flex h-full items-center gap-3 rounded-lg bg-panel-2 px-3 py-2">
+            <strong className="font-mono text-2xl font-semibold text-text">
+              {formatScore(primaryLine.score)}
+            </strong>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-text-soft">
+                Stockfish · depth {primaryLine.depth}
+              </p>
+              <p className="text-xs text-text-muted">
+                {getAdvantageLabel(primaryLine.score)}
+              </p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1 text-xs text-text-muted">
@@ -103,7 +105,7 @@ export default function EnginePanel({
         </label>
       </div>
 
-      <div className="mt-4 min-w-0">
+      <div className="mt-4 h-14 min-w-0">
         {enabled && (
           <EngineAnalysis
             fen={fen}
@@ -216,23 +218,27 @@ function EngineAnalysis({
   }, [analysisKey, depth, fen, multiPv, ready]);
 
   return (
-    <div>
+    <div className="relative h-full min-w-0 overflow-hidden">
       {!ready && !error && (
-        <p role="status" className="text-xs text-text-muted">
+        <p role="status" className="absolute inset-x-0 top-0 truncate text-xs text-text-muted">
           Starting engine...
         </p>
       )}
       {error && (
-        <p role="alert" className="text-xs text-text">
+        <p
+          role="alert"
+          title={`Engine unavailable: ${error}`}
+          className="absolute inset-x-0 top-0 truncate text-xs text-text"
+        >
           Engine unavailable: {error}
         </p>
       )}
       {ready && !error && lines.length === 0 && (
-        <p role="status" className="text-xs text-text-muted">
+        <p role="status" className="absolute inset-x-0 top-0 truncate text-xs text-text-muted">
           Analysing position...
         </p>
       )}
-      <div className="max-h-14 min-w-0 space-y-1 overflow-y-auto">
+      <div className="h-full min-w-0 space-y-1 overflow-y-auto">
         {lines.map((line) => (
           <div
             key={line.multipv}

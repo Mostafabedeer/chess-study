@@ -18,12 +18,14 @@ export default function BoardStage({
 }) {
   return (
     <div className="chess-board-stage">
-      {evaluation && (
-        <Suspense fallback={null}>
-          <EvaluationBar score={evaluation} orientation={orientation} />
-        </Suspense>
-      )}
-      {children}
+      <div className="chess-board-stage-content">
+        {evaluation && (
+          <Suspense fallback={null}>
+            <EvaluationBar score={evaluation} orientation={orientation} />
+          </Suspense>
+        )}
+        {children}
+      </div>
     </div>
   );
 }

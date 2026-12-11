@@ -1,24 +1,65 @@
 .chess-board-frame {
   box-sizing: border-box;
+  position: relative;
   width: 100%;
-  max-width: 560px;
+  height: 100%;
+  max-width: none;
   padding: 12px;
   border-radius: 18px;
   background: #3e4961;
 }
 
+.chess-board-symbol-host {
+  position: relative;
+  z-index: 40;
+  min-height: 44px;
+}
+
+.chess-board-symbol-tools {
+  position: relative;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.chess-board-symbol-menu {
+  position: absolute;
+  z-index: 42;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(13.5rem, calc(100vw - 2rem));
+}
+
 .chess-board-stage {
   position: relative;
+  display: flex;
   width: 100%;
-  max-width: 560px;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
   margin-inline: auto;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
+.chess-board-stage-content {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  flex: none;
+  container-type: size;
 }
 
 .chess-board-position {
   position: relative;
   width: 100%;
+  height: 100%;
   aspect-ratio: 1;
-  container-type: inline-size;
+  container-type: size;
 }
 
 .chess-board {
@@ -204,9 +245,11 @@
 .evaluation-bar-white {
   position: absolute;
   right: 0;
-  left: 0;
+  left: -44px;
   background: var(--evaluation-white);
-  transition: height 350ms ease, top 350ms ease;
+  transition:
+    height 350ms ease,
+    top 350ms ease;
 }
 
 .evaluation-bar-middle {

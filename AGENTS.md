@@ -9,6 +9,8 @@ A web app for a chess coach. The coach keeps studies (chapters of annotated PGN)
 - `docs/product/demo-mode.md`: how the public demo works (separate deployment, fake data).
 - `docs/screens/`: one file per group of screens (grouped by role: `coach-*.md`, `student.md`, `auth.md`). Read the file for the screen you build, with its PNG in `docs/design/images/`.
 - `docs/design/tokens.md`: colors, type, spacing, board and pieces.
+- `docs/design/responsive.md`: how screens adapt. Board screens fill the viewport height with no page scroll on desktop.
+- `docs/design/changes.md`: layout changes the owner made on purpose. These win over the PNGs.
 - `supabase/migrations/`: schema and row-level security (source of truth).
 - `src/types/database.types.ts`: generated types. Run `supabase gen types typescript` after every migration.
 - `docs/product/roadmap.md`: build order.
@@ -41,6 +43,8 @@ Next.js (App Router) + TypeScript + Tailwind, Supabase (Postgres, Auth, RLS), `@
   Never commit `.env.local`. Keep `.env.example` with the names and no values.
 - Next.js 16: the request interceptor file is `proxy.ts` (formerly `middleware.ts`). Follow the installed Next.js version, and check `node_modules/next/dist/docs` or the official docs when unsure.
 - Licensing: `chessground` and the cburnett pieces are GPL. Keep the repo public under a GPL-compatible license (for example GPL-3.0) and credit Lichess and Colin M.L. Burnett in the app (About or licenses page).
+- Design changes: the owner has changed some layouts since the PNGs were exported. The existing code (and `docs/design/changes.md`) is the source of truth for any screen that already exists. Never restyle, re-layout or "restore" an existing screen to match a PNG. When a task touches an existing screen, keep its current look and only add what the task asks for. If unsure whether a difference is intended, ask.
+- Board screens (editor, sessions, game detail, student viewer) are exactly one viewport tall on desktop: the board is the largest square that fits, only the side panels scroll, and the page never scrolls vertically. Use dvh units. See `docs/design/responsive.md`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

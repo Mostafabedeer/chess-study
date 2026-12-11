@@ -17,13 +17,13 @@ export default function StudentLayout({
   const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   return (
-    <>
+    <div className="student-app-shell">
       <Suspense fallback={<StudentNavigationFallback />}>
         <AuthenticatedStudentNavigation demoMode={demoMode} />
       </Suspense>
       {children}
       <SiteFooter />
-    </>
+    </div>
   );
 }
 

@@ -75,7 +75,7 @@
 }
 
 .pgn-editor-layout .board-display-options {
-  max-width: 560px;
+  max-width: none;
 }
 
 @media (min-width: 1024px) {
@@ -125,7 +125,7 @@
       minmax(220px, 0.8fr)
       minmax(0, 1.45fr)
       minmax(300px, 0.95fr);
-    height: calc(100vh - 120px);
+    height: 100%;
     min-height: 0;
     align-items: stretch;
     gap: 16px 24px;
@@ -153,11 +153,11 @@
   }
 
   .pgn-viewer-layout-with-context .chess-board-frame {
-    max-width: min(720px, max(320px, calc(100vh - 320px)));
+    max-width: none;
   }
 
   .pgn-viewer-layout-with-context .pgn-viewer-board > * {
-    max-width: min(720px, max(320px, calc(100vh - 320px)));
+    max-width: none;
   }
 
   .pgn-viewer-layout-with-context.pgn-viewer-layout-without-navigation
@@ -165,7 +165,7 @@
   .pgn-viewer-layout-with-context.pgn-viewer-layout-without-navigation
     .pgn-viewer-board
     > * {
-    max-width: min(720px, max(320px, calc(100vh - 187px)));
+    max-width: none;
   }
 
   .pgn-viewer-layout-with-context.pgn-viewer-layout-with-mobile-navigation
@@ -173,7 +173,7 @@
   .pgn-viewer-layout-with-context.pgn-viewer-layout-with-mobile-navigation
     .pgn-viewer-board
     > * {
-    max-width: min(720px, max(320px, calc(100vh - 187px)));
+    max-width: none;
   }
 
   .pgn-viewer-aside {
@@ -198,7 +198,7 @@
   }
 
   .pgn-editor-layout .chess-board-frame {
-    max-width: 640px;
+    max-width: none;
   }
 
   .pgn-editor-layout .board-display-options {
@@ -213,7 +213,7 @@
   }
 
   .pgn-viewer-layout-with-context {
-    height: calc(100vh - 80px);
+    height: 100%;
     row-gap: 8px;
   }
 
@@ -227,7 +227,7 @@
 
   .pgn-viewer-layout-with-context .chess-board-frame,
   .pgn-viewer-layout-with-context .pgn-viewer-board > * {
-    max-width: min(720px, max(320px, calc(100vh - 238px)));
+    max-width: none;
   }
 
   .pgn-viewer-layout-with-context.pgn-viewer-layout-without-navigation
@@ -235,7 +235,7 @@
   .pgn-viewer-layout-with-context.pgn-viewer-layout-without-navigation
     .pgn-viewer-board
     > * {
-    max-width: min(720px, max(320px, calc(100vh - 187px)));
+    max-width: none;
   }
 
   .pgn-viewer-layout-with-context.pgn-viewer-layout-with-mobile-navigation
@@ -243,14 +243,13 @@
   .pgn-viewer-layout-with-context.pgn-viewer-layout-with-mobile-navigation
     .pgn-viewer-board
     > * {
-    max-width: min(720px, max(320px, calc(100vh - 187px)));
+    max-width: none;
   }
 }
 
 @media (min-width: 1024px) {
   main.study-editor-page {
     display: flex;
-    height: calc(100vh - 56px);
     height: calc(100dvh - 56px);
     min-height: 0;
     flex-direction: column;
@@ -293,8 +292,7 @@
 
   .study-editor-page .pgn-editor-layout .chess-board-frame,
   .study-editor-page .pgn-editor-layout .pgn-viewer-board > div {
-    max-width: min(640px, max(320px, calc(100vh - 248px)));
-    max-width: min(640px, max(320px, calc(100dvh - 248px)));
+    max-width: none;
   }
 }
 
@@ -315,8 +313,7 @@
 
   .study-editor-page .pgn-editor-layout .chess-board-frame,
   .study-editor-page .pgn-editor-layout .pgn-viewer-board > div {
-    max-width: min(720px, max(320px, calc(100vh - 136px)));
-    max-width: min(720px, max(320px, calc(100dvh - 136px)));
+    max-width: none;
   }
 }
 
@@ -337,7 +334,7 @@
 
   main.game-detail-page .pgn-viewer-layout-with-context {
     grid-template-rows: minmax(0, 1fr);
-    height: calc(100vh - 65px);
+    height: 100%;
     row-gap: 4px;
   }
 
@@ -354,6 +351,321 @@
     .pgn-viewer-layout-with-context
     .pgn-viewer-board
     > * {
-    max-width: min(720px, max(320px, calc(100vh - 138px)));
+    max-width: none;
+  }
+}
+
+@media (min-width: 900px) {
+  main.study-editor-page {
+    display: flex;
+    height: calc(100dvh - 56px);
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .study-editor-page > .pgn-editor {
+    display: grid;
+    min-height: 0;
+    flex: 1 1 auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+
+  .study-editor-page .pgn-editor-layout {
+    grid-row: 4;
+    height: 100%;
+    min-height: 0;
+    grid-template-areas: "board aside";
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .study-editor-page .pgn-viewer-board,
+  .study-editor-page .pgn-editor-aside {
+    min-height: 0;
+  }
+
+  .study-editor-page .pgn-viewer-board > .w-full {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  .study-editor-page .pgn-viewer-board .chess-board-stage {
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+
+  .study-editor-page .pgn-editor-aside {
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  .study-editor-page .chess-board-frame,
+  .study-editor-page .pgn-viewer-board > .w-full {
+    max-width: none;
+  }
+}
+
+.coach-app-shell:has(.study-editor-page),
+.coach-app-shell:has(.game-detail-page) {
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: 56px minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.coach-app-shell:has(.study-editor-page) > footer,
+.coach-app-shell:has(.game-detail-page) > footer {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .coach-app-shell:has(.study-editor-page),
+  .coach-app-shell:has(.game-detail-page) {
+    display: block;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .coach-app-shell:has(.study-editor-page) > footer,
+  .coach-app-shell:has(.game-detail-page) > footer {
+    display: block;
+  }
+}
+
+.pgn-viewer-layout,
+.pgn-editor-layout,
+.pgn-viewer-board,
+.pgn-viewer-aside {
+  min-width: 0;
+  min-height: 0;
+}
+
+.pgn-viewer-board {
+  display: flex;
+  align-items: stretch;
+}
+
+.pgn-viewer-board .chess-board-stage {
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+@media (min-width: 900px) {
+  main.game-detail-page {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding: 8px 16px;
+  }
+
+  main.game-detail-page .pgn-viewer-layout-with-context {
+    height: 100%;
+    min-height: 0;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  main.game-detail-page .pgn-viewer-layout-with-context .chess-board-frame,
+  .student-study-viewer .chess-board-frame {
+    max-width: none;
+  }
+
+  main.game-detail-page .pgn-viewer-context,
+  main.game-detail-page .pgn-viewer-aside,
+  .student-study-viewer .pgn-viewer-aside {
+    height: 100%;
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1279px) {
+  .student-study-viewer .pgn-viewer-layout {
+    height: 100%;
+    grid-template-areas:
+      "board aside"
+      "navigation aside";
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+
+  .pgn-viewer-layout-with-context {
+    grid-template-areas:
+      "context context"
+      "board aside"
+      "navigation aside";
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
+    grid-template-rows: min-content minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+
+  .pgn-viewer-layout-with-context.pgn-viewer-layout-without-navigation,
+  .pgn-viewer-layout-with-context.pgn-viewer-layout-with-mobile-navigation {
+    grid-template-areas:
+      "context context"
+      "board aside";
+    grid-template-rows: min-content minmax(0, 1fr);
+  }
+
+  main.game-detail-page .pgn-viewer-context {
+    max-height: 18dvh;
+  }
+}
+
+@media (min-width: 1280px) {
+  .student-study-viewer .pgn-viewer-layout {
+    height: 100%;
+    grid-template-areas:
+      "board aside"
+      "navigation aside";
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+
+  main.game-detail-page .pgn-viewer-layout-with-context {
+    grid-template-areas: "context board aside";
+    grid-template-columns:
+      clamp(360px, 30vw, 480px)
+      minmax(0, 1fr)
+      clamp(360px, 30vw, 480px);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 899px) {
+  main.study-editor-page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .pgn-viewer-layout,
+  .pgn-editor-layout,
+  .pgn-viewer-layout-with-context {
+    grid-template-areas:
+      "board"
+      "navigation"
+      "context"
+      "aside";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+
+  .pgn-viewer-board {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--background);
+  }
+
+  .pgn-viewer-board .chess-board-stage {
+    height: auto;
+    flex: 0 0 auto;
+    aspect-ratio: 1;
+  }
+
+  .pgn-viewer-navigation button,
+  .pgn-editor-bottom-navigation button {
+    min-height: 48px;
+  }
+}
+
+.dev-board-page {
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 16px;
+  overflow: hidden;
+  padding: 16px 24px;
+}
+
+.dev-board-workspace {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.dev-board-primary,
+.dev-board-examples {
+  min-width: 0;
+  min-height: 0;
+}
+
+.dev-board-primary > .pgn-viewer-layout {
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-areas:
+    "board aside"
+    "navigation aside";
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 400px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: stretch;
+}
+
+.dev-board-examples {
+  overflow-y: auto;
+}
+
+.dev-board-examples .pgn-viewer-layout {
+  grid-template-areas:
+    "board"
+    "navigation"
+    "aside";
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dev-board-examples .pgn-viewer-board .chess-board-stage {
+  height: auto;
+  flex: 0 0 auto;
+  aspect-ratio: 1;
+}
+
+@media (min-width: 900px) and (max-width: 1279px) {
+  .dev-board-primary > .pgn-viewer-layout {
+    grid-template-areas:
+      "board"
+      "navigation"
+      "aside";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 18dvh);
+  }
+
+  .dev-board-primary .pgn-viewer-aside {
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 899px) {
+  .dev-board-page {
+    display: block;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    padding: 16px;
+  }
+
+  .dev-board-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  .dev-board-primary > .pgn-viewer-layout {
+    grid-template-areas:
+      "board"
+      "navigation"
+      "aside";
+    grid-template-columns: minmax(0, 1fr);
   }
 }

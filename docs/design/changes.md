@@ -9,11 +9,11 @@ Keep this list up to date. Add a line for every screen you change on purpose.
 | (example) Study editor | Moved the comment box above the move list | no           |
 | Settings and About     | Added role-aware settings and a signed-in licenses page without changing existing screen layouts | no |
 | Coach and student navigation | Linked account settings from the top bars and added an About link in the signed-in footer | no |
-| Coach study editor | Added move-quality badges, display preferences and engine evaluation without replacing the editor layout | no |
-| Student study viewer | Added move-quality badges and display preferences; no engine output is loaded for students | no |
-| Coach study session | Added move-quality badges, display preferences and coach-only engine evaluation | no |
-| Coach game detail | Added move-quality badges, display preferences and coach-only engine evaluation | no |
-| Coach game session | Added move-quality badges, display preferences and coach-only engine evaluation | no |
+| Coach study editor | Added move-quality badges, display preferences, engine evaluation and shared Symbols controls; Chessground arrows/circles persist to PGN without replacing the editor layout | no |
+| Student study viewer | Added move-quality badges, display preferences and temporary arrows/circles plus Symbols controls; no engine output is loaded for students | no |
+| Coach study session | Added move-quality badges, display preferences, coach-only engine evaluation and temporary arrows/circles plus Symbols controls | no |
+| Coach game detail | Added move-quality badges, display preferences, coach-only engine evaluation and temporary arrows/circles plus Symbols controls | no |
+| Coach game session | Added move-quality badges, display preferences, coach-only engine evaluation and temporary arrows/circles plus Symbols controls | no |
 
 Board: Lichess blue colors, merida pieces (prompt 11)
 

@@ -1,12 +1,8 @@
 import type { DrawShape } from "chessground/draw";
+import type { Square } from "chess.js";
 import type { PgnNode } from "@/src/lib/chess/pgn";
 
-const ANNOTATION_COLORS = {
-  green: "#4fb3a3",
-  red: "#6b2f2f",
-  yellow: "#e8a33d",
-  blue: "#7c8bb4",
-} as const;
+const ANNOTATION_COLORS = ["green", "red", "blue", "yellow"] as const;
 
 export function getPgnNodeShapes(node: PgnNode | null): DrawShape[] {
   if (!node) return [];
@@ -18,10 +14,27 @@ export function getPgnNodeShapes(node: PgnNode | null): DrawShape[] {
     })),
     ...node.highlights.map((highlight) => ({
       orig: highlight.square,
-      customSvg: {
-        center: "orig" as const,
-        html: `<rect x="0" y="0" width="100" height="100" fill="${ANNOTATION_COLORS[highlight.color]}" fill-opacity="0.38" />`,
-      },
+      brush: highlight.color,
     })),
   ];
+}
+
+export function getPgnAnnotationsFromShapes(shapes: DrawShape[]) {
+  const arrows: PgnNode["arrows"] = [];
+  const highlights: PgnNode["highlights"] = [];
+
+  for (const shape of shapes) {
+    if (!ANNOTATION_COLORS.includes(shape.brush as (typeof ANNOTATION_COLORS)[number])) {
+      continue;
+    }
+    const color = shape.brush as PgnNode["arrows"][number]["color"];
+
+    if (shape.dest && shape.dest !== shape.orig) {
+      arrows.push({ from: shape.orig as Square, to: shape.dest as Square, color });
+    } else {
+      highlights.push({ square: shape.orig as Square, color });
+    }
+  }
+
+  return { arrows, highlights };
 }

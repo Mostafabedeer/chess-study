@@ -6,11 +6,11 @@ import { useRouter } from "next/navigation";
 import type { PieceSymbol, Square } from "chess.js";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import EnginePanel from "@/src/components/board/EnginePanel";
-import BoardDisplayOptions from "@/src/components/board/BoardDisplayOptions";
+
 import BoardStage from "@/src/components/board/BoardStage";
 import MoveList from "@/src/components/board/MoveList";
 import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
-import { useBoardDisplayOptions } from "@/src/components/board/useBoardDisplayOptions";
+
 import { saveChapterEditorAction } from "@/src/lib/data/study-actions";
 import { saveSessionNoteAction } from "@/src/lib/data/session-actions";
 import {
@@ -22,10 +22,7 @@ import {
   type PgnPath,
   type PgnTree,
 } from "@/src/lib/chess/pgn";
-import {
-  getLegalDestinations,
-  playEditorMove,
-} from "@/src/lib/chess/editor";
+import { getLegalDestinations, playEditorMove } from "@/src/lib/chess/editor";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
 import type { Tables } from "@/src/types/database.types";
@@ -69,41 +66,59 @@ export default function SessionMode({
   }
 
   return (
-    <main className="session-page">
-      <header className="session-header">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-          <h1 className="truncate text-lg font-semibold">
-            {studentId
-              ? `Session with ${studentName || "Student"}`
-              : "Session"}
+    <main className='session-page'>
+      <header className='session-header'>
+        <div className='flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1'>
+          <h1 className='truncate text-lg font-semibold'>
+            {studentId ? `Session with ${studentName || "Student"}` : "Session"}
           </h1>
-          <p className="truncate text-sm text-text-muted">{studyTitle}</p>
+          <p className='truncate text-sm text-text-muted'>{studyTitle}</p>
         </div>
         <Link
           href={editorHref}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
+          className='inline-flex min-h-11 shrink-0 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent'
         >
           Exit session
         </Link>
       </header>
 
       {activeChapter ? (
-        <div className="session-main">
-          <div className="session-workspace">
-            <aside className="session-context">
-              <section className="rounded-xl border border-border bg-panel p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+        <div className='session-main'>
+          <div className='session-workspace'>
+            <aside className='session-context'>
+              <section className='rounded-xl border border-border bg-panel p-4'>
+                <p className='text-xs font-semibold uppercase tracking-wider text-text-muted'>
                   Chapter {activeIndex + 1} of {chapters.length}
                 </p>
-                <h2 className="mt-2 break-words text-base font-semibold">
+                <h2 className='mt-2 break-words text-base font-semibold'>
                   {activeChapter.title}
                 </h2>
+                <label className='session-chapter-select mt-4 flex flex-col gap-2 text-sm text-text-muted'>
+                  <span className='sr-only'>Select chapter</span>
+                  <select
+                    aria-label='Select chapter'
+                    value={activeChapter.id}
+                    onChange={(event) => {
+                      const chapter = chapters.find(
+                        (candidate) => candidate.id === event.currentTarget.value,
+                      );
+                      if (chapter) router.push(chapterHref(chapter));
+                    }}
+                    className='min-h-11 rounded-lg border border-border bg-panel-2 px-3 text-text outline-none focus-visible:ring-2 focus-visible:ring-accent'
+                  >
+                    {chapters.map((chapter, index) => (
+                      <option key={chapter.id} value={chapter.id}>
+                        {index + 1}. {chapter.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <nav
-                  aria-label="Chapter navigation"
-                  className="session-chapter-switcher mt-4"
+                  aria-label='Chapter navigation'
+                  className='session-chapter-switcher mt-4'
                 >
                   <button
-                    type="button"
+                    type='button'
                     disabled={activeIndex <= 0}
                     onClick={() => {
                       const previousChapter = chapters[activeIndex - 1];
@@ -116,7 +131,7 @@ export default function SessionMode({
                     Previous chapter
                   </button>
                   <button
-                    type="button"
+                    type='button'
                     disabled={
                       activeIndex < 0 || activeIndex >= chapters.length - 1
                     }
@@ -141,14 +156,14 @@ export default function SessionMode({
           </div>
         </div>
       ) : (
-        <div className="mx-auto mt-12 max-w-xl rounded-xl border border-border bg-panel p-6 text-center">
-          <h2 className="text-xl font-semibold">No chapters in this study</h2>
-          <p className="mt-2 text-sm text-text-muted">
+        <div className='mx-auto mt-12 max-w-xl rounded-xl border border-border bg-panel p-6 text-center'>
+          <h2 className='text-xl font-semibold'>No chapters in this study</h2>
+          <p className='mt-2 text-sm text-text-muted'>
             Add a chapter in the study editor before starting a session.
           </p>
           <Link
             href={editorHref}
-            className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent"
+            className='mt-5 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent'
           >
             Open study editor
           </Link>
@@ -179,8 +194,8 @@ function SessionBoard({
   if (!parsed.ok) {
     return (
       <div
-        role="alert"
-        className="rounded-xl border border-error-border bg-error-bg p-5 text-text"
+        role='alert'
+        className='rounded-xl border border-error-border bg-error-bg p-5 text-text'
       >
         {parsed.error}
       </div>
@@ -211,8 +226,6 @@ function SessionBoardContent({
   chapter: Chapter;
   initialTree: PgnTree;
 }) {
-  const { options: boardOptions, setOptions: setBoardOptions } =
-    useBoardDisplayOptions();
   const [savedTree, setSavedTree] = useState(initialTree);
   const [analysisTree, setAnalysisTree] = useState<PgnTree | null>(null);
   const [currentPath, setCurrentPath] = useState<PgnPath | null>(
@@ -275,8 +288,7 @@ function SessionBoardContent({
         const anchorIndex = linePath[linePath.length - 2];
         const variationIndex = linePath[linePath.length - 1];
         const anchor = getNodeForPath(tree, [...parentLinePath, anchorIndex]);
-        const siblingIndex =
-          variationIndex + (direction === "up" ? -1 : 1);
+        const siblingIndex = variationIndex + (direction === "up" ? -1 : 1);
         const sibling = anchor?.variations[siblingIndex];
         if (sibling) {
           setCurrentPath([
@@ -415,12 +427,8 @@ function SessionBoardContent({
   }
 
   return (
-    <div className="session-board-layout">
-      <section className="session-board-main">
-        <BoardDisplayOptions
-          options={boardOptions}
-          onChange={setBoardOptions}
-        />
+    <div className='session-board-layout'>
+      <section className='session-board-main'>
         <BoardStage
           orientation={orientation}
           evaluation={engineEnabled ? evaluation?.score : null}
@@ -431,9 +439,12 @@ function SessionBoardContent({
             lastMove={currentNode ? [currentNode.from, currentNode.to] : null}
             annotationSquare={currentNode?.to}
             moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
-            showMoveAnnotations={boardOptions.moveAnnotations}
-            showCoordinates={boardOptions.coordinates}
             shapes={getPgnNodeShapes(currentNode)}
+            drawing='temporary'
+            positionKey={currentPath?.join('.') ?? 'start'}
+            symbolsHostId='board-symbol-tools'
+            showSymbols
+            moveNags={currentNode?.nags ?? []}
             legalDests={legalDests}
             onMove={applyMove}
             viewOnly={false}
@@ -441,14 +452,14 @@ function SessionBoardContent({
         </BoardStage>
         {promotion && (
           <div
-            role="group"
-            aria-label="Choose promotion piece"
-            className="mt-3 flex justify-center gap-2"
+            role='group'
+            aria-label='Choose promotion piece'
+            className='mt-3 flex justify-center gap-2'
           >
             {promotion.choices.map((piece) => (
               <button
                 key={piece}
-                type="button"
+                type='button'
                 aria-label={`Promote to ${piece.toUpperCase()}`}
                 onClick={() => applyMove(promotion.from, promotion.to, piece)}
                 className={sessionButton}
@@ -458,15 +469,15 @@ function SessionBoardContent({
             ))}
           </div>
         )}
-        <div className="session-board-controls">
-          <div className="flex flex-wrap justify-center gap-3">
+        <div className='session-board-controls'>
+          <div className='flex flex-wrap justify-center gap-3'>
             <nav
-              aria-label="Move navigation"
-              className="session-move-navigation justify-center gap-3"
+              aria-label='Move navigation'
+              className='session-move-navigation justify-center gap-3'
             >
               <button
-                type="button"
-                aria-label="First move"
+                type='button'
+                aria-label='First move'
                 disabled={!currentPath}
                 onClick={() => setCurrentPath(null)}
                 className={sessionButton}
@@ -474,8 +485,8 @@ function SessionBoardContent({
                 |&lt;
               </button>
               <button
-                type="button"
-                aria-label="Previous move"
+                type='button'
+                aria-label='Previous move'
                 disabled={!currentPath}
                 onClick={movePrevious}
                 className={sessionButton}
@@ -483,8 +494,8 @@ function SessionBoardContent({
                 &lt;
               </button>
               <button
-                type="button"
-                aria-label="Next move"
+                type='button'
+                aria-label='Next move'
                 disabled={!nextPath}
                 onClick={moveNext}
                 className={`${sessionButton} bg-accent font-semibold text-accent-text`}
@@ -492,8 +503,8 @@ function SessionBoardContent({
                 &gt;
               </button>
               <button
-                type="button"
-                aria-label="Last move"
+                type='button'
+                aria-label='Last move'
                 disabled={!lastPath}
                 onClick={() => lastPath && setCurrentPath(lastPath)}
                 className={sessionButton}
@@ -502,7 +513,7 @@ function SessionBoardContent({
               </button>
             </nav>
             <button
-              type="button"
+              type='button'
               aria-label={`Flip board. Current orientation: ${orientation}`}
               onClick={() =>
                 setOrientation((current) =>
@@ -515,18 +526,18 @@ function SessionBoardContent({
             </button>
           </div>
           {isTemporary && (
-            <div className="mt-4 rounded-xl border border-accent bg-panel p-4">
-              <p role="status" className="text-sm text-text-soft">
+            <div className='mt-4 rounded-xl border border-accent bg-panel p-4'>
+              <p role='status' className='text-sm text-text-soft'>
                 Temporary analysis line — not saved to the chapter.
               </p>
               {saveError && (
-                <p role="alert" className="mt-2 text-sm text-text">
+                <p role='alert' className='mt-2 text-sm text-text'>
                   {saveError}
                 </p>
               )}
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className='mt-3 flex flex-wrap gap-2'>
                 <button
-                  type="button"
+                  type='button'
                   disabled={savingLine}
                   onClick={resetToChapter}
                   className={sessionButton}
@@ -534,7 +545,7 @@ function SessionBoardContent({
                   Reset to chapter
                 </button>
                 <button
-                  type="button"
+                  type='button'
                   disabled={savingLine}
                   onClick={() => void addLineToChapter()}
                   className={`${sessionButton} bg-accent font-semibold text-accent-text`}
@@ -547,9 +558,10 @@ function SessionBoardContent({
         </div>
       </section>
 
-      <aside className="session-side">
+      <aside className='session-side'>
+        <div id='board-symbol-tools' className='chess-board-symbol-host' />
         <button
-          type="button"
+          type='button'
           aria-label={`Flip board. Current orientation: ${orientation}`}
           onClick={() =>
             setOrientation((current) =>
@@ -566,7 +578,7 @@ function SessionBoardContent({
           onEnabledChange={setEngineEnabled}
           onPrimaryLineChange={setEvaluation}
         />
-        <section aria-label="Move list">
+        <section aria-label='Move list'>
           <MoveList
             tree={tree}
             currentPath={currentPath}
@@ -574,7 +586,7 @@ function SessionBoardContent({
           />
         </section>
         {saveError && !isTemporary && (
-          <p role="alert" className="text-sm text-text">
+          <p role='alert' className='text-sm text-text'>
             {saveError}
           </p>
         )}
@@ -675,20 +687,24 @@ function PrivateSessionNotes({
   }
 
   return (
-    <section className="session-notes-panel rounded-xl border border-border bg-panel p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <section className='session-notes-panel rounded-xl border border-border bg-panel p-4 sm:p-5'>
+      <div className='mb-3 flex items-center justify-between gap-3'>
         <label
-          htmlFor="private-session-notes"
-          className="font-semibold text-text"
+          htmlFor='private-session-notes'
+          className='font-semibold text-text'
         >
           Private notes
         </label>
-        <span role="status" className="text-sm text-text-muted">
-          {status === "saving" ? "Saving..." : status === "saved" ? "Saved" : ""}
+        <span role='status' className='text-sm text-text-muted'>
+          {status === "saving"
+            ? "Saving..."
+            : status === "saved"
+              ? "Saved"
+              : ""}
         </span>
       </div>
       <textarea
-        id="private-session-notes"
+        id='private-session-notes'
         value={body}
         maxLength={10000}
         onChange={(event) => {
@@ -697,19 +713,19 @@ function PrivateSessionNotes({
           setError("");
         }}
         onBlur={saveOnBlur}
-        placeholder="Private notes for this session"
-        className="min-h-56 w-full resize-y rounded-lg border border-border bg-background p-3 text-[15px] leading-6 text-text-soft outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        placeholder='Private notes for this session'
+        className='min-h-56 w-full resize-y rounded-lg border border-border bg-background p-3 text-[15px] leading-6 text-text-soft outline-none focus-visible:ring-2 focus-visible:ring-accent'
       />
-      <p className="mt-1 text-right text-xs text-text-muted">
+      <p className='mt-1 text-right text-xs text-text-muted'>
         {Array.from(body).length}/10000
       </p>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-text">
+        <p role='alert' className='mt-2 text-sm text-text'>
           {error}{" "}
           <button
-            type="button"
+            type='button'
             onClick={() => void saveActionRef.current(currentBodyRef.current)}
-            className="min-h-11 underline outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className='min-h-11 underline outline-none focus-visible:ring-2 focus-visible:ring-accent'
           >
             Retry
           </button>

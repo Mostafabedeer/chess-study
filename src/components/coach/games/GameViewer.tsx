@@ -86,6 +86,7 @@ export default function GameViewer({
         />
       }
       navigationMobileOnly
+      showSymbols
       showMoveComment={false}
     />
   );
