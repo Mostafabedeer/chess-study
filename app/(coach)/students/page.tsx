@@ -6,6 +6,7 @@ import {
   PendingInvitations,
 } from "@/src/components/coach/students/StudentInvitations";
 import { getCoachStudentsPageData } from "@/src/lib/data/students";
+import { Card, EmptyState } from "@/src/components/ui";
 
 export const instant = false;
 
@@ -33,7 +34,7 @@ export default async function StudentsPage({
 
   return (
     <main className="coach-students-layout">
-      <aside className="border-b border-border p-4 sm:p-6 lg:border-r lg:border-b-0">
+      <aside className="coach-students-sidebar">
         <h1 className="mb-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
           Students
         </h1>
@@ -51,7 +52,8 @@ export default async function StudentsPage({
                   : "text-text-soft hover:bg-panel"
               }`}
             >
-              {student.full_name || "Student"}
+              <span>{student.full_name || "Student"}</span>
+              <span className="coach-student-list-item__status">Active</span>
             </Link>
           ))}
         </nav>
@@ -60,7 +62,7 @@ export default async function StudentsPage({
             No students yet. Invite a student to get started.
           </p>
         )}
-        <div className="mt-4">
+        <div className="coach-student-invite">
           <InviteStudentDialog demoMode={demoMode} />
         </div>
         <PendingInvitations
@@ -70,13 +72,14 @@ export default async function StudentsPage({
         />
       </aside>
 
-      <section className="min-w-0 p-4 sm:p-6">
+      <section className="coach-students-content">
         {data.selectedStudent ? (
-          <>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-2xl font-semibold">
-                {data.selectedStudent.full_name || "Student"}: assigned studies
-              </h2>
+          <Card as="section" className="coach-student-detail">
+            <header className="coach-student-detail__heading">
+              <div>
+                <h2>{data.selectedStudent.full_name || "Student"}</h2>
+                <p>Assigned studies</p>
+              </div>
               <SessionStartDialog
                 studies={data.studies
                   .filter((study) => study.assigned)
@@ -85,20 +88,25 @@ export default async function StudentsPage({
                 fixedStudentName={data.selectedStudent.full_name ?? undefined}
                 triggerLabel="Start session"
               />
-            </div>
+            </header>
             <StudentAssignments
               studentId={data.selectedStudent.id}
               studies={data.studies}
               demoMode={demoMode}
             />
-          </>
+          </Card>
         ) : (
-          <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-border bg-panel px-6 py-10 text-center">
-            <h2 className="text-xl font-semibold">No students yet</h2>
-            <p className="mt-2 max-w-md text-text-muted">
-              Invite a student and you can assign studies here.
-            </p>
-          </div>
+          <Card className="coach-students-empty-card">
+            <EmptyState
+              className="coach-students-empty"
+              title={data.students.length === 0 ? "No students yet" : "Choose a student"}
+              description={
+                data.students.length === 0
+                  ? "Invite a student and you can assign studies here."
+                  : "Select a student to view and manage their assigned studies."
+              }
+            />
+          </Card>
         )}
       </section>
     </main>

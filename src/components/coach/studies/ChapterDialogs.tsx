@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Dialog from "@/src/components/ui/Dialog";
+import Button from "@/src/components/ui/Button";
 import { InlineError } from "@/src/components/coach/studies/StudiesDialogs";
 import {
   createChapterAction,
@@ -20,9 +21,14 @@ export function AddChapterDialog({ studyId }: { studyId: string }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={actionButton}>
-        + Add chapter
-      </button>
+      <Button
+        variant="secondary"
+        size="44"
+        leadingIcon={<span aria-hidden="true">+</span>}
+        onClick={() => setOpen(true)}
+      >
+        Add chapter
+      </Button>
       <Dialog open={open} onOpenChange={setOpen} title="Add chapter">
         <form action={formAction} className="flex flex-col gap-5">
           {state?.error && <InlineError>{state.error}</InlineError>}
@@ -55,12 +61,12 @@ export function AddChapterDialog({ studyId }: { studyId: string }) {
             </select>
           </label>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setOpen(false)} className={secondaryButton}>
+            <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
               Cancel
-            </button>
-            <button type="submit" disabled={pending} className={primaryButton}>
+            </Button>
+            <Button type="submit" variant="primary" size="44" disabled={pending}>
               {pending ? "Adding..." : "Add chapter"}
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>
@@ -104,12 +110,12 @@ export function RenameChapterDialog({
             />
           </label>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setOpen(false)} className={secondaryButton}>
+            <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
               Cancel
-            </button>
-            <button type="submit" disabled={pending} className={primaryButton}>
+            </Button>
+            <Button type="submit" variant="primary" size="44" disabled={pending}>
               {pending ? "Saving..." : "Save"}
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>
@@ -158,12 +164,12 @@ export function EditChapterPgnDialog({
             />
           </label>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setOpen(false)} className={secondaryButton}>
+            <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
               Cancel
-            </button>
-            <button type="submit" disabled={pending} className={primaryButton}>
+            </Button>
+            <Button type="submit" variant="primary" size="44" disabled={pending}>
               {pending ? "Validating..." : "Validate and save"}
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>
@@ -173,11 +179,5 @@ export function EditChapterPgnDialog({
 
 const inputClass =
   "min-h-11 rounded-lg border border-border bg-background px-4 text-text outline-none placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent";
-const secondaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
-const primaryButton =
-  "inline-flex h-11 items-center justify-center rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
-const actionButton =
-  "flex h-11 w-full items-center justify-center rounded-lg border border-dashed border-border text-accent outline-none hover:border-accent focus-visible:ring-2 focus-visible:ring-accent";
 const menuButton =
   "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-text-soft outline-none hover:bg-panel-2 focus-visible:ring-2 focus-visible:ring-accent";

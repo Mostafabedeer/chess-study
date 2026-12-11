@@ -11,6 +11,12 @@ import PgnImportDialog from "@/src/components/coach/PgnImportDialog";
 import { InlineError } from "@/src/components/coach/studies/StudiesDialogs";
 import { deleteChapterAction, moveChapterAction } from "@/src/lib/data/study-actions";
 import type { ChapterRow } from "@/src/lib/data/studies";
+import { Card, EmptyState } from "@/src/components/ui";
+
+type ManagedChapter = ChapterRow & {
+  moveCount: number | null;
+  lastEdited: string;
+};
 
 export default function ChapterManager({
   studyId,
@@ -20,39 +26,52 @@ export default function ChapterManager({
   studies,
 }: {
   studyId: string;
-  chapters: ChapterRow[];
+  chapters: ManagedChapter[];
   activeChapterId: string | null;
   demoMode: boolean;
   studies: { id: string; title: string }[];
 }) {
   return (
-    <aside className="min-w-0 border-b border-border bg-background p-4">
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
-        Chapters
-      </h2>
-      <div className="flex flex-col gap-2">
-        {chapters.map((chapter, index) => (
-          <ChapterItem
-            key={chapter.id}
-            studyId={studyId}
-            chapter={chapter}
-            index={index}
-            count={chapters.length}
-            active={chapter.id === activeChapterId}
+    <section className="coach-chapter-manager" aria-labelledby="chapter-list-heading">
+      <header className="coach-chapter-manager__heading">
+        <h2 id="chapter-list-heading">Chapters</h2>
+        <div className="coach-chapter-manager__actions">
+          <AddChapterDialog studyId={studyId} />
+          <PgnImportDialog
+            studies={studies}
+            defaultDestination="study"
+            defaultStudyId={studyId}
             demoMode={demoMode}
+            triggerVariant="secondary"
           />
-        ))}
-      </div>
-      <div className="mt-4 flex flex-col gap-2">
-        <AddChapterDialog studyId={studyId} />
-        <PgnImportDialog
-          studies={studies}
-          defaultDestination="study"
-          defaultStudyId={studyId}
-          demoMode={demoMode}
-        />
-      </div>
-    </aside>
+        </div>
+      </header>
+      {chapters.length > 0 ? (
+        <Card className="coach-chapter-list-card">
+          <ul className="coach-chapter-list">
+            {chapters.map((chapter, index) => (
+              <li key={chapter.id}>
+                <ChapterItem
+                  studyId={studyId}
+                  chapter={chapter}
+                  index={index}
+                  count={chapters.length}
+                  active={chapter.id === activeChapterId}
+                  demoMode={demoMode}
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : (
+        <Card className="coach-chapter-empty-card">
+          <EmptyState
+            title="No chapters yet"
+            description="Add a chapter or import a PGN to start building this study."
+          />
+        </Card>
+      )}
+    </section>
   );
 }
 
@@ -65,7 +84,7 @@ function ChapterItem({
   demoMode,
 }: {
   studyId: string;
-  chapter: ChapterRow;
+  chapter: ManagedChapter;
   index: number;
   count: number;
   active: boolean;
@@ -110,34 +129,40 @@ function ChapterItem({
   }
 
   return (
-    <div className="relative">
-      <div
-        className={`flex min-h-11 items-center gap-1 rounded-lg ${
-          active ? "bg-panel-2" : "hover:bg-panel"
-        }`}
+    <div className={`coach-chapter-item${active ? " coach-chapter-item--active" : ""}`}>
+      <Link
+        href={chapterHref}
+        aria-current={active ? "page" : undefined}
+        className="coach-chapter-row"
       >
-        <Link
-          href={chapterHref}
-          aria-current={active ? "page" : undefined}
-          className="flex min-h-11 min-w-0 flex-1 items-center rounded-lg px-3 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <span className="truncate">{chapter.title}</span>
-        </Link>
-        <button
-          type="button"
-          aria-label={`Actions for ${chapter.title}`}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(!menuOpen)}
-          className="mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-muted outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          ⋯
-        </button>
-      </div>
+        <span className="coach-chapter-row__number">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <span className="coach-chapter-row__content">
+          <strong>{chapter.title}</strong>
+          <span>
+            {chapter.moveCount === null
+              ? "Move count unavailable"
+              : `${chapter.moveCount} ${chapter.moveCount === 1 ? "move" : "moves"}`}
+            <span aria-hidden="true"> · </span>
+            edited {chapter.lastEdited}
+          </span>
+        </span>
+      </Link>
+      <button
+        type="button"
+        aria-label={`Actions for ${chapter.title}`}
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen(!menuOpen)}
+        className="coach-chapter-item__menu-trigger"
+      >
+        <span aria-hidden="true">···</span>
+      </button>
       {menuOpen && (
         <div
           role="group"
           aria-label={`${chapter.title} actions`}
-          className="absolute right-0 z-10 mt-1 flex w-48 flex-col rounded-xl border border-border bg-panel p-2 shadow-xl"
+          className="coach-chapter-item__menu"
         >
           <button
             type="button"

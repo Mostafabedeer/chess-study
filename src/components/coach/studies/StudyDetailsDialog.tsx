@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Dialog from "@/src/components/ui/Dialog";
+import Button from "@/src/components/ui/Button";
 import {
   deleteStudyAction,
   updateStudyDetailsAction,
@@ -25,9 +26,9 @@ export function StudyDetailsDialog({
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={secondaryButton}>
+      <Button variant="ghost" size="44" onClick={() => setOpen(true)}>
         Edit details
-      </button>
+      </Button>
       <Dialog open={open} onOpenChange={setOpen} title="Edit study details">
         <form action={formAction} className="flex flex-col gap-5">
           {state?.error && <InlineError>{state.error}</InlineError>}
@@ -75,12 +76,12 @@ export function StudyDetailsDialog({
             </select>
           </label>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setOpen(false)} className={secondaryButton}>
+            <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
               Cancel
-            </button>
-            <button type="submit" disabled={pending} className={primaryButton}>
+            </Button>
+            <Button type="submit" variant="primary" size="44" disabled={pending}>
               {pending ? "Saving..." : "Save changes"}
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>
@@ -103,8 +104,10 @@ export function DeleteStudyButton({
   return (
     <div>
       <form action={formAction}>
-        <button
+        <Button
           type="submit"
+          variant="danger"
+          size="44"
           disabled={pending}
           onClick={(event) => {
             if (
@@ -115,10 +118,9 @@ export function DeleteStudyButton({
               event.preventDefault();
             }
           }}
-          className={secondaryButton}
         >
           Delete study
-        </button>
+        </Button>
       </form>
       {state?.error && <InlineError className="mt-2">{state.error}</InlineError>}
     </div>
@@ -127,7 +129,3 @@ export function DeleteStudyButton({
 
 const inputClass =
   "min-h-11 rounded-lg border border-border bg-background px-4 text-text outline-none placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent";
-const secondaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
-const primaryButton =
-  "inline-flex h-11 items-center justify-center rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";

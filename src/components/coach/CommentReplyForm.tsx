@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import Button from "@/src/components/ui/Button";
 import {
   replyToStudentCommentAction,
   type CommentActionState,
@@ -26,7 +27,7 @@ export default function CommentReplyForm({
     <form
       ref={formRef}
       action={formAction}
-      className="mt-4 flex flex-col gap-3 sm:flex-row"
+      className="coach-comment-reply-form"
     >
       <label className="sr-only" htmlFor={`reply-${commentId}`}>
         Write a reply
@@ -39,15 +40,11 @@ export default function CommentReplyForm({
         placeholder="Write a reply"
         className="min-h-11 min-w-0 flex-1 resize-y rounded-lg border border-border bg-background px-4 py-2 text-text outline-none focus-visible:ring-2 focus-visible:ring-accent"
       />
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 rounded-lg bg-panel-2 px-5 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
-      >
+      <Button type="submit" variant="primary" size="46" disabled={pending}>
         {pending ? "Replying..." : "Reply"}
-      </button>
+      </Button>
       {state.error && (
-        <p role="alert" className="basis-full text-sm text-text">
+        <p role="alert" className="coach-comment-reply-form__error">
           {state.error}
         </p>
       )}

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Dialog from "@/src/components/ui/Dialog";
+import Button, { type ButtonVariant } from "@/src/components/ui/Button";
 import { InlineError } from "@/src/components/coach/studies/StudiesDialogs";
 import { parsePgnGame, type PgnGameInput } from "@/src/lib/chess/pgn-import";
 import { splitPgnGames } from "@/src/lib/chess/pgn";
@@ -23,11 +24,13 @@ export default function PgnImportDialog({
   defaultDestination,
   defaultStudyId,
   demoMode,
+  triggerVariant = "primary",
 }: {
   studies: StudyOption[];
   defaultDestination: Destination;
   defaultStudyId?: string;
   demoMode: boolean;
+  triggerVariant?: ButtonVariant;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -173,13 +176,9 @@ export default function PgnImportDialog({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent"
-      >
+      <Button variant={triggerVariant} size="46" onClick={() => setOpen(true)}>
         Import PGN
-      </button>
+      </Button>
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -288,16 +287,12 @@ export default function PgnImportDialog({
             </details>
           )}
           <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className={secondaryButton}
-            >
+            <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
               Close
-            </button>
-            <button type="submit" disabled={busy} className={primaryButton}>
+            </Button>
+            <Button type="submit" variant="primary" size="44" disabled={busy}>
               {busy ? "Importing..." : "Import"}
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>
@@ -309,5 +304,3 @@ const inputClass =
   "min-h-11 rounded-lg border border-border bg-background px-4 text-text outline-none placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
 const secondaryButton =
   "inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
-const primaryButton =
-  "inline-flex h-11 items-center justify-center rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";

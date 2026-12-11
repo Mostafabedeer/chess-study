@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import Dialog from "@/src/components/ui/Dialog";
+import Button from "@/src/components/ui/Button";
 import {
   inviteStudentAction,
   revokeInviteAction,
@@ -22,28 +23,30 @@ export function InviteStudentDialog({ demoMode }: { demoMode: boolean }) {
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="44"
         onClick={() => {
           setFormKey((key) => key + 1);
           setOpen(true);
         }}
-        className="min-h-11 w-full rounded-lg border border-dashed border-border px-4 font-medium text-accent outline-none hover:bg-panel focus-visible:ring-2 focus-visible:ring-accent"
+        className="student-invite-trigger w-full"
       >
-        + Invite student
-      </button>
+        <span aria-hidden="true">+</span> Invite student
+      </Button>
       <Dialog
         open={open}
         onOpenChange={setOpen}
         title="Invite a student"
       >
-        <InviteStudentForm key={formKey} />
+        <InviteStudentForm key={formKey} onCancel={() => setOpen(false)} />
       </Dialog>
     </>
   );
 }
 
-function InviteStudentForm() {
+function InviteStudentForm({ onCancel }: { onCancel: () => void }) {
   const [state, formAction, pending] = useActionState<
     InviteStudentState,
     FormData
@@ -99,13 +102,14 @@ function InviteStudentForm() {
           <p className="text-sm text-text-muted">
             Email is not configured, copy the link and send it yourself.
           </p>
-          <button
-            type="submit"
-            disabled={pending}
-            className={primaryButton}
-          >
-            {pending ? "Creating invite..." : "Send invite"}
-          </button>
+          <div className="invite-form__actions">
+            <Button type="button" variant="secondary" size="44" onClick={onCancel}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="44" disabled={pending}>
+              {pending ? "Creating invite..." : "Send invite"}
+            </Button>
+          </div>
         </form>
       )}
     </div>
@@ -124,11 +128,11 @@ export function PendingInvitations({
   if (invites.length === 0) return null;
 
   return (
-    <section className="mt-6">
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+    <section className="coach-pending-invites">
+      <h2 className="coach-pending-invites__heading">
         Pending invites
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul className="coach-pending-invites__list">
         {invites.map((invite) => (
           <PendingInvitation
             key={invite.id}
@@ -168,7 +172,7 @@ function PendingInvitation({
   }
 
   return (
-    <li className="rounded-lg border border-border bg-background p-3">
+    <li className="coach-pending-invite">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium text-text">{invite.full_name || invite.email}</p>
@@ -188,14 +192,15 @@ function PendingInvitation({
         <div className="flex gap-2">
           {inviteUrl && <CopyLinkButton value={inviteUrl} compact />}
           {!demoMode && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="44"
               disabled={pending}
               onClick={revoke}
-              className={secondaryButton}
             >
               {pending ? "Revoking..." : "Revoke"}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -224,13 +229,14 @@ function CopyLinkButton({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button
+      <Button
         type="button"
+        variant={compact ? "secondary" : "primary"}
+        size="44"
         onClick={copy}
-        className={compact ? secondaryButton : primaryButton}
       >
         Copy link
-      </button>
+      </Button>
       {message && (
         <span role="status" className="text-sm text-text-soft">
           {message}
@@ -259,7 +265,3 @@ function InlineError({
 
 const inputClass =
   "min-h-11 rounded-lg border border-border bg-background px-4 text-text outline-none placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent";
-const primaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
-const secondaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";

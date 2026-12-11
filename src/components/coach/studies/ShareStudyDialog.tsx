@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Dialog from "@/src/components/ui/Dialog";
+import Button from "@/src/components/ui/Button";
 import { updateStudyAssignmentsAction } from "@/src/lib/data/student-actions";
 
 export interface ShareStudent {
@@ -66,13 +67,9 @@ export default function ShareStudyDialog({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={openDialog}
-        className="inline-flex min-h-11 items-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
-      >
+      <Button variant="primary" size="44" onClick={openDialog}>
         Share with students
-      </button>
+      </Button>
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -144,23 +141,20 @@ export default function ShareStudyDialog({
           Email is not configured, copy the link and send it yourself.
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className={secondaryButton}
-          >
+          <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="primary"
+            size="44"
             disabled={pending}
             onClick={save}
-            className={primaryButton}
           >
             {pending
               ? "Saving..."
               : `Share with ${selectedIds.length} ${selectedIds.length === 1 ? "student" : "students"}`}
-          </button>
+          </Button>
         </div>
       </Dialog>
     </>
@@ -180,7 +174,3 @@ function InlineError({ children }: { children: React.ReactNode }) {
 
 const inputClass =
   "min-h-11 rounded-lg border border-border bg-background px-4 text-text outline-none placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent";
-const primaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
-const secondaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent";

@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import ChapterManager from "@/src/components/coach/studies/ChapterManager";
 import StudyEditorHeader from "@/src/components/coach/studies/StudyEditorHeader";
 import { getStudyEditorData, isUuid } from "@/src/lib/data/studies";
+import { parsePgn } from "@/src/lib/chess/pgn";
+import { formatRelativeTime } from "@/src/lib/time";
 
 export const instant = false;
 
@@ -30,20 +32,29 @@ async function StudyChaptersContent({
 
   const data = await getStudyEditorData(id);
   if (!data) notFound();
+  const chapters = data.chapters.map((chapter) => {
+    const parsed = parsePgn(chapter.pgn);
+    return {
+      ...chapter,
+      moveCount: parsed.ok ? parsed.tree.moves.length : null,
+      lastEdited: formatRelativeTime(chapter.updated_at),
+    };
+  });
 
   return (
-    <main className="mx-auto max-w-[1600px]">
+    <main className="coach-study-management">
       <StudyEditorHeader
         study={data.study}
         categories={data.categories}
         students={data.students}
         assignedStudentIds={data.assignedStudentIds}
         activeChapterId={data.chapters[0]?.id ?? null}
+        chapterCount={data.chapters.length}
         demoMode={process.env.NEXT_PUBLIC_DEMO_MODE === "true"}
       />
       <ChapterManager
         studyId={data.study.id}
-        chapters={data.chapters}
+        chapters={chapters}
         activeChapterId={null}
         demoMode={process.env.NEXT_PUBLIC_DEMO_MODE === "true"}
         studies={data.studyOptions}

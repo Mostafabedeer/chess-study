@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Dialog from "@/src/components/ui/Dialog";
+import Button from "@/src/components/ui/Button";
 
 export interface SessionStudyOption {
   id: string;
@@ -54,15 +55,15 @@ export default function SessionStartDialog({
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="44"
         disabled={studies.length === 0}
         onClick={openDialog}
         title={studies.length === 0 ? "Create or assign a study first." : undefined}
-        className="inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
       >
         {triggerLabel}
-      </button>
+      </Button>
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -114,21 +115,18 @@ export default function SessionStartDialog({
           )}
 
           <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className={secondaryButton}
-            >
+            <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="primary"
+              size="44"
               onClick={startSession}
               disabled={!selectedStudyId}
-              className={primaryButton}
             >
               Start session
-            </button>
+            </Button>
           </div>
         </div>
       </Dialog>
@@ -138,7 +136,3 @@ export default function SessionStartDialog({
 
 const controlClass =
   "min-h-11 rounded-lg border border-border bg-background px-4 text-text outline-none focus-visible:ring-2 focus-visible:ring-accent";
-const primaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
-const secondaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent";

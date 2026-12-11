@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Button from "@/src/components/ui/Button";
 import { setStudentStudyAssignmentAction } from "@/src/lib/data/student-actions";
 import type { CoachStudyAssignment } from "@/src/lib/data/students";
 import { formatRelativeTime } from "@/src/lib/time";
@@ -16,7 +17,7 @@ export default function StudentAssignments({
   demoMode: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="coach-student-assignments">
       {studies.map((study) => (
         <AssignmentRow
           key={study.id}
@@ -65,7 +66,7 @@ function AssignmentRow({
   }
 
   return (
-    <article className="rounded-xl border border-border bg-panel p-4 sm:p-5">
+    <article className="coach-assignment-row">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold text-text">{study.title}</h3>
@@ -75,11 +76,13 @@ function AssignmentRow({
               ? study.lastViewedAt
                 ? ` · last viewed ${formatRelativeTime(study.lastViewedAt)}`
                 : " · not opened yet"
-              : ""}
+              : " · not assigned"}
           </p>
         </div>
-        <button
+        <Button
           type="button"
+          variant={study.assigned ? "primary" : "secondary"}
+          size="44"
           onClick={toggle}
           disabled={pending || cannotUnassign}
           title={
@@ -87,19 +90,15 @@ function AssignmentRow({
               ? "Assignments cannot be removed in demo mode."
               : undefined
           }
-          className={`inline-flex min-h-11 items-center justify-center rounded-full border px-5 outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60 ${
-            study.assigned
-              ? "border-accent bg-accent font-semibold text-accent-text"
-              : "border-border bg-panel-2 text-text hover:bg-border"
-          }`}
+          className="coach-assignment-toggle"
         >
           {pending ? "Saving..." : study.assigned ? "Assigned" : "Assign"}
-        </button>
+        </Button>
       </div>
       {error && (
         <p
           role="alert"
-          className="mt-3 rounded-lg border border-error-border bg-error-bg px-3 py-2 text-sm text-text"
+          className="coach-assignment-error"
         >
           {error}
         </p>

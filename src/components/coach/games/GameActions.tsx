@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Dialog from "@/src/components/ui/Dialog";
+import Button from "@/src/components/ui/Button";
 import { InlineError } from "@/src/components/coach/studies/StudiesDialogs";
 import { addGameToStudyAction, deleteGameAction } from "@/src/lib/data/game-actions";
 
@@ -58,13 +59,9 @@ export function AddGameToStudyDialog({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={secondaryButton}
-      >
+      <Button variant="secondary" size="44" onClick={() => setOpen(true)}>
         Add to study
-      </button>
+      </Button>
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -150,25 +147,22 @@ export function AddGameToStudyDialog({
             </p>
           )}
           <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className={secondaryButton}
-            >
+            <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
               Close
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="primary"
+              size="44"
               onClick={submit}
               disabled={
                 pending ||
                 (destination === "existing" && !studyId) ||
                 (destination === "new" && (!title.trim() || !categoryId))
               }
-              className={primaryButton}
             >
               {pending ? "Adding..." : "Add game"}
-            </button>
+            </Button>
           </div>
         </div>
       </Dialog>
@@ -203,14 +197,9 @@ export function DeleteGameButton({ gameId }: { gameId: string }) {
 
   return (
     <div>
-      <button
-        type="button"
-        onClick={remove}
-        disabled={pending}
-        className={dangerButton}
-      >
+      <Button type="button" variant="danger" size="44" onClick={remove} disabled={pending}>
         {pending ? "Deleting..." : "Delete game"}
-      </button>
+      </Button>
       {error && <p role="alert" className="mt-2 text-sm text-text">{error}</p>}
     </div>
   );
@@ -219,21 +208,16 @@ export function DeleteGameButton({ gameId }: { gameId: string }) {
 export function AddToStudyButton({ gameId }: { gameId: string }) {
   const router = useRouter();
   return (
-    <button
+    <Button
       type="button"
+      variant="secondary"
+      size="44"
       onClick={() => router.push(`/games/${gameId}?action=add-to-study`)}
-      className={secondaryButton}
     >
       Add to study
-    </button>
+    </Button>
   );
 }
 
 const inputClass =
   "min-h-11 rounded-lg border border-border bg-background px-4 text-text outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
-const secondaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
-const primaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
-const dangerButton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg border border-error-border bg-error-bg px-4 text-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";

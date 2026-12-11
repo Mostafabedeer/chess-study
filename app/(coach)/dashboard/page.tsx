@@ -1,15 +1,111 @@
 import Link from "next/link";
+import {
+  Button,
+  ButtonLink,
+  Card,
+  PageContainer,
+  PageHeader,
+} from "@/src/components/ui";
 import { getCoachDashboardPageData } from "@/src/lib/data/dashboard";
 
 export const instant = false;
 
 export default async function DashboardPage() {
   const data = await getCoachDashboardPageData();
+  const latestQuestion = data.recentComments[0];
 
   return (
-    <main className='mx-auto max-w-[1600px] px-4 py-8 sm:px-6'>
-      <h1 className='text-[28px] font-semibold'>Dashboard</h1>
-      <div className='mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4'>
+    <PageContainer width="1100" className="coach-dashboard-page">
+      <PageHeader
+        title="Good morning, Coach"
+        subtitle="Your studies, students and questions in one place."
+      />
+
+      <Card className="coach-dashboard-today">
+        <div className="coach-dashboard-today__heading">
+          <div>
+            <h2>Today</h2>
+            <p>{data.newCommentCount} things need you</p>
+          </div>
+        </div>
+        <ul className="coach-dashboard-actions">
+          <li className="coach-dashboard-action coach-dashboard-action--highlight">
+            <span className="coach-dashboard-action__icon" aria-hidden="true">?</span>
+            <div className="coach-dashboard-action__content">
+              <strong>{data.newCommentCount} new questions</strong>
+              <span>
+                {latestQuestion
+                  ? `${latestQuestion.studentName} asked about ${formatMove(latestQuestion.ply, latestQuestion.san)}`
+                  : "No unanswered student questions"}
+              </span>
+            </div>
+            <ButtonLink href="/comments" variant="primary" size="44">
+              {data.newCommentCount > 0 ? "Reply" : "View comments"}
+            </ButtonLink>
+          </li>
+          <li className="coach-dashboard-action">
+            <span className="coach-dashboard-action__icon" aria-hidden="true">E</span>
+            <div className="coach-dashboard-action__content">
+              <strong>Continue editing</strong>
+              <span>
+                {data.latestStudy
+                  ? `${data.latestStudy.title}${data.latestChapter ? ` · ${data.latestChapter.title}` : ""}`
+                  : "Create your first study"}
+              </span>
+            </div>
+            {data.latestStudy ? (
+              <ButtonLink
+                href={`/studies/${data.latestStudy.id}/edit${
+                  data.latestChapter ? `?chapter=${data.latestChapter.id}` : ""
+                }`}
+                variant="ghost"
+                size="44"
+                className="coach-dashboard-action__link"
+                aria-label="Continue editing the latest study"
+              >
+                <span aria-hidden="true">›</span>
+              </ButtonLink>
+            ) : (
+              <ButtonLink
+                href="/studies"
+                variant="ghost"
+                size="44"
+                className="coach-dashboard-action__link"
+              >
+                Create study <span aria-hidden="true">›</span>
+              </ButtonLink>
+            )}
+          </li>
+          <li className="coach-dashboard-action">
+            <span className="coach-dashboard-action__icon" aria-hidden="true">S</span>
+            <div className="coach-dashboard-action__content">
+              <strong>Start a session</strong>
+              <span>
+                {data.latestStudy ? "Pick a student and a study" : "Create a study first"}
+              </span>
+            </div>
+            {data.latestStudy ? (
+              <ButtonLink
+                href={`/session/${data.latestStudy.id}${
+                  data.latestChapter ? `?chapter=${data.latestChapter.id}` : ""
+                }`}
+                variant="ghost"
+                size="44"
+                className="coach-dashboard-action__link"
+                aria-label="Start a session with the latest study"
+              >
+                <span aria-hidden="true">›</span>
+              </ButtonLink>
+            ) : (
+              <Button disabled variant="ghost" size="44" className="coach-dashboard-action__link">
+                <span aria-hidden="true">›</span>
+              </Button>
+            )}
+          </li>
+        </ul>
+      </Card>
+
+      <div className="coach-dashboard-stats">
         <DashboardTile
           label='Studies'
           count={data.studyCount}
@@ -28,35 +124,32 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <div className='mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]'>
-        <section className='rounded-xl border border-border bg-panel p-5'>
-          <div className='flex items-center justify-between border-b border-border pb-3'>
-            <h2 className='text-lg sm:text-xl font-semibold'>
-              Recent student comments
-            </h2>
+      <Card className="coach-dashboard-comments">
+          <div className='coach-dashboard-comments__heading'>
+            <h2>Recent student comments</h2>
             <Link
               href='/comments'
-              className='min-h-11 inline-flex items-center text-xs sm:text-sm text-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent'
+              className='min-h-11 inline-flex items-center text-sm text-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent'
             >
               View all
             </Link>
           </div>
           {data.recentComments.length > 0 ? (
-            <ul className='divide-y divide-border'>
+            <ul className='coach-dashboard-comments__list'>
               {data.recentComments.map((comment) => (
-                <li key={comment.id} className='py-4'>
+                <li key={comment.id}>
                   <Link
                     href='/comments'
-                    className='block rounded outline-none focus-visible:ring-2 focus-visible:ring-accent'
+                    className='coach-dashboard-comment'
                   >
-                    <p className='text-sm text-text-muted'>
+                    <p className='coach-dashboard-comment__meta'>
                       <span className='font-semibold text-text'>
                         {comment.studentName}
                       </span>{" "}
                       on {comment.studyTitle},{" "}
                       {formatMove(comment.ply, comment.san)}
                     </p>
-                    <p className='mt-1 whitespace-pre-wrap break-words text-text-soft'>
+                    <p className='coach-dashboard-comment__body'>
                       {comment.body}
                     </p>
                   </Link>
@@ -64,70 +157,10 @@ export default async function DashboardPage() {
               ))}
             </ul>
           ) : (
-            <p className='py-6 text-text-muted'>No new comments.</p>
+            <p className='coach-dashboard-comments__empty'>No new comments.</p>
           )}
-        </section>
-
-        <section className='rounded-xl border border-border bg-panel p-5'>
-          <h2 className='text-xl font-semibold'>Continue editing</h2>
-          {data.latestStudy ? (
-            <>
-              <p className='mt-4 text-text-soft'>
-                {data.latestStudy.title}
-                {data.latestChapter && `, ${data.latestChapter.title}`}
-              </p>
-              {data.latestChapter ? (
-                <Link
-                  href={`/studies/${data.latestStudy.id}/edit?chapter=${data.latestChapter.id}`}
-                  className='mt-4 flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent'
-                >
-                  Open editor
-                </Link>
-              ) : (
-                <Link
-                  href={`/studies/${data.latestStudy.id}/edit`}
-                  className='mt-4 flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent'
-                >
-                  Open editor
-                </Link>
-              )}
-            </>
-          ) : (
-            <div className='mt-4 rounded-lg border border-dashed border-border p-4'>
-              <p className='text-sm text-text-muted'>
-                You have not created a study yet.
-              </p>
-              <Link
-                href='/studies'
-                className='mt-3 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent'
-              >
-                Create your first study
-              </Link>
-            </div>
-          )}
-          {data.latestStudy && (
-            <Link
-              href={`/session/${data.latestStudy.id}${
-                data.latestChapter ? `?chapter=${data.latestChapter.id}` : ""
-              }`}
-              className='mt-3 flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent'
-            >
-              Start a session
-            </Link>
-          )}
-          {!data.latestStudy && (
-            <button
-              type='button'
-              disabled
-              title='Create a study before starting a session.'
-              className='mt-3 min-h-11 w-full rounded-lg bg-panel-2 px-4 text-text-soft outline-none disabled:cursor-not-allowed disabled:opacity-70'
-            >
-              Start a session
-            </button>
-          )}
-        </section>
-      </div>
-    </main>
+      </Card>
+    </PageContainer>
   );
 }
 
@@ -143,10 +176,10 @@ function DashboardTile({
   return (
     <Link
       href={href}
-      className='rounded-xl border border-border bg-panel p-4 outline-none hover:border-accent focus-visible:ring-2 focus-visible:ring-accent sm:p-5'
+      className='ui-card coach-dashboard-stat'
     >
-      <p className='text-3xl font-semibold'>{count}</p>
-      <p className='mt-2 text-sm text-text-muted'>{label}</p>
+      <span className="coach-dashboard-stat__count">{count}</span>
+      <span className="coach-dashboard-stat__label">{label}</span>
     </Link>
   );
 }

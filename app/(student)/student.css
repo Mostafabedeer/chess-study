@@ -20,8 +20,7 @@
 
 @media (min-width: 1024px) {
   .coach-students-layout {
-    min-height: calc(100dvh - var(--spacing-app-nav-slot));
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
   }
 
   .student-study-layout {

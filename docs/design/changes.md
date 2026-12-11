@@ -9,6 +9,12 @@ Keep this list up to date. Add a line for every screen you change on purpose.
 | (example) Study editor | Moved the comment box above the move list | no |
 | App navigation | Redesigned as a floating midnight navbar; board screens reserve its 72px slot | no |
 | Auth, student lists, settings and About | Restyled with shared midnight components while preserving routes, actions and existing account layouts; progress/resume indicators are not shown because the current schema does not store them | no |
+| Coach dashboard | Added the Today action list, stat cards and recent-comment panel using existing dashboard data and routes | no |
+| Studies list | Added a categorized study list and responsive rows; the heading and category management stay visible in the empty state, no completion progress is shown because the schema has no progress metric, and thumbnails are decorative because the list query has no position preview | no |
+| Study overview and chapters | Restyled study details, actions and chapter rows with move counts parsed from PGN and existing edit timestamps | no |
+| Games database | Restyled filters and results with a mobile card layout; search, result, opening, year, pagination and add-to-study behavior are unchanged | no |
+| Coach students | Restyled student selection, pending invites and assignment rows while retaining demo-mode restrictions | no |
+| Coach comments | Restyled new/answered comment cards and reply forms while preserving editor deep links and reply actions | no |
 
 Rule for the AI assistant: when a prompt touches one of these screens, keep the current layout and only add what the prompt asks for.
 

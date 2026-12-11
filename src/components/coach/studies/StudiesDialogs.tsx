@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Dialog from "@/src/components/ui/Dialog";
+import Button from "@/src/components/ui/Button";
 import {
   createCategoryAction,
   createStudyAction,
@@ -28,13 +29,14 @@ export function NewStudyDialog({
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="primary"
+        size="46"
+        leadingIcon={<span aria-hidden="true">+</span>}
         onClick={() => setOpen(true)}
-        className="h-11 rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent"
       >
-        + New study
-      </button>
+        New study
+      </Button>
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -102,13 +104,9 @@ export function ManageCategoriesDialog({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="h-11 rounded-lg border border-border bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
-      >
+      <Button variant="secondary" size="44" onClick={() => setOpen(true)}>
         Manage categories
-      </button>
+      </Button>
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -141,13 +139,9 @@ export function ManageCategoriesDialog({
             placeholder="New category"
             className={`${inputClass} flex-1`}
           />
-          <button
-            type="submit"
-            disabled={pending}
-            className="h-11 rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
-          >
+          <Button type="submit" variant="primary" size="44" disabled={pending}>
             {pending ? "Adding..." : "Add"}
-          </button>
+          </Button>
         </form>
         {state?.error && <InlineError className="mt-3">{state.error}</InlineError>}
         {state?.message && (
@@ -200,24 +194,28 @@ function CategoryRow({
     <div className="rounded-xl border border-border bg-background p-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex gap-1">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="44"
             aria-label={`Move ${category.name} up`}
             disabled={index === 0 || pending}
             onClick={() => move("up")}
-            className={iconButtonClass}
+            className="category-move-button"
           >
             ↑
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="ghost"
+            size="44"
             aria-label={`Move ${category.name} down`}
             disabled={index === count - 1 || pending}
             onClick={() => move("down")}
-            className={iconButtonClass}
+            className="category-move-button"
           >
             ↓
-          </button>
+          </Button>
         </div>
         {editing ? (
           <form action={submitRename} className="flex min-w-[180px] flex-1 gap-2">
@@ -233,34 +231,38 @@ function CategoryRow({
               onChange={(event) => setName(event.target.value)}
               className={`${inputClass} h-11 flex-1`}
             />
-            <button type="submit" disabled={renamePending} className={secondaryButtonClass}>
+            <Button type="submit" variant="secondary" size="44" disabled={renamePending}>
               Save
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="44"
               onClick={() => {
                 setName(category.name);
                 setEditing(false);
               }}
-              className={secondaryButtonClass}
             >
               Cancel
-            </button>
+            </Button>
           </form>
         ) : (
           <>
             <span className="min-w-[140px] flex-1 px-2 font-medium">{category.name}</span>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="44"
               onClick={() => setEditing(true)}
-              className={secondaryButtonClass}
             >
               Rename
-            </button>
+            </Button>
             {!demoMode && (
               <form action={submitDelete}>
-                <button
+                <Button
                   type="submit"
+                  variant="danger"
+                  size="44"
                   disabled={deletePending}
                   onClick={(event) => {
                     if (
@@ -271,10 +273,9 @@ function CategoryRow({
                       event.preventDefault();
                     }
                   }}
-                  className={secondaryButtonClass}
                 >
                   Delete
-                </button>
+                </Button>
               </form>
             )}
           </>
@@ -305,20 +306,12 @@ function DialogButtons({
 }) {
   return (
     <div className="mt-2 flex justify-end gap-3">
-      <button
-        type="button"
-        onClick={onCancel}
-        className={secondaryButtonClass}
-      >
+      <Button type="button" variant="secondary" size="44" onClick={onCancel}>
         Cancel
-      </button>
-      <button
-        type="submit"
-        disabled={pending}
-        className="h-11 rounded-lg bg-accent px-5 font-semibold text-accent-text outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
-      >
+      </Button>
+      <Button type="submit" variant="primary" size="44" disabled={pending}>
         {pending ? "Saving..." : submitLabel}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -342,7 +335,3 @@ export function InlineError({
 
 const inputClass =
   "min-h-11 rounded-lg border border-border bg-background px-4 text-text outline-none placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent";
-const secondaryButtonClass =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-2 px-4 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
-const iconButtonClass =
-  "h-11 min-w-11 rounded-lg bg-panel-2 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";

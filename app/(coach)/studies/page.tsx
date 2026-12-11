@@ -3,6 +3,14 @@ import {
   ManageCategoriesDialog,
   NewStudyDialog,
 } from "@/src/components/coach/studies/StudiesDialogs";
+import {
+  ButtonLink,
+  Card,
+  EmptyState,
+  PageContainer,
+  PageHeader,
+  SegmentedLinks,
+} from "@/src/components/ui";
 import { getStudiesPageData, isUuid } from "@/src/lib/data/studies";
 
 export const instant = false;
@@ -28,108 +36,90 @@ export default async function StudiesPage({
   const studies = selectedCategory
     ? data.studies.filter((study) => study.category_id === selectedCategory)
     : data.studies;
+  const categoryOptions = [
+    { label: "All", href: "/studies", active: !selectedCategory },
+    ...data.categories.map((category) => ({
+      label: category.name,
+      href: `/studies?category=${category.id}`,
+      active: category.id === selectedCategory,
+    })),
+  ];
 
   return (
-    <main className='mx-auto max-w-360 px-4 py-8 sm:px-6'>
-      <div className='flex flex-wrap items-center justify-between gap-4'>
-        <h1 className='text-[28px] font-semibold'>Studies</h1>
-        <div className='flex flex-wrap gap-3'>
+    <PageContainer width="1100" className="coach-studies-page">
+      <PageHeader
+        title="Studies"
+        subtitle={`${data.studies.length} ${data.studies.length === 1 ? "study" : "studies"} in your library`}
+        actions={
           <ManageCategoriesDialog
             categories={data.categories}
             demoMode={process.env.NEXT_PUBLIC_DEMO_MODE === "true"}
           />
-          <NewStudyDialog categories={data.categories} />
-        </div>
-      </div>
-
-      <nav
-        aria-label='Filter by category'
-        className='mt-6 flex gap-2 overflow-x-auto pb-2'
-      >
-        <CategoryChip href='/studies' active={!selectedCategory} label='All' />
-        {data.categories.map((category) => (
-          <CategoryChip
-            key={category.id}
-            href={`/studies?category=${category.id}`}
-            active={category.id === selectedCategory}
-            label={category.name}
-          />
-        ))}
-      </nav>
+        }
+      />
 
       {studies.length > 0 ? (
-        <div className='mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-          {studies.map((study) => (
-            <Link
-              key={study.id}
-              href={`/studies/${study.id}`}
-              className='group rounded-xl border border-border bg-panel p-5 outline-none transition-colors hover:border-accent/60 focus-visible:ring-2 focus-visible:ring-accent'
-            >
-              <p className='text-xs font-semibold uppercase tracking-wider text-accent'>
-                {study.categoryName ?? "Uncategorized"}
-              </p>
-              <h2 className='mt-3 text-lg font-semibold text-text group-hover:text-accent'>
-                {study.title}
-              </h2>
-              <p className='mt-2 text-sm text-text-muted'>
-                {study.chapterCount}{" "}
-                {study.chapterCount === 1 ? "chapter" : "chapters"} ·{" "}
-                {study.studentCount}{" "}
-                {study.studentCount === 1 ? "student" : "students"}
-              </p>
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <div className='mt-8 rounded-xl border border-border bg-panel px-6 py-12 text-center'>
-          <h2 className='text-xl font-semibold'>
-            {data.studies.length === 0
-              ? "No studies yet"
-              : "No studies in this category"}
-          </h2>
-          <p className='mx-auto mt-2 max-w-md text-text-muted'>
-            {data.studies.length === 0
-              ? "Create a study to start organizing your chess lessons."
-              : "Choose another category or clear the current filter."}
-          </p>
-          {data.studies.length === 0 ? (
-            <div className='mt-5 flex justify-center'>
+        <Card className="coach-studies-card">
+          <div className="coach-studies-card__heading">
+            <h2>Your studies</h2>
+            <div className="coach-studies-card__controls">
+              <SegmentedLinks label="Filter by category" options={categoryOptions} />
               <NewStudyDialog categories={data.categories} />
             </div>
-          ) : (
-            <Link
-              href='/studies'
-              className='mt-5 inline-flex h-11 items-center rounded-lg bg-panel-2 px-5 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent'
-            >
-              Clear filter
-            </Link>
-          )}
-        </div>
+          </div>
+          <ul className="coach-study-list">
+            {studies.map((study) => (
+              <li key={study.id}>
+                <Link href={`/studies/${study.id}`} className="coach-study-row">
+                  <span className="coach-study-board" aria-hidden="true">
+                    {Array.from({ length: 16 }, (_, index) => (
+                      <span
+                        key={index}
+                        className={
+                          (Math.floor(index / 4) + index) % 2 === 0
+                            ? "coach-study-board__light"
+                            : "coach-study-board__dark"
+                        }
+                      />
+                    ))}
+                  </span>
+                  <span className="coach-study-row__content">
+                    <span className="coach-study-row__category">
+                      {study.categoryName ?? "Uncategorized"}
+                    </span>
+                    <strong className="coach-study-row__title">{study.title}</strong>
+                    <span className="coach-study-row__meta">
+                      {study.chapterCount} {study.chapterCount === 1 ? "chapter" : "chapters"}
+                      <span aria-hidden="true"> · </span>
+                      {study.studentCount} {study.studentCount === 1 ? "student" : "students"}
+                    </span>
+                  </span>
+                  <span className="coach-study-row__chevron" aria-hidden="true">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : (
+        <EmptyState
+          className="coach-studies-empty"
+          title={data.studies.length === 0 ? "No studies yet" : "No studies in this category"}
+          description={
+            data.studies.length === 0
+              ? "Create your first study to start teaching."
+              : "Choose another category or clear the current filter."
+          }
+          action={
+            data.studies.length === 0 ? (
+              <NewStudyDialog categories={data.categories} />
+            ) : (
+              <ButtonLink href="/studies" variant="secondary" size="46">
+                Clear filter
+              </ButtonLink>
+            )
+          }
+        />
       )}
-    </main>
-  );
-}
-
-function CategoryChip({
-  href,
-  active,
-  label,
-}: {
-  href: string;
-  active: boolean;
-  label: string;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-        active
-          ? "border-accent bg-accent text-accent-text"
-          : "border-border bg-panel-2 text-text-soft hover:text-text"
-      }`}
-    >
-      {label}
-    </Link>
+    </PageContainer>
   );
 }
