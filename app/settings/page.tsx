@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import AccountChrome from "@/src/components/settings/AccountChrome";
 import SiteFooter from "@/src/components/SiteFooter";
 import SettingsForms from "@/src/components/settings/SettingsForms";
+import { ButtonLink, PageContainer, PageHeader } from "@/src/components/ui";
 import { createClient } from "@/supabase/server";
 import { getCoachNewCommentCount } from "@/src/lib/data/comments";
 
@@ -48,21 +48,16 @@ export default async function SettingsPage() {
         demoMode={demoMode}
         newCommentCount={newCommentCount}
       />
-      <main className='mx-auto max-w-5xl px-4 py-8 sm:px-6'>
-        <header className='flex flex-wrap items-end justify-between gap-3'>
-          <div>
-            <p className='text-xs font-semibold uppercase tracking-wider text-text-muted'>
-              Account
-            </p>
-            <h1 className='mt-1 text-[28px] font-semibold'>Settings</h1>
-          </div>
-          <Link
-            href='/about'
-            className='inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent'
-          >
-            About and licenses
-          </Link>
-        </header>
+      <PageContainer width="1040" className="settings-page">
+        <PageHeader
+          title="Settings"
+          subtitle="Your profile and password."
+          actions={
+            <ButtonLink href="/about" variant="ghost">
+              About and licenses
+            </ButtonLink>
+          }
+        />
         <SettingsForms
           role={profile.role}
           fullName={profile.full_name ?? ""}
@@ -70,7 +65,7 @@ export default async function SettingsPage() {
           email={user.email ?? ""}
           isDemo={demoMode}
         />
-      </main>
+      </PageContainer>
       <SiteFooter />
     </>
   );

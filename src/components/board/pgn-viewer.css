@@ -250,7 +250,7 @@
 @media (min-width: 1024px) {
   main.study-editor-page {
     display: flex;
-    height: calc(100dvh - 56px);
+    height: calc(100dvh - var(--spacing-app-nav-slot));
     min-height: 0;
     flex-direction: column;
     overflow: hidden;
@@ -358,7 +358,7 @@
 @media (min-width: 900px) {
   main.study-editor-page {
     display: flex;
-    height: calc(100dvh - 56px);
+    height: calc(100dvh - var(--spacing-app-nav-slot));
     min-height: 0;
     flex-direction: column;
     overflow: hidden;
@@ -413,7 +413,7 @@
 .coach-app-shell:has(.game-detail-page) {
   display: grid;
   height: 100dvh;
-  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-rows: var(--spacing-app-nav-slot) minmax(0, 1fr);
   overflow: hidden;
 }
 

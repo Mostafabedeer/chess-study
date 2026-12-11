@@ -1,16 +1,23 @@
+import { Card, PageContainer, PageHeader, Skeleton } from "@/src/components/ui";
+
 export default function Loading() {
   return (
-    <main
+    <PageContainer
+      width="1100"
+      className="ui-state-page"
       aria-label="Loading page"
       aria-busy="true"
-      className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6"
     >
-      <div className="h-9 w-48 animate-pulse rounded-lg bg-panel-2" />
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="h-36 animate-pulse rounded-xl border border-border bg-panel" />
-        <div className="h-36 animate-pulse rounded-xl border border-border bg-panel" />
-        <div className="h-36 animate-pulse rounded-xl border border-border bg-panel" />
+      <PageHeader title="Loading" />
+      <div className="ui-state-skeleton-grid">
+        {Array.from({ length: 3 }, (_, index) => (
+          <Card key={index} className="ui-state-skeleton-card">
+            <Skeleton width="38%" />
+            <Skeleton width="72%" height="24px" />
+            <Skeleton width="54%" />
+          </Card>
+        ))}
       </div>
-    </main>
+    </PageContainer>
   );
 }

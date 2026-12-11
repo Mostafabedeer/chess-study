@@ -6,6 +6,7 @@ import StudyChapterPicker, {
 } from "@/src/components/studies/StudyChapterPicker";
 import { getStudentStudyChapterSelectionData } from "@/src/lib/data/students";
 import { isUuid } from "@/src/lib/data/studies";
+import { parsePgn } from "@/src/lib/chess/pgn";
 
 export const instant = false;
 
@@ -38,7 +39,14 @@ async function StudentStudyChaptersContent({
       studyTitle={data.study.title}
       backHref="/my-studies"
       backLabel="My studies"
-      chapters={data.chapters}
+      chapters={data.chapters.map((chapter) => {
+        const parsed = parsePgn(chapter.pgn);
+        return {
+          id: chapter.id,
+          title: chapter.title,
+          moveCount: parsed.ok ? Math.ceil(parsed.tree.moves.length / 2) : null,
+        };
+      })}
       chapterHref={(chapterId) =>
         `/my-studies/${data.study.id}?chapter=${chapterId}`
       }

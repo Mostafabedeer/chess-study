@@ -1,3 +1,9 @@
+# Prompt 9: settings, states and polish
+
+Run this only after prompt 8 works (the games database works).
+Before you run it, fill in `docs/design/changes.md` with the screens you changed on purpose, and add the new design-changes rule from AGENTS.md (replace your AGENTS.md with the one in the zip).
+
+```
 Read AGENTS.md first (especially the "Design changes" rule), then docs/design/changes.md,
 docs/product/decisions.md, docs/design/tokens.md, docs/screens/coach-home.md, docs/screens/states.md,
 docs/screens/auth.md and docs/design/images/README.md.
@@ -62,13 +68,12 @@ prompt).
      asking me to confirm the license.
 
 Rules
-
 - No new packages without asking. Keep files small. Do not change the database schema in this step
   unless you find a real bug; if you do, write a new numbered migration and tell me.
 
 When done
-
 - List the files you created and changed, every fix from the accessibility, responsive and security
   passes, and the design differences you found but did not touch.
 - Run `next build` and `lint` and tell me the result and the size of each route.
 - Do not start demo mode.
+```

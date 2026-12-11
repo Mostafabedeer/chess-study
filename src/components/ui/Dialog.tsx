@@ -55,24 +55,22 @@ export default function Dialog({
       onClick={(event) => {
         if (event.target === dialogRef.current) onOpenChange(false);
       }}
-      className={`w-[min(94vw,640px)] max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-panel p-0 text-text shadow-2xl backdrop:bg-black/70 ${className}`}
+      className={`ui-dialog ${className}`.trim()}
     >
-      <div className="p-6 sm:p-8">
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-xl font-semibold">
-            {title}
-          </h2>
-          <button
-            type="button"
-            aria-label="Close dialog"
-            onClick={() => onOpenChange(false)}
-            className="flex h-11 min-w-11 items-center justify-center rounded-lg bg-panel-2 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            ×
-          </button>
-        </div>
-        {children}
+      <div className="ui-dialog__header">
+        <h2 id={titleId} className="ui-dialog__title">
+          {title}
+        </h2>
+        <button
+          type="button"
+          aria-label="Close dialog"
+          onClick={() => onOpenChange(false)}
+          className="ui-dialog__close"
+        >
+          ×
+        </button>
       </div>
+      {children}
     </dialog>
   );
 }

@@ -1,35 +1,46 @@
 # Design images (docs/design/images)
 
-One PNG per screen. Save each file in this folder with exactly the name in the table; the links in `docs/screens/*.md` use these names.
+One PNG per screen, exported from the redesign canvas ("Chess Study App: Redesign"). Save each file here with exactly the name in the table; the docs and prompts use these names.
 
-**Which role is a screen for?** Do not guess from the image or its file name alone. Use this table or the spec file: every spec file groups screens by role (`coach-*.md` = coach, `student.md` = student, `auth.md` = everyone except the accept-invite screen, which is a student screen). For example `studies.png` is the coach's studies list; the student's list is `my-studies-*.png`.
+How to export: open the canvas, select a screen, and export it as PNG. Use the CANVAS TITLE below to find it. The first four boards on the canvas ("Sample 1" to "Sample 3" and the phone list) are the early samples: only "Student: my studies (phone)" is a final screen; skip the "Sample" ones.
 
-| Image                        | Role     | Screen                    | Route                              | Spec file (`../../screens/`) |
-| ---------------------------- | -------- | ------------------------- | ---------------------------------- | ---------------------------- |
-| `login.png`                  | everyone | Login                     | /login                             | `auth.md`                    |
-| `forgot-password.png`        | everyone | Forgot password           | /forgot-password                   | `auth.md`                    |
-| `student-accept-invite.png`  | student  | Accept invite             | /accept-invite/[token]             | `auth.md`                    |
-| `dashboard.png`              | coach    | Dashboard                 | /dashboard                         | `coach-home.md`              |
-| `settings.png`               | coach    | Settings                  | /settings                          | `coach-home.md`              |
-| `studies.png`                | coach    | Studies list              | /studies                           | `coach-studies.md`           |
-| `new-study.png`              | coach    | New study dialog          | dialog on /studies                 | `coach-studies.md`           |
-| `manage-categories.png`      | coach    | Manage categories dialog  | dialog on /studies                 | `coach-studies.md`           |
-| `study-editor.png`           | coach    | Study editor              | /studies/[id]/edit                 | `coach-studies.md`           |
-| `share-study.png`            | coach    | Share study dialog        | dialog in the editor               | `coach-studies.md`           |
-| `session-mode.png`           | coach    | Session mode, engine off  | /session/[studyId]                 | `coach-session.md`           |
-| `session-mode-engine-on.png` | coach    | Session mode, engine on   | /session/[studyId]                 | `coach-session.md`           |
-| `games.png`                  | coach    | Games database            | /games                             | `coach-games.md`             |
-| `game-empty.png`             | coach    | Games database, empty     | /games                             | `coach-games.md`             |
-| `import-pgn.png`             | coach    | Import PGN dialog         | dialog on /games and in the editor | `coach-games.md`             |
-| `game-detail.png`            | coach    | Game detail               | /games/[id]                        | `coach-games.md`             |
-| `students.png`               | coach    | Students                  | /students                          | `coach-students.md`          |
-| `invite-student.png`         | coach    | Invite student dialog     | dialog on /students                | `coach-students.md`          |
-| `comments.png`               | coach    | Comments inbox            | /comments                          | `coach-students.md`          |
-| `my-studies-phone.png`       | student  | My studies, phone         | /my-studies                        | `student.md`                 |
-| `my-studies-desktop.png`     | student  | My studies, desktop       | /my-studies                        | `student.md`                 |
-| `my-studies-empty.png`       | student  | My studies, empty (phone) | /my-studies                        | `student.md`                 |
-| `student-viewer-phone.png`   | student  | Study viewer, phone       | /my-studies/[id]                   | `student.md`                 |
-| `student-viewer-desktop.png` | student  | Study viewer, desktop     | /my-studies/[id]                   | `student.md`                 |
-| `states-loading-error.png`   | everyone | Loading and error states  | any screen                         | `states.md`                  |
+**Roles:** coach screens are `coach`; screens starting with "Student:" are for students; sign in, forgot password, settings, about, the states and the 404 page are shared. The accept-invite screen is a student screen. Do not guess the role from an image: use this table or the specs in `docs/screens/`.
 
-Not exported yet (add the PNG and a link in `coach-studies.md` if you want it): the coach's empty studies screen (`studies-empty.png`).
+| Canvas title | File name | Route |
+| --- | --- | --- |
+| Sign in | `login.png` | /login |
+| Forgot password | `forgot-password.png` | /forgot-password |
+| Student: accept invite | `student-accept-invite.png` | /accept-invite/[token] |
+| Coach: dashboard | `dashboard.png` | /dashboard |
+| Coach: studies | `studies.png` | /studies |
+| Coach: studies (empty) | `studies-empty.png` | /studies (no studies) |
+| Dialog: new study | `new-study.png` | dialog on /studies |
+| Dialog: manage categories | `manage-categories.png` | dialog on /studies |
+| Dialog: share study | `share-study.png` | dialog on /studies/[id] |
+| Dialog: invite student | `invite-student.png` | dialog on /students |
+| Coach: study page (chapters) | `study-page.png` | /studies/[id] |
+| Coach: study editor | `study-editor.png` | /studies/[id]/edit |
+| Coach: study editor, engine on | `study-editor-engine-on.png` | /studies/[id]/edit |
+| Coach: session mode | `session-mode.png` | /session/[studyId] |
+| Coach: game session | `session-game.png` | /session/game/[gameId] |
+| Coach: games database | `games.png` | /games |
+| Coach: games (empty) | `game-empty.png` | /games (no games) |
+| Dialog: import PGN | `import-pgn.png` | dialog on /games and /studies/[id] |
+| Coach: game detail | `game-detail.png` | /games/[id] |
+| Coach: students | `students.png` | /students |
+| Coach: comments | `comments.png` | /comments |
+| Settings | `settings.png` | /settings |
+| About and licenses | `about.png` | /about |
+| Student: my studies (desktop) | `my-studies-desktop.png` | /my-studies |
+| Student: my studies (phone) | `my-studies-phone.png` | /my-studies |
+| Student: my studies (empty, phone) | `my-studies-empty.png` | /my-studies (no studies) |
+| Student: chapters of a study | `student-chapters-desktop.png` | /my-studies/[id]/chapters |
+| Student: chapters (phone) | `student-chapters-phone.png` | /my-studies/[id]/chapters |
+| Student: study viewer (desktop) | `student-viewer-desktop.png` | /my-studies/[id] |
+| Student: study viewer (phone) | `student-viewer-phone.png` | /my-studies/[id] |
+| States: loading and error | `states-loading-error.png` | loading and error states |
+| Not found (404) | `not-found.png` | 404 page |
+
+Notes
+- Two sizes exist for student screens (desktop and phone). Coach screens are desktop first.
+- The pieces drawn in the images are placeholders; the real app uses the merida set. Arrows, circles and move annotations in the images only show where they appear; their behavior is in `docs/design/changes.md`.

@@ -153,7 +153,7 @@ export interface StudentStudyCard {
 }
 
 export async function getStudentStudiesPageData() {
-  const { supabase, user } = await requireStudent();
+  const { supabase, user, profile } = await requireStudent();
   const { data: assignments, error: assignmentsError } = await supabase
     .from("assignments")
     .select("study_id,last_viewed_at")
@@ -165,7 +165,11 @@ export async function getStudentStudiesPageData() {
     );
   }
   if (assignments.length === 0) {
-    return { studies: [] as StudentStudyCard[], categories: [] as Category[] };
+    return {
+      studentName: profile.full_name?.trim() || "Student",
+      studies: [] as StudentStudyCard[],
+      categories: [] as Category[],
+    };
   }
 
   const studyIds = assignments.map((assignment) => assignment.study_id);
@@ -232,6 +236,7 @@ export async function getStudentStudiesPageData() {
   );
 
   return {
+    studentName: profile.full_name?.trim() || "Student",
     studies: studentStudies,
     categories: categories.filter((category) =>
       usedCategoryIds.has(category.id),
@@ -284,7 +289,7 @@ export async function getStudentStudyChapterSelectionData(
   studyId: string,
 ): Promise<{
   study: Pick<Study, "id" | "title">;
-  chapters: Pick<Chapter, "id" | "title" | "position">[];
+  chapters: Pick<Chapter, "id" | "title" | "position" | "pgn">[];
 } | null> {
   const { supabase } = await requireStudent();
   const { data: study, error: studyError } = await supabase
@@ -300,7 +305,7 @@ export async function getStudentStudyChapterSelectionData(
 
   const { data: chapters, error: chaptersError } = await supabase
     .from("chapters")
-    .select("id,title,position")
+    .select("id,title,position,pgn")
     .eq("study_id", study.id)
     .order("position")
     .order("created_at");

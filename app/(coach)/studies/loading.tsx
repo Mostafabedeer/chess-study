@@ -1,27 +1,28 @@
+import { Card, PageContainer, PageHeader, Skeleton } from "@/src/components/ui";
+
 export default function StudiesLoading() {
   return (
-    <main
+    <PageContainer
+      width="1100"
+      className="ui-state-page"
       aria-label="Loading studies"
-      className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6"
+      aria-busy="true"
     >
-      <div className="h-9 w-40 animate-pulse rounded-lg bg-panel-2" />
-      <div className="mt-6 flex gap-2">
+      <PageHeader title="Loading" />
+      <div className="mb-5 flex gap-2">
         {[96, 112, 132, 104].map((width, index) => (
-          <div
-            key={index}
-            className="h-11 animate-pulse rounded-full bg-panel-2"
-            style={{ width }}
-          />
+          <Skeleton key={index} width={`${width}px`} height="40px" />
         ))}
       </div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="ui-state-skeleton-grid">
         {Array.from({ length: 6 }, (_, index) => (
-          <div
-            key={index}
-            className="h-40 animate-pulse rounded-xl border border-border bg-panel"
-          />
+          <Card key={index} className="ui-state-skeleton-card">
+            <Skeleton width="38%" />
+            <Skeleton width="72%" height="24px" />
+            <Skeleton width="54%" />
+          </Card>
         ))}
       </div>
-    </main>
+    </PageContainer>
   );
 }

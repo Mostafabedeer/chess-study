@@ -9,8 +9,6 @@ docs/design/tokens.md, docs/product/decisions.md and docs/screens/coach-studies.
 IMPORTANT: I changed some layouts on purpose. Keep every existing layout. Only add or fix what this
 prompt asks for.
 
-you be see there are (arrow,highlight) funcationality so remove all and just keep symbols and add symbols button in all pages that show board
-
 Today drawing arrows and circles only works on some boards. I want it to work on EVERY board, the same
 way as on Lichess: the study editor, session mode, the game detail page and the student viewer.
 

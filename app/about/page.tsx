@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import AccountChrome from "@/src/components/settings/AccountChrome";
 import SiteFooter from "@/src/components/SiteFooter";
 import { getCoachNewCommentCount } from "@/src/lib/data/comments";
 import { createClient } from "@/supabase/server";
+import {
+  Breadcrumbs,
+  Card,
+  PageContainer,
+  PageHeader,
+} from "@/src/components/ui";
 
 export const metadata: Metadata = { title: "About and licenses | ChessStudy" };
-
-const SOURCE_REPOSITORY_URL = "https://github.com/OWNER/REPOSITORY";
 
 export default async function AboutPage() {
   const supabase = await createClient();
@@ -48,24 +51,21 @@ export default async function AboutPage() {
         }
         newCommentCount={newCommentCount}
       />
-      <main className='mx-auto max-w-4xl px-4 py-8 sm:px-6'>
-        <header className='mb-6'>
-          <Link
-            href='/settings'
-            className='inline-flex min-h-11 items-center text-sm text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent'
-          >
-            ← Settings
-          </Link>
-          <h1 className='mt-3 text-[28px] font-semibold'>About and licenses</h1>
-          <p className='mt-2 text-text-soft'>
-            ChessStudy helps coaches organize annotated games and share lessons
-            with their students.
-          </p>
-        </header>
+      <PageContainer width="780" className="about-page">
+        <Breadcrumbs
+          items={[
+            { label: "Settings", href: "/settings" },
+            { label: "About and licenses" },
+          ]}
+        />
+        <PageHeader
+          title="About and licenses"
+          subtitle="ChessStudy helps coaches organize annotated games and share lessons with their students."
+        />
 
-        <section className='rounded-xl border border-border bg-panel p-5 sm:p-6'>
+        <Card as="section" className="about-credits">
           <h2 className='text-xl font-semibold'>Credits and licenses</h2>
-          <ul className='mt-4 space-y-4 text-sm leading-6 text-text-soft'>
+          <ul className='about-credits__list'>
             <li>
               <strong className='text-text'>Chessground:</strong> provided by
               Lichess, GPL-3.0-or-later.
@@ -100,8 +100,8 @@ export default async function AboutPage() {
               MIT.
             </li>
           </ul>
-        </section>
-      </main>
+        </Card>
+      </PageContainer>
       <SiteFooter />
     </>
   );

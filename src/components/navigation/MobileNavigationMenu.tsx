@@ -41,7 +41,7 @@ export default function MobileNavigationMenu({
   }, [open]);
 
   return (
-    <div className="relative ml-auto lg:hidden">
+    <div className="mobile-nav">
       <button
         ref={buttonRef}
         type="button"
@@ -49,7 +49,7 @@ export default function MobileNavigationMenu({
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-panel text-text outline-none hover:bg-panel-2 focus-visible:ring-2 focus-visible:ring-accent"
+        className="mobile-nav__toggle"
       >
         <svg
           aria-hidden="true"
@@ -70,14 +70,14 @@ export default function MobileNavigationMenu({
       <div
         id={menuId}
         hidden={!open}
-        className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-panel p-3 shadow-xl"
+        className="mobile-nav__menu"
       >
-        <div className="mb-2 border-b border-border px-3 pb-3 pt-1">
-          <p className="truncate text-sm font-semibold text-text">{name}</p>
-          <p className="mt-0.5 text-xs capitalize text-text-muted">{role}</p>
+        <div className="mobile-nav__identity">
+          <p className="mobile-nav__identity-name">{name}</p>
+          <p className="mobile-nav__identity-role">{role}</p>
         </div>
         <nav aria-label={`${role} navigation`}>
-          <ul className="flex flex-col gap-1">
+          <ul className="mobile-nav__list">
             {links.map((link) => {
               const active =
                 pathname === link.href ||
@@ -93,11 +93,7 @@ export default function MobileNavigationMenu({
                         : undefined
                     }
                     onClick={() => setOpen(false)}
-                    className={`flex min-h-11 items-center justify-between rounded-lg px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                      active
-                        ? "bg-panel-2 text-text"
-                        : "text-text-soft hover:bg-panel-2"
-                    }`}
+                    className="mobile-nav__link"
                   >
                     <span>{link.label}</span>
                     {!!link.badgeCount && (
@@ -115,7 +111,7 @@ export default function MobileNavigationMenu({
           </ul>
         </nav>
         {children && (
-          <div className="mt-2 border-t border-border px-3 pt-2">
+          <div className="mobile-nav__extra">
             {children}
           </div>
         )}

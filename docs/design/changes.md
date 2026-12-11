@@ -4,17 +4,20 @@ The PNGs in `docs/design/images/` are the first design. The owner changed some s
 
 Keep this list up to date. Add a line for every screen you change on purpose.
 
-| Screen                 | What changed                              | Updated PNG? |
-| ---------------------- | ----------------------------------------- | ------------ |
-| (example) Study editor | Moved the comment box above the move list | no           |
-| Settings and About     | Added role-aware settings and a signed-in licenses page without changing existing screen layouts | no |
-| Coach and student navigation | Linked account settings from the top bars and added an About link in the signed-in footer | no |
-| Coach study editor | Added move-quality badges, display preferences, engine evaluation and shared Symbols controls; Chessground arrows/circles persist to PGN without replacing the editor layout | no |
-| Student study viewer | Added move-quality badges, display preferences and temporary arrows/circles plus Symbols controls; no engine output is loaded for students | no |
-| Coach study session | Added move-quality badges, display preferences, coach-only engine evaluation and temporary arrows/circles plus Symbols controls | no |
-| Coach game detail | Added move-quality badges, display preferences, coach-only engine evaluation and temporary arrows/circles plus Symbols controls | no |
-| Coach game session | Added move-quality badges, display preferences, coach-only engine evaluation and temporary arrows/circles plus Symbols controls | no |
-
-Board: Lichess blue colors, merida pieces (prompt 11)
+| Screen | What changed | Updated PNG? |
+| --- | --- | --- |
+| (example) Study editor | Moved the comment box above the move list | no |
+| App navigation | Redesigned as a floating midnight navbar; board screens reserve its 72px slot | no |
+| Auth, student lists, settings and About | Restyled with shared midnight components while preserving routes, actions and existing account layouts; progress/resume indicators are not shown because the current schema does not store them | no |
 
 Rule for the AI assistant: when a prompt touches one of these screens, keep the current layout and only add what the prompt asks for.
+
+## Behaviors that must NOT change in the redesign
+The redesign changes how the app looks, not how the board works. Keep these exactly as they are in the app now:
+
+1. **Drawing arrows and circles on the board** (prompt 13): right-click or Shift+click, the key-modifier colors (none = green, Ctrl or Shift = red, Alt, Command or Meta = blue, one of each = yellow), the Lichess brush colors and transparency, drawing again to remove, the saving to `[%cal]` and `[%csl]` in the PGN, temporary shapes on session and game boards, and the touch tool buttons.
+2. **Move annotations** (prompt 12): the colored badge on the destination square of the move, the colored background on annotated moves in the move list, and their meaning and colors (`??` red = blunder, `?` amber = mistake, `?!` blue, `!?` purple, `!` green = good move, `!!` teal = brilliant), the current-move ring on top, and the "Show move annotations" toggle.
+3. **The board itself:** the Lichess blue squares, the merida pieces, the coordinates, and the last-move highlight.
+
+The redesign may restyle the cards, text and buttons around the board, but must not touch the board component's behavior or these colors.
+

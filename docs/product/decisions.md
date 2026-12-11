@@ -16,3 +16,4 @@ Do not change without asking the owner.
 - Board and pieces use the `chessground` package (Lichess) and its default `cburnett` piece CSS. Because it is GPL, the project source stays public under a GPL-compatible license.
 - Comment threads are private: a student sees only their own comments and the coach's replies to them, never other students' comments. The coach sees all comments on their studies. (Enforced in RLS by migration 0004.)
 - Board look: the Lichess "blue" board colors with the "merida" piece set. Move annotations (!, ?, ?? and so on) show as colored badges on the board and as colored backgrounds in the move list. The evaluation bar and the overall advantage are engine output, so they are for the coach only.
+

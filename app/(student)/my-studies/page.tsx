@@ -2,6 +2,16 @@ import Link from "next/link";
 import { getStudentStudiesPageData } from "@/src/lib/data/students";
 import { isUuid } from "@/src/lib/data/studies";
 import { formatRelativeTime } from "@/src/lib/time";
+import {
+  ButtonLink,
+  Card,
+  EmptyState,
+  PageContainer,
+  PageHeader,
+  Pill,
+  SegmentedLinks,
+  type PillCategory,
+} from "@/src/components/ui";
 
 export const instant = false;
 
@@ -27,97 +37,110 @@ export default async function MyStudiesPage({
     ? data.studies.filter((study) => study.categoryId === selectedCategory)
     : data.studies;
 
+  const filters = [
+    { label: "All", href: "/my-studies", active: !selectedCategory },
+    ...data.categories.map((category) => ({
+      label: category.name,
+      href: `/my-studies?category=${category.id}`,
+      active: category.id === selectedCategory,
+    })),
+  ];
+
   return (
-    <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6">
-      <h1 className="text-[28px] font-semibold">My studies</h1>
-      {data.categories.length > 0 && (
-        <nav
-          aria-label="Filter by category"
-          className="mt-5 flex gap-2 overflow-x-auto pb-2"
-        >
-          <CategoryChip href="/my-studies" active={!selectedCategory} label="All" />
-          {data.categories.map((category) => (
-            <CategoryChip
-              key={category.id}
-              href={`/my-studies?category=${category.id}`}
-              active={category.id === selectedCategory}
-              label={category.name}
-            />
-          ))}
-        </nav>
-      )}
+    <PageContainer width="1100" className="student-studies-page">
+      <PageHeader
+        title={
+          <>
+            <span className="student-studies-title__desktop">My studies</span>
+            <span className="student-studies-title__phone">
+              {data.studies.length === 0
+                ? "My studies"
+                : `Welcome back, ${data.studentName.split(/\s+/)[0]}.`}
+            </span>
+          </>
+        }
+        subtitle="Pick up where you left off."
+        actions={
+          data.categories.length > 0 ? (
+            <SegmentedLinks label="Filter by category" options={filters} />
+          ) : undefined
+        }
+      />
 
       {studies.length > 0 ? (
-        <div className="mt-5 grid gap-4 lg:grid-cols-3">
-          {studies.map((study) => (
-            <Link
-              key={study.id}
-              href={`/my-studies/${study.id}/chapters`}
-              className="group min-h-44 rounded-xl border border-border bg-panel p-5 outline-none transition-colors hover:border-accent/60 focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-                {study.categoryName ?? "Uncategorized"}
-              </p>
-              <h2 className="mt-3 text-lg font-semibold text-text group-hover:text-accent">
-                {study.title}
-              </h2>
-              <p className="mt-2 text-sm text-text-muted">
-                {study.chapterCount}{" "}
-                {study.chapterCount === 1 ? "chapter" : "chapters"} · updated{" "}
-                {formatRelativeTime(study.updatedAt)}
-              </p>
-              <p className="mt-3 text-sm text-text-soft">
-                {study.lastViewedAt
-                  ? `Last viewed ${formatRelativeTime(study.lastViewedAt)}`
-                  : "New"}
-              </p>
-            </Link>
-          ))}
-        </div>
+        <>
+          <h2 className="student-study-list-heading">All studies</h2>
+          <div className="student-study-grid">
+            {studies.map((study) => (
+              <Card key={study.id} as="article" className="student-study-card">
+                <Link
+                  href={`/my-studies/${study.id}/chapters`}
+                  className="student-study-card__link"
+                >
+                  <div className="student-study-card__heading">
+                    <Pill
+                      category={getPillCategory(study.categoryName)}
+                      className="student-study-card__category"
+                    >
+                      {study.categoryName ?? "Uncategorized"}
+                    </Pill>
+                    {!study.lastViewedAt && (
+                      <Pill className="student-study-card__new">New</Pill>
+                    )}
+                  </div>
+                  <h2 className="student-study-card__title">{study.title}</h2>
+                  <p className="student-study-card__meta">
+                    {study.chapterCount}{" "}
+                    {study.chapterCount === 1 ? "chapter" : "chapters"} ·{" "}
+                    {study.lastViewedAt
+                      ? `viewed ${formatRelativeTime(study.lastViewedAt)}`
+                      : "new"}
+                  </p>
+                  <p className="student-study-card__mobile-meta">
+                    {study.categoryName ?? "Uncategorized"} · {study.chapterCount}{" "}
+                    {study.chapterCount === 1 ? "chapter" : "chapters"}
+                  </p>
+                </Link>
+              </Card>
+            ))}
+          </div>
+        </>
       ) : (
-        <div className="flex min-h-[55vh] flex-col items-center justify-center px-6 text-center">
-          <h2 className="text-2xl font-semibold">
-            {data.studies.length === 0 ? "No studies yet" : "No studies in this category"}
-          </h2>
-          <p className="mt-3 max-w-md text-text-muted">
-            {data.studies.length === 0
-              ? "Your coach has not shared a study with you."
-              : "Choose another category to see your studies."}
-          </p>
-          {data.studies.length > 0 && (
-            <Link
-              href="/my-studies"
-              className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-panel-2 px-5 text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              Show all studies
-            </Link>
-          )}
-        </div>
+        <EmptyState
+          className="student-empty-state"
+          title={
+            data.studies.length === 0
+              ? "No studies yet"
+              : "No studies in this category"
+          }
+          description={
+            data.studies.length === 0
+              ? "Your coach has not shared a study with you. When they do, it will show up here."
+              : "Choose another category to see your studies."
+          }
+          action={
+            data.studies.length > 0 ? (
+              <ButtonLink href="/my-studies" variant="secondary">
+                Show all studies
+              </ButtonLink>
+            ) : undefined
+          }
+        />
       )}
-    </main>
+    </PageContainer>
   );
 }
 
-function CategoryChip({
-  href,
-  active,
-  label,
-}: {
-  href: string;
-  active: boolean;
-  label: string;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-        active
-          ? "border-accent bg-accent text-accent-text"
-          : "border-border bg-panel-2 text-text-soft hover:text-text"
-      }`}
-    >
-      {label}
-    </Link>
-  );
+function getPillCategory(category: string | null): PillCategory | undefined {
+  const normalized = category?.toLowerCase();
+  if (
+    normalized === "opening" ||
+    normalized === "tactics" ||
+    normalized === "endgame" ||
+    normalized === "middlegame" ||
+    normalized === "strategy"
+  ) {
+    return normalized;
+  }
+  return undefined;
 }

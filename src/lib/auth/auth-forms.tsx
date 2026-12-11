@@ -7,37 +7,55 @@ import {
   forgotPasswordAction,
   signInAction,
 } from "@/src/lib/auth/actions";
+import Link from "next/link";
+import { Alert, Button, Field } from "@/src/components/ui";
 
 type ActionState = { error?: string; success?: boolean } | null;
 
-export function LoginForm() {
+export function LoginForm({ showForgotPassword = true }: { showForgotPassword?: boolean }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     async (_state, formData) => signInAction(formData),
     null,
   );
 
   return (
-    <form action={formAction} className='flex flex-col gap-4'>
+    <form action={formAction} className="auth-form">
       {state?.error && <ErrorMessage message={state.error} />}
       <Field
-        label='Email'
-        name='email'
-        type='email'
-        placeholder='you@example.com'
+        label="Email"
+        inputProps={{
+          name: "email",
+          type: "email",
+          placeholder: "you@example.com",
+          autoComplete: "email",
+          required: true,
+        }}
       />
       <Field
-        label='Password'
-        name='password'
-        type='password'
-        placeholder='Your password'
+        label="Password"
+        inputProps={{
+          name: "password",
+          type: "password",
+          placeholder: "Your password",
+          autoComplete: "current-password",
+          required: true,
+          maxLength: 128,
+        }}
       />
-      <button
+      {showForgotPassword && (
+        <Link href="/forgot-password" className="auth-form__link">
+          Forgot password?
+        </Link>
+      )}
+      <Button
+        variant="primary"
+        size="46"
         type='submit'
         disabled={pending}
-        className='h-11.5 rounded-lg bg-accent font-semibold text-accent-text disabled:opacity-60'
+        className="auth-form__button"
       >
         {pending ? "Signing in..." : "Sign in"}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -45,35 +63,39 @@ export function LoginForm() {
 export function DemoButtons() {
   return (
     <>
-      <div className='my-4 flex items-center gap-3 text-sm text-text-muted'>
-        <div className='h-px flex-1 bg-border' />
+      <div className="auth-demo-divider">
+        <div />
         <span>or</span>
-        <div className='h-px flex-1 bg-border' />
+        <div />
       </div>
-      <div className='grid grid-cols-2 gap-3'>
+      <div className="auth-demo-buttons">
         <form
           action={async () => {
             await demoSignInAction("coach");
           }}
         >
-          <button
+          <Button
+            variant="secondary"
+            size="46"
             type='submit'
-            className='h-[46px] w-full rounded-lg bg-panel-2 text-text'
+            className="w-full"
           >
             Try as coach
-          </button>
+          </Button>
         </form>
         <form
           action={async () => {
             await demoSignInAction("student");
           }}
         >
-          <button
+          <Button
+            variant="secondary"
+            size="46"
             type='submit'
-            className='h-[46px] w-full rounded-lg bg-panel-2 text-text'
+            className="w-full"
           >
             Try as student
-          </button>
+          </Button>
         </form>
       </div>
     </>
@@ -87,26 +109,32 @@ export function ForgotPasswordForm() {
   );
 
   return (
-    <form action={formAction} className='flex flex-col gap-4'>
+    <form action={formAction} className="auth-form">
       {state?.success && (
-        <div role='status' className='rounded-lg border border-accent/40 bg-panel-2 px-4 py-3 text-sm text-text-soft'>
+        <div role="status" className="auth-form__feedback">
           If an account exists for that email, a reset link has been sent.
         </div>
       )}
       {state?.error && <ErrorMessage message={state.error} />}
       <Field
-        label='Email'
-        name='email'
-        type='email'
-        placeholder='you@example.com'
+        label="Email"
+        inputProps={{
+          name: "email",
+          type: "email",
+          placeholder: "you@example.com",
+          autoComplete: "email",
+          required: true,
+        }}
       />
-      <button
+      <Button
+        variant="primary"
+        size="46"
         type='submit'
         disabled={pending}
-        className='h-[46px] rounded-lg bg-accent font-semibold text-accent-text disabled:opacity-60'
+        className="auth-form__button"
       >
         {pending ? "Sending..." : "Send reset link"}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -124,73 +152,41 @@ export function AcceptInviteForm({
   );
 
   return (
-    <form action={formAction} className='flex flex-col gap-4'>
+    <form action={formAction} className="auth-form">
       {state?.error && <ErrorMessage message={state.error} />}
-      <label className='flex flex-col gap-2 text-[15px] text-text-soft'>
-        Email
-        <input
-          readOnly
-          value={email}
-          className='h-[46px] rounded-lg border border-border bg-panel px-4 text-text-muted'
-        />
-      </label>
       <Field
-        label='Create password'
-        name='password'
-        type='password'
-        placeholder='At least 8 characters'
-        minLength={8}
-        maxLength={128}
+        label="Email"
+        inputProps={{
+          readOnly: true,
+          value: email,
+          autoComplete: "email",
+        }}
       />
-      <button
+      <Field
+        label="Create password"
+        inputProps={{
+          name: "password",
+          type: "password",
+          placeholder: "At least 8 characters",
+          autoComplete: "new-password",
+          required: true,
+          minLength: 8,
+          maxLength: 128,
+        }}
+      />
+      <Button
+        variant="primary"
+        size="46"
         type='submit'
         disabled={pending}
-        className='h-[46px] rounded-lg bg-accent font-semibold text-accent-text disabled:opacity-60'
+        className="auth-form__button"
       >
         {pending ? "Creating account..." : "Create account"}
-      </button>
+      </Button>
     </form>
   );
 }
 
-function Field({
-  label,
-  name,
-  type,
-  placeholder,
-  minLength,
-  maxLength,
-}: {
-  label: string;
-  name: string;
-  type: string;
-  placeholder: string;
-  minLength?: number;
-  maxLength?: number;
-}) {
-  return (
-    <label className='flex flex-col gap-2 text-[15px] text-text-soft'>
-      {label}
-      <input
-        required
-        name={name}
-        type={type}
-        minLength={minLength}
-        maxLength={maxLength ?? (type === "password" ? 128 : undefined)}
-        placeholder={placeholder}
-        className='h-[46px] rounded-lg border border-border bg-panel px-4 text-text outline-none placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent'
-      />
-    </label>
-  );
-}
-
 function ErrorMessage({ message }: { message: string }) {
-  return (
-    <div
-      role='alert'
-      className='rounded-lg border border-error-border bg-error-bg px-4 py-3 text-sm text-text'
-    >
-      {message}
-    </div>
-  );
+  return <Alert title="Please check the form" message={message} />;
 }
