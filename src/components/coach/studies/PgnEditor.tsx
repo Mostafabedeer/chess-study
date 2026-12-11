@@ -317,6 +317,10 @@ function EditorContent({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && keyboardOpen) {
+        setKeyboardOpen(false);
+        return;
+      }
       const target = event.target;
       if (
         target instanceof HTMLElement &&
@@ -363,7 +367,7 @@ function EditorContent({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [lastPath, moveNext, movePrevious, moveVariation, selectFirst]);
+  }, [keyboardOpen, lastPath, moveNext, movePrevious, moveVariation, selectFirst]);
 
   function onBoardMove(from: Square, to: Square): boolean {
     const result = playEditorMove(state.tree, state.currentPath, from, to);

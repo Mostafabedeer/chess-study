@@ -10,6 +10,14 @@ games, and run sessions. Students see only their assigned studies.
 - Supabase Postgres and Auth, using `@supabase/ssr`
 - `chess.js`, `chessground`, and Stockfish WASM
 
+## Design system
+
+The app uses the shared midnight design system: deep navy surfaces, periwinkle
+accents, Newsreader headings, Inter text, and reusable controls from
+`src/components/ui/`. Tokens live in `docs/design/tokens.md`; responsive rules
+and intentional differences from the reference images are documented in
+`docs/design/responsive.md` and `docs/design/changes.md`.
+
 ## Run locally
 
 Requirements: Node.js 20.9 or later and npm.

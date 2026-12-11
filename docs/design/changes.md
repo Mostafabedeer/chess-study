@@ -6,7 +6,6 @@ Keep this list up to date. Add a line for every screen you change on purpose.
 
 | Screen | What changed | Updated PNG? |
 | --- | --- | --- |
-| (example) Study editor | Moved the comment box above the move list | no |
 | App navigation | Redesigned as a floating midnight navbar; board screens reserve its 72px slot | no |
 | Auth, student lists, settings and About | Restyled with shared midnight components while preserving routes, actions and existing account layouts; progress/resume indicators are not shown because the current schema does not store them | no |
 | Coach dashboard | Added the Today action list, stat cards and recent-comment panel using existing dashboard data and routes | no |
