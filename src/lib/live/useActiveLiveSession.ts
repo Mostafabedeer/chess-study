@@ -3,32 +3,45 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/supabase/client";
 import { LIVE_SESSION_IDLE_MS, type StudentLiveSessionSummary } from "./types";
+import {
+  getNotificationAvailability,
+  getNotificationMessage,
+} from "./notification-feedback";
 
 const NOTIFICATION_PREFERENCE = "chessstudy-live-notifications";
+const ACTIVE_SESSION_REFRESH_MS = 15_000;
 
 export function useActiveLiveSession(studentId: string) {
   const [session, setSession] = useState<StudentLiveSessionSummary | null>(null);
   const [endedMessage, setEndedMessage] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState("");
 
   const enableNotifications = useCallback(async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) return;
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setNotificationMessage(getNotificationMessage("unsupported"));
+      return;
+    }
+
     let permission = Notification.permission;
-    const alreadyAsked =
-      window.localStorage.getItem(NOTIFICATION_PREFERENCE) === "asked";
-    if (permission === "default" && !alreadyAsked) {
+    if (permission === "default") {
       try {
         permission = await Notification.requestPermission();
       } catch {
-        permission = "denied";
+        setNotificationMessage(getNotificationMessage("unsupported"));
+        return;
       }
     }
-    const enabled = permission === "granted";
-    window.localStorage.setItem(
-      NOTIFICATION_PREFERENCE,
-      enabled ? "enabled" : "asked",
-    );
+
+    const availability = getNotificationAvailability(true, permission);
+    const enabled = availability === "enabled";
+    if (enabled) {
+      window.localStorage.setItem(NOTIFICATION_PREFERENCE, "enabled");
+    } else {
+      window.localStorage.removeItem(NOTIFICATION_PREFERENCE);
+    }
     setNotificationsEnabled(enabled);
+    setNotificationMessage(getNotificationMessage(availability));
   }, []);
 
   useEffect(() => {
@@ -36,6 +49,7 @@ export function useActiveLiveSession(studentId: string) {
     let active = true;
     let currentSession: StudentLiveSessionSummary | null = null;
     let endedTimer: number | null = null;
+    let refreshSequence = 0;
     const supabase = createClient();
     const notificationPreferenceTimer = window.setTimeout(() => {
       setNotificationsEnabled(
@@ -104,8 +118,9 @@ export function useActiveLiveSession(studentId: string) {
     };
 
     const refresh = async (showEnded: boolean) => {
+      const sequence = ++refreshSequence;
       const next = await loadActiveSession();
-      if (!active) return;
+      if (!active || sequence !== refreshSequence) return;
       if (next === undefined) return;
       if (next) {
         const isNewSession = currentSession?.id !== next.id;
@@ -163,28 +178,39 @@ export function useActiveLiveSession(studentId: string) {
       .catch(() => console.error("Could not connect to live-session updates."));
     void refresh(false);
 
-    const expiryTimer = window.setInterval(() => {
-      if (
-        currentSession &&
-        Date.now() - Date.parse(currentSession.updatedAt) >= LIVE_SESSION_IDLE_MS
-      ) {
-        currentSession = null;
-        setSession(null);
-        setEndedMessage(true);
-        endedTimer = window.setTimeout(() => setEndedMessage(false), 6000);
-      }
-    }, 60_000);
+    const refreshVisibleSession = () => {
+      if (!document.hidden) void refresh(true);
+    };
+    const visibilityHandler = () => {
+      if (document.visibilityState === "visible") void refresh(true);
+    };
+    const refreshTimer = window.setInterval(
+      () => void refresh(true),
+      ACTIVE_SESSION_REFRESH_MS,
+    );
+    window.addEventListener("focus", refreshVisibleSession);
+    window.addEventListener("online", refreshVisibleSession);
+    document.addEventListener("visibilitychange", visibilityHandler);
 
     return () => {
       active = false;
       window.clearTimeout(notificationPreferenceTimer);
-      window.clearInterval(expiryTimer);
+      window.clearInterval(refreshTimer);
+      window.removeEventListener("focus", refreshVisibleSession);
+      window.removeEventListener("online", refreshVisibleSession);
+      document.removeEventListener("visibilitychange", visibilityHandler);
       if (endedTimer !== null) window.clearTimeout(endedTimer);
       void supabase.removeChannel(channel);
     };
   }, [studentId]);
 
-  return { session, endedMessage, notificationsEnabled, enableNotifications };
+  return {
+    session,
+    endedMessage,
+    notificationsEnabled,
+    notificationMessage,
+    enableNotifications,
+  };
 }
 
 function showBrowserNotification(session: StudentLiveSessionSummary) {

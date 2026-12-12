@@ -8,11 +8,13 @@ export default function StudentLiveBanner({
   session,
   endedMessage,
   notificationsEnabled,
+  notificationMessage,
   onEnableNotifications,
 }: {
   session: StudentLiveSessionSummary | null;
   endedMessage: boolean;
   notificationsEnabled: boolean;
+  notificationMessage: string;
   onEnableNotifications: () => void;
 }) {
   const [now, setNow] = useState(0);
@@ -39,6 +41,11 @@ export default function StudentLiveBanner({
               {session.coachName} · {session.studyTitle} · started{" "}
               {formatStartedAt(session.startedAt, now)}
             </p>
+            {notificationMessage && (
+              <p className="text-sm text-text-muted" role="status">
+                {notificationMessage}
+              </p>
+            )}
           </div>
           <ButtonLink href={`/live/${session.id}`} size="44">
             Join session

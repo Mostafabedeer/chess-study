@@ -16,8 +16,13 @@ export default function StudentNavigation({
   demoMode: boolean;
 }) {
   const pathname = usePathname();
-  const { session, endedMessage, notificationsEnabled, enableNotifications } =
-    useActiveLiveSession(studentId);
+  const {
+    session,
+    endedMessage,
+    notificationsEnabled,
+    notificationMessage,
+    enableNotifications,
+  } = useActiveLiveSession(studentId);
 
   useEffect(() => {
     if (!studentId) return;
@@ -37,6 +42,7 @@ export default function StudentNavigation({
         session={session}
         endedMessage={endedMessage}
         notificationsEnabled={notificationsEnabled}
+        notificationMessage={notificationMessage}
         onEnableNotifications={enableNotifications}
       />
     </>

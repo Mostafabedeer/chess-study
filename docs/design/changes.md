@@ -11,7 +11,7 @@ Keep this list up to date. Add a line for every screen you change on purpose.
 | Studies                | Added the active-session resume banner | no |
 | Student management     | Added live-session start/resume to the selected student panel | no |
 | Coach session mode     | Added live status, sharing and end controls around the existing board | no |
-| Student pages          | Added the active-session banner and LIVE navigation indicator | no |
+| Student pages          | Added the active-session banner, notification-permission feedback and LIVE navigation indicator | no |
 | Student live session   | Added the student-only synchronized board, local study controls and comments panel | no |
 
 Rule for the AI assistant: when a prompt touches one of these screens, keep the current layout and only add what the prompt asks for.
