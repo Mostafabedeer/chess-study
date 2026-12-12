@@ -5,6 +5,10 @@ export interface LiveSessionRouteData {
   chapterId: string | null;
 }
 
+export function shouldShowStudentLiveBanner(pathname: string): boolean {
+  return !/^\/live\/[^/]+\/?$/.test(pathname);
+}
+
 export function getLiveSessionHref(session: LiveSessionRouteData): string {
   const params = new URLSearchParams({ student: session.studentId });
   if (session.chapterId) params.set("chapter", session.chapterId);

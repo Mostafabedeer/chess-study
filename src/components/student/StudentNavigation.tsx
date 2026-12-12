@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import AppNav from "@/src/components/navigation/AppNav";
 import StudentLiveBanner from "@/src/components/student/StudentLiveBanner";
+import { shouldShowStudentLiveBanner } from "@/src/lib/live/routes";
 import { useActiveLiveSession } from "@/src/lib/live/useActiveLiveSession";
 
 export default function StudentNavigation({
@@ -38,13 +39,15 @@ export default function StudentNavigation({
         demoMode={demoMode}
         liveActive={Boolean(session)}
       />
-      <StudentLiveBanner
-        session={session}
-        endedMessage={endedMessage}
-        notificationsEnabled={notificationsEnabled}
-        notificationMessage={notificationMessage}
-        onEnableNotifications={enableNotifications}
-      />
+      {shouldShowStudentLiveBanner(pathname) && (
+        <StudentLiveBanner
+          session={session}
+          endedMessage={endedMessage}
+          notificationsEnabled={notificationsEnabled}
+          notificationMessage={notificationMessage}
+          onEnableNotifications={enableNotifications}
+        />
+      )}
     </>
   );
 }
