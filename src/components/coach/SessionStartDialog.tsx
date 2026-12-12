@@ -6,6 +6,7 @@ import Dialog from "@/src/components/ui/Dialog";
 import Button from "@/src/components/ui/Button";
 import { startLiveSession } from "@/src/lib/data/live-session-actions";
 import type { CoachLiveSessionSummary } from "@/src/lib/data/live-sessions";
+import { broadcastLiveSessionStarted } from "@/src/lib/live/channel";
 import { getLiveSessionHref } from "@/src/lib/live/routes";
 
 export interface SessionStudyOption {
@@ -64,6 +65,11 @@ export default function SessionStartDialog({
         if (result.error || !result.id) {
           setError(result.error ?? "Could not start the live session.");
           return;
+        }
+        try {
+          await broadcastLiveSessionStarted(studentId, result.id);
+        } catch {
+          console.error("Could not notify the student about the live session.");
         }
         const params = new URLSearchParams({ student: studentId });
         if (study.chapterId) params.set("chapter", study.chapterId);

@@ -64,6 +64,69 @@ export function createLiveSessionChannel(
   };
 }
 
+export async function broadcastLiveSessionStarted(
+  studentId: string,
+  sessionId: string,
+) {
+  const supabase = createClient();
+  const channel = supabase.channel(`student-live:${studentId}`, {
+    config: { private: true },
+  });
+
+  try {
+    await supabase.realtime.setAuth();
+    await new Promise<void>((resolve, reject) => {
+      let finished = false;
+      let timeout = 0;
+      const finish = (error?: Error) => {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(timeout);
+        if (error) reject(error);
+        else resolve();
+      };
+      timeout = window.setTimeout(
+        () => finish(new Error("Timed out notifying the student.")),
+        5_000,
+      );
+
+      channel.subscribe(async (status, error) => {
+        if (status === "SUBSCRIBED") {
+          try {
+            const sendStatus = await channel.send({
+              type: "broadcast",
+              event: "session_started",
+              payload: { sessionId },
+            });
+            if (sendStatus !== "ok") {
+              throw new Error("Could not send the live-session notification.");
+            }
+            finish();
+          } catch (cause) {
+            finish(
+              cause instanceof Error
+                ? cause
+                : new Error("Could not send the live-session notification."),
+            );
+          }
+          return;
+        }
+        if (
+          status === "CHANNEL_ERROR" ||
+          status === "TIMED_OUT" ||
+          status === "CLOSED"
+        ) {
+          finish(
+            new Error(error?.message ?? "Could not join the notification channel."),
+          );
+        }
+      });
+    });
+  } finally {
+    await supabase.removeChannel(channel);
+  }
+}
+
 export function createStudentLiveSessionChannel(
   sessionId: string,
   studentId: string,

@@ -26,12 +26,13 @@ Goal: during a lesson the student sees, in real time, the board the coach is sho
 - **State of the session** lives in `public.live_sessions` (who, which study, chapter, status, sharing on or off, and the last state snapshot for late joiners).
 - **Live board updates** go through a private Realtime **Broadcast** channel named `session:<session id>`. Access is controlled by RLS policies on `realtime.messages`: only the coach and the student of an active session can join. In Supabase, turn OFF "Allow public access" in Realtime Settings so only private channels exist.
 - **Who is connected** uses **Presence** on the same channel (coach online, student online, student detached).
-- **The student's notification** uses Realtime **Postgres Changes** on `live_sessions` filtered by the student's id, plus a query on every page load.
+- **The student's notification** uses a private Realtime **Broadcast** on the student's notification topic, with **Postgres Changes** on `live_sessions` and a query on every page load as additional refresh paths.
 
 ### Channel events
 
 | Event           | From    | Payload                                                                                                                                                                                                                                       |
 | --------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session_started` | coach | `sessionId`; sent on the student's notification topic |
 | `state`         | coach   | `seq`, `chapterId`, `path` (the move position in the chapter tree), `fen`, `lastMove`, `orientation`, `shapes` (arrows and circles with color), `badge` (square and symbol), `tempLine` (SAN list when the coach plays free moves), `sharing` |
 | `request_state` | student | none; the coach answers with a `state`                                                                                                                                                                                                        |
 | `ended`         | coach   | `reason`                                                                                                                                                                                                                                      |

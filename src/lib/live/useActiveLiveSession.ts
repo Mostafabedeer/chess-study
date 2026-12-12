@@ -135,6 +135,9 @@ export function useActiveLiveSession(studentId: string) {
     const channel = supabase.channel(`student-live:${studentId}`, {
       config: { private: true },
     });
+    channel.on("broadcast", { event: "session_started" }, () => {
+      void refresh(false);
+    });
     channel.on(
       "postgres_changes",
       {
