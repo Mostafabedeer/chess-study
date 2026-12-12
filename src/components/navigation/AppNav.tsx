@@ -18,12 +18,16 @@ export default function AppNav({
   demoMode = false,
   newCommentCount = 0,
   liveActive = false,
+  notificationsEnabled = false,
+  onEnableNotifications,
 }: {
   role: "coach" | "student";
   name: string;
   demoMode?: boolean;
   newCommentCount?: number;
   liveActive?: boolean;
+  notificationsEnabled?: boolean;
+  onEnableNotifications?: () => void;
 }) {
   const pathname = usePathname();
   const mobileLinks =
@@ -111,7 +115,13 @@ export default function AppNav({
         </>
       )}
 
-      <MobileNavigationMenu role={role} name={name} links={mobileLinks}>
+      <MobileNavigationMenu
+        role={role}
+        name={name}
+        links={mobileLinks}
+        notificationsEnabled={notificationsEnabled}
+        onEnableNotifications={onEnableNotifications}
+      >
         {role === "student" && !demoMode && (
           <SignOutForm className="app-nav__signout" />
         )}

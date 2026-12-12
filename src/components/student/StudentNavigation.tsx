@@ -38,6 +38,8 @@ export default function StudentNavigation({
         name={name}
         demoMode={demoMode}
         liveActive={Boolean(session)}
+        notificationsEnabled={notificationsEnabled}
+        onEnableNotifications={enableNotifications}
       />
       {shouldShowStudentLiveBanner(pathname) && (
         <StudentLiveBanner
