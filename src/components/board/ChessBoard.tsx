@@ -21,6 +21,7 @@ import {
   nagToSymbol,
   type MoveQualitySymbol,
 } from "@/src/lib/chess/annotations";
+import { getClearedShapesAfterClick } from "./annotation-shapes";
 import "chessground/assets/chessground.base.css";
 import "./chess-board.css";
 
@@ -251,6 +252,18 @@ export default function ChessBoard({
   function rememberShiftDraw(event: React.MouseEvent<HTMLDivElement>) {
     drawingBrushRef.current = null;
     drawingGestureRef.current = event.button === 2 || event.shiftKey;
+    if (drawing === "save") {
+      const clearedShapes = getClearedShapesAfterClick(
+        userShapesRef.current,
+        event.button,
+        event.shiftKey,
+      );
+      if (clearedShapes) {
+        userShapesRef.current = clearedShapes;
+        ground.current?.set({ drawable: { shapes: clearedShapes } });
+        onShapesChangeRef.current?.(clearedShapes);
+      }
+    }
     if (drawing === "off" || event.button !== 0 || !event.shiftKey) return;
     const from = squareAt(event.clientX, event.clientY);
     if (!from) return;

@@ -11,12 +11,14 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PieceSymbol, Square } from "chess.js";
+import type { DrawShape } from "chessground/draw";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import EnginePanel from "@/src/components/board/EnginePanel";
 
 import BoardStage from "@/src/components/board/BoardStage";
 import MoveList from "@/src/components/board/MoveList";
 import {
+  getLiveSessionShapes,
   getPgnAnnotationsFromShapes,
   getPgnNodeShapes,
 } from "@/src/components/board/annotation-shapes";
@@ -341,6 +343,7 @@ function SessionBoardContent({
       currentPath: tree.moves.length > 0 ? [0] : null,
     }),
   );
+  const [rootShapes, setRootShapes] = useState<DrawShape[]>([]);
   const tree = state.tree;
   const currentPath = state.currentPath;
   const [orientation, setOrientation] = useState<"white" | "black">(
@@ -369,18 +372,14 @@ function SessionBoardContent({
       fen: currentNode?.fen ?? tree.initialFen,
       lastMove: currentNode ? [currentNode.from, currentNode.to] : null,
       orientation,
-      shapes: getPgnNodeShapes(currentNode).map((shape) => ({
-        orig: shape.orig,
-        ...(shape.dest ? { dest: shape.dest } : {}),
-        brush: shape.brush ?? "green",
-      })),
+      shapes: getLiveSessionShapes(currentNode, rootShapes),
       badge:
         currentNode?.to && quality
           ? { square: currentNode.to, symbol: quality }
           : null,
       tempLine: livePath.tempLine,
     };
-  }, [chapter.id, currentNode, currentPath, initialTree, orientation, tree]);
+  }, [chapter.id, currentNode, currentPath, initialTree, orientation, rootShapes, tree]);
   const firstPath = useMemo<PgnPath | null>(
     () => (tree.moves.length > 0 ? [0] : null),
     [tree.moves.length],
@@ -640,20 +639,28 @@ function SessionBoardContent({
             lastMove={currentNode ? [currentNode.from, currentNode.to] : null}
             annotationSquare={currentNode?.to}
             moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
-            shapes={getPgnNodeShapes(currentNode)}
-            drawing={currentNode && saveState !== 'conflict' ? 'save' : 'off'}
+            shapes={currentNode ? getPgnNodeShapes(currentNode) : rootShapes}
+            drawing={
+              saveState !== 'conflict' && (currentNode || onLiveState)
+                ? 'save'
+                : 'off'
+            }
             positionKey={currentPath?.join('.') ?? 'start'}
             symbolsHostId='board-symbol-tools'
             showSymbols={saveState !== 'conflict'}
             moveNags={currentNode?.nags ?? []}
             legalDests={legalDests}
             onMove={applyMove}
-            onShapesChange={(shapes) =>
-              dispatch({
-                type: 'annotations',
-                ...getPgnAnnotationsFromShapes(shapes),
-              })
-            }
+            onShapesChange={(shapes) => {
+              if (currentNode) {
+                dispatch({
+                  type: 'annotations',
+                  ...getPgnAnnotationsFromShapes(shapes),
+                });
+              } else if (onLiveState) {
+                setRootShapes(shapes);
+              }
+            }}
             onToggleSymbol={(nag) => dispatch({ type: 'toggle-nag', nag })}
             viewOnly={saveState === 'conflict'}
           />

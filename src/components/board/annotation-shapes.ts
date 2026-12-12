@@ -19,6 +19,25 @@ export function getPgnNodeShapes(node: PgnNode | null): DrawShape[] {
   ];
 }
 
+export function getLiveSessionShapes(
+  node: PgnNode | null,
+  rootShapes: DrawShape[],
+) {
+  return (node ? getPgnNodeShapes(node) : rootShapes).map((shape) => ({
+    orig: shape.orig,
+    ...(shape.dest ? { dest: shape.dest } : {}),
+    brush: shape.brush ?? "green",
+  }));
+}
+
+export function getClearedShapesAfterClick(
+  shapes: DrawShape[],
+  button: number,
+  shiftKey: boolean,
+): DrawShape[] | null {
+  return button === 0 && !shiftKey && shapes.length > 0 ? [] : null;
+}
+
 export function getPgnAnnotationsFromShapes(shapes: DrawShape[]) {
   const arrows: PgnNode["arrows"] = [];
   const highlights: PgnNode["highlights"] = [];
