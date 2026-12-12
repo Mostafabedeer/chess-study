@@ -40,7 +40,9 @@ import {
   validateLiveStateMessage,
 } from "@/src/lib/live/validate";
 import {
+  acceptLiveSnapshot,
   LIVE_STATE_RESYNC_MS,
+  normalizeLiveSnapshotPath,
   shouldResyncLiveState,
 } from "@/src/lib/live/state-sync";
 
@@ -105,15 +107,14 @@ export default function StudentLiveSessionPage({
   const safeInitialState = useMemo(() => {
     if (!initialState) return null;
     const parsed = parsedChapters.get(initialState.chapterId);
-    if (!parsed?.ok) return null;
-    const node = initialState.path
+    const node = parsed?.ok && initialState.path
       ? getNodeForPath(parsed.tree, initialState.path)
       : null;
-    if (initialState.path && !node) return null;
-    if (initialState.tempLine.length === 0 && node && node.fen !== initialState.fen) {
-      return null;
-    }
-    return initialState;
+    const pathIsUsable = initialState.path === null || Boolean(
+      node &&
+      (initialState.tempLine.length > 0 || node.fen === initialState.fen),
+    );
+    return normalizeLiveSnapshotPath(initialState, pathIsUsable);
   }, [initialState, parsedChapters]);
   const [liveState, setLiveState] = useState<LiveStatePayload | null>(safeInitialState);
   const liveStateRef = useRef<LiveStatePayload | null>(safeInitialState);
@@ -124,10 +125,10 @@ export default function StudentLiveSessionPage({
   const [sharing, setSharing] = useState(initialSharing);
   const [detached, setDetached] = useState(false);
   const [localChapterId, setLocalChapterId] = useState(
-    initialState?.chapterId ?? initialChapterId ?? chapters[0]?.id ?? "",
+    safeInitialState?.chapterId ?? initialChapterId ?? chapters[0]?.id ?? "",
   );
   const [localPath, setLocalPath] = useState<PgnPath | null>(
-    initialState?.path ?? null,
+    safeInitialState?.path ?? null,
   );
   const [presence, setPresence] = useState<LivePresence[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<
@@ -150,27 +151,34 @@ export default function StudentLiveSessionPage({
       onState(message: unknown) {
         const next = validateLiveStateMessage(message, coachId, chapterIds);
         if (!next) return;
-        lastStateSyncAtRef.current = Date.now();
         if (next.sharing === false) {
           if (next.seq !== undefined && next.seq < sequenceRef.current) return;
           if (next.seq !== undefined) sequenceRef.current = next.seq;
           setSharing(false);
+          lastStateSyncAtRef.current = Date.now();
           return;
         }
-        if (next.seq <= sequenceRef.current) return;
-        const chapter = chapterById.get(next.chapterId);
         const parsed = parsedChapters.get(next.chapterId);
-        if (!chapter || !parsed?.ok) return;
-        if (next.path !== null && !getNodeForPath(parsed.tree, next.path)) return;
-        const node = next.path ? getNodeForPath(parsed.tree, next.path) : null;
-        if (next.tempLine.length === 0 && node && node.fen !== next.fen) return;
-        sequenceRef.current = next.seq;
-        liveStateRef.current = next;
-        setLiveState(next);
+        const node = parsed?.ok && next.path
+          ? getNodeForPath(parsed.tree, next.path)
+          : null;
+        const pathIsUsable = next.path === null || Boolean(
+          node && (next.tempLine.length > 0 || node.fen === next.fen),
+        );
+        const accepted = acceptLiveSnapshot(
+          next,
+          sequenceRef.current,
+          pathIsUsable,
+        );
+        if (!accepted) return;
+        sequenceRef.current = accepted.seq;
+        liveStateRef.current = accepted;
+        setLiveState(accepted);
         setSharing(true);
+        lastStateSyncAtRef.current = Date.now();
         if (!detachedRef.current) {
-          setLocalChapterId(next.chapterId);
-          setLocalPath(next.path);
+          setLocalChapterId(accepted.chapterId);
+          setLocalPath(accepted.path);
         }
       },
       onEnded(message: unknown) {
@@ -192,34 +200,37 @@ export default function StudentLiveSessionPage({
         if (record.sharing === false) setSharing(false);
         else if (record.sharing === true) setSharing(true);
         const snapshot = validateLiveState(record.state, chapterIds);
-        if (snapshot?.sharing && snapshot.seq > sequenceRef.current) {
+        if (snapshot?.sharing) {
           const parsed = parsedChapters.get(snapshot.chapterId);
           const node = parsed?.ok && snapshot.path
             ? getNodeForPath(parsed.tree, snapshot.path)
             : null;
-          if (
-            parsed?.ok &&
-            (snapshot.path === null || node) &&
-            (snapshot.tempLine.length > 0 || !node || node.fen === snapshot.fen)
-          ) {
-            lastStateSyncAtRef.current = Date.now();
-            sequenceRef.current = snapshot.seq;
-            liveStateRef.current = snapshot;
-            setLiveState(snapshot);
-            if (!detachedRef.current) {
-              setLocalChapterId(snapshot.chapterId);
-              setLocalPath(snapshot.path);
-            }
+          const pathIsUsable = snapshot.path === null || Boolean(
+            node && (snapshot.tempLine.length > 0 || node.fen === snapshot.fen),
+          );
+          const accepted = acceptLiveSnapshot(
+            snapshot,
+            sequenceRef.current,
+            pathIsUsable,
+          );
+          if (!accepted) return;
+          lastStateSyncAtRef.current = Date.now();
+          sequenceRef.current = accepted.seq;
+          liveStateRef.current = accepted;
+          setLiveState(accepted);
+          if (!detachedRef.current) {
+            setLocalChapterId(accepted.chapterId);
+            setLocalPath(accepted.path);
           }
         }
       },
     }),
-    [chapterById, chapterIds, coachId, parsedChapters],
+    [chapterIds, coachId, parsedChapters],
   );
 
   useEffect(() => {
     let active = true;
-    lastStateSyncAtRef.current = Date.now();
+    if (safeInitialState) lastStateSyncAtRef.current = Date.now();
     const channel = createStudentLiveSessionChannel(
       sessionId,
       studentId,
@@ -257,7 +268,6 @@ export default function StudentLiveSessionPage({
       ) {
         return;
       }
-      lastStateSyncAtRef.current = Date.now();
       void channel.requestState().then((status) => {
         if (active && status !== "ok") setConnectionStatus("reconnecting");
       }).catch(() => {
@@ -282,7 +292,7 @@ export default function StudentLiveSessionPage({
       channelRef.current = null;
       void channel.close();
     };
-  }, [channelCallbacks, sessionId, studentId, studentName]);
+  }, [channelCallbacks, safeInitialState, sessionId, studentId, studentName]);
 
   useEffect(() => {
     const expiry = window.setInterval(() => {
