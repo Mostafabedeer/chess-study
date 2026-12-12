@@ -1,6 +1,9 @@
 import { createClient } from "@/supabase/client";
 import type { LiveEndedPayload, LivePresence, LiveStateEventPayload } from "./types";
-import { getLiveReconnectDelay } from "./reconnect";
+import {
+  getLiveReconnectDelay,
+  shouldReconnectLiveChannel,
+} from "./reconnect";
 
 export function createLiveSessionChannel(
   sessionId: string,
@@ -16,6 +19,7 @@ export function createLiveSessionChannel(
   let disposed = false;
   let reconnectTimer: number | null = null;
   let reconnectAttempt = 0;
+  let reconnecting = false;
 
   function createChannel() {
     const nextChannel = supabase.channel(`session:${sessionId}`, {
@@ -31,12 +35,25 @@ export function createLiveSessionChannel(
   }
 
   function scheduleReconnect() {
-    if (disposed || reconnectTimer !== null) return;
+    if (disposed || reconnecting || reconnectTimer !== null) return;
     reconnectAttempt += 1;
     reconnectTimer = window.setTimeout(() => {
       reconnectTimer = null;
-      void subscribeToChannel();
+      void reconnectChannel();
     }, getLiveReconnectDelay(reconnectAttempt));
+  }
+
+  async function reconnectChannel() {
+    if (disposed || reconnecting) return;
+    reconnecting = true;
+    const previousChannel = channel;
+    channel = null;
+    try {
+      if (previousChannel) await supabase.removeChannel(previousChannel);
+    } finally {
+      reconnecting = false;
+    }
+    if (!disposed) await subscribeToChannel();
   }
 
   async function subscribeToChannel(throwOnError = false) {
@@ -44,10 +61,10 @@ export function createLiveSessionChannel(
     try {
       await supabase.realtime.setAuth();
       if (disposed) return;
-      channel = createChannel();
-      const currentChannel = channel;
+      const currentChannel = createChannel();
+      channel = currentChannel;
       currentChannel.subscribe(async (status, error) => {
-        if (disposed) return;
+        if (disposed || channel !== currentChannel) return;
         if (status === "SUBSCRIBED") {
           reconnectAttempt = 0;
           if (reconnectTimer !== null) {
@@ -65,11 +82,12 @@ export function createLiveSessionChannel(
               "CHANNEL_ERROR",
               cause instanceof Error ? cause.message : "Could not track presence.",
             );
+            scheduleReconnect();
           }
           return;
         }
         callbacks.onStatus(status, error?.message);
-        if (status === "CLOSED") scheduleReconnect();
+        if (shouldReconnectLiveChannel(status)) scheduleReconnect();
       });
     } catch (cause) {
       callbacks.onStatus(
@@ -194,6 +212,7 @@ export function createStudentLiveSessionChannel(
   let disposed = false;
   let reconnectTimer: number | null = null;
   let reconnectAttempt = 0;
+  let reconnecting = false;
 
   function createChannel() {
     const nextChannel = supabase.channel(`session:${sessionId}`, {
@@ -220,12 +239,25 @@ export function createStudentLiveSessionChannel(
   }
 
   function scheduleReconnect() {
-    if (disposed || reconnectTimer !== null) return;
+    if (disposed || reconnecting || reconnectTimer !== null) return;
     reconnectAttempt += 1;
     reconnectTimer = window.setTimeout(() => {
       reconnectTimer = null;
-      void subscribeToChannel();
+      void reconnectChannel();
     }, getLiveReconnectDelay(reconnectAttempt));
+  }
+
+  async function reconnectChannel() {
+    if (disposed || reconnecting) return;
+    reconnecting = true;
+    const previousChannel = channel;
+    channel = null;
+    try {
+      if (previousChannel) await supabase.removeChannel(previousChannel);
+    } finally {
+      reconnecting = false;
+    }
+    if (!disposed) await subscribeToChannel();
   }
 
   async function subscribeToChannel(throwOnError = false) {
@@ -233,10 +265,10 @@ export function createStudentLiveSessionChannel(
     try {
       await supabase.realtime.setAuth();
       if (disposed) return;
-      channel = createChannel();
-      const currentChannel = channel;
+      const currentChannel = createChannel();
+      channel = currentChannel;
       currentChannel.subscribe(async (status, error) => {
-        if (disposed) return;
+        if (disposed || channel !== currentChannel) return;
         if (status === "SUBSCRIBED") {
           reconnectAttempt = 0;
           if (reconnectTimer !== null) {
@@ -256,16 +288,18 @@ export function createStudentLiveSessionChannel(
               payload: { senderId: studentId },
             });
           } catch (cause) {
+            subscribed = false;
             callbacks.onStatus(
               "CHANNEL_ERROR",
               cause instanceof Error ? cause.message : "Could not join the live session.",
             );
+            scheduleReconnect();
           }
           return;
         }
         subscribed = false;
         callbacks.onStatus(status, error?.message);
-        if (status === "CLOSED") scheduleReconnect();
+        if (shouldReconnectLiveChannel(status)) scheduleReconnect();
       });
     } catch (cause) {
       subscribed = false;

@@ -45,6 +45,7 @@ import {
 } from "@/src/lib/chess/editor";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
+import { getLivePath } from "@/src/lib/live/path";
 import type { LiveStateInput } from "@/src/lib/live/types";
 import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
 import type { Tables } from "@/src/types/database.types";
@@ -361,9 +362,10 @@ function SessionBoardContent({
     currentPath === null ? null : getNodeForPath(tree, currentPath);
   const liveState = useMemo<LiveStateInput>(() => {
     const quality = getMoveQualitySymbol(currentNode?.nags);
+    const livePath = getLivePath(initialTree, tree, currentPath);
     return {
       chapterId: chapter.id,
-      path: currentPath ? [...currentPath] : null,
+      path: livePath.path,
       fen: currentNode?.fen ?? tree.initialFen,
       lastMove: currentNode ? [currentNode.from, currentNode.to] : null,
       orientation,
@@ -376,9 +378,9 @@ function SessionBoardContent({
         currentNode?.to && quality
           ? { square: currentNode.to, symbol: quality }
           : null,
-      tempLine: [],
+      tempLine: livePath.tempLine,
     };
-  }, [chapter.id, currentNode, currentPath, orientation, tree.initialFen]);
+  }, [chapter.id, currentNode, currentPath, initialTree, orientation, tree]);
   const firstPath = useMemo<PgnPath | null>(
     () => (tree.moves.length > 0 ? [0] : null),
     [tree.moves.length],
