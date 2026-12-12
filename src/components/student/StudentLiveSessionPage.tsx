@@ -39,6 +39,10 @@ import {
   validateLiveState,
   validateLiveStateMessage,
 } from "@/src/lib/live/validate";
+import {
+  LIVE_STATE_RESYNC_MS,
+  shouldResyncLiveState,
+} from "@/src/lib/live/state-sync";
 
 interface LiveChapter {
   id: string;
@@ -114,6 +118,7 @@ export default function StudentLiveSessionPage({
   const [liveState, setLiveState] = useState<LiveStatePayload | null>(safeInitialState);
   const liveStateRef = useRef<LiveStatePayload | null>(safeInitialState);
   const sequenceRef = useRef(safeInitialState?.seq ?? -1);
+  const lastStateSyncAtRef = useRef(0);
   const detachedRef = useRef(false);
   const lastActivityAtRef = useRef(updatedAt);
   const [sharing, setSharing] = useState(initialSharing);
@@ -145,6 +150,7 @@ export default function StudentLiveSessionPage({
       onState(message: unknown) {
         const next = validateLiveStateMessage(message, coachId, chapterIds);
         if (!next) return;
+        lastStateSyncAtRef.current = Date.now();
         if (next.sharing === false) {
           if (next.seq !== undefined && next.seq < sequenceRef.current) return;
           if (next.seq !== undefined) sequenceRef.current = next.seq;
@@ -196,6 +202,7 @@ export default function StudentLiveSessionPage({
             (snapshot.path === null || node) &&
             (snapshot.tempLine.length > 0 || !node || node.fen === snapshot.fen)
           ) {
+            lastStateSyncAtRef.current = Date.now();
             sequenceRef.current = snapshot.seq;
             liveStateRef.current = snapshot;
             setLiveState(snapshot);
@@ -212,6 +219,7 @@ export default function StudentLiveSessionPage({
 
   useEffect(() => {
     let active = true;
+    lastStateSyncAtRef.current = Date.now();
     const channel = createStudentLiveSessionChannel(
       sessionId,
       studentId,
@@ -240,8 +248,37 @@ export default function StudentLiveSessionPage({
     void channel.subscribe().catch(() => {
       if (active) setConnectionStatus("reconnecting");
     });
+    const requestStateIfStale = () => {
+      if (
+        !active ||
+        document.hidden ||
+        detachedRef.current ||
+        !shouldResyncLiveState(lastStateSyncAtRef.current, Date.now())
+      ) {
+        return;
+      }
+      lastStateSyncAtRef.current = Date.now();
+      void channel.requestState().then((status) => {
+        if (active && status !== "ok") setConnectionStatus("reconnecting");
+      }).catch(() => {
+        if (active) setConnectionStatus("reconnecting");
+      });
+    };
+    const resyncTimer = window.setInterval(
+      requestStateIfStale,
+      LIVE_STATE_RESYNC_MS,
+    );
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        lastStateSyncAtRef.current = 0;
+        requestStateIfStale();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       active = false;
+      window.clearInterval(resyncTimer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       channelRef.current = null;
       void channel.close();
     };

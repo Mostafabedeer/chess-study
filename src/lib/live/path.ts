@@ -80,9 +80,9 @@ function getPreviousPath(tree: PgnTree, path: PgnPath): PgnPath | null {
   if (currentIndex > 0) return [...linePath, currentIndex - 1];
   if (linePath.length === 0) return null;
 
-  const parentLinePath = linePath.slice(0, -2);
   const anchorIndex = linePath[linePath.length - 2];
-  return anchorIndex > 0 ? [...parentLinePath, anchorIndex - 1] : null;
+  if (anchorIndex === undefined) return null;
+  return getPreviousPath(tree, [...linePath.slice(0, -2), anchorIndex]);
 }
 
 function findPathForPosition(tree: PgnTree, position: PgnNode): PgnPath | null {
