@@ -79,36 +79,16 @@ export default function MobileNavigationMenu({
           aria-label={
             open
               ? "Close navigation menu"
-              : role === "student"
-                ? `Open navigation menu for ${name}`
-                : "Open navigation menu"
+              : `Open navigation menu for ${name}`
           }
           aria-expanded={open}
           aria-controls={menuId}
           onClick={() => setOpen((current) => !current)}
-          className={`mobile-nav__toggle${role === "student" ? " mobile-nav__toggle--avatar" : ""}`}
+          className="mobile-nav__toggle mobile-nav__toggle--avatar"
         >
-          {role === "student" ? (
-            <span className="mobile-nav__avatar" aria-hidden="true">
-              {getInitials(name)}
-            </span>
-          ) : (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              className="h-5 w-5"
-            >
-              {open ? (
-                <path d="m6 6 12 12M18 6 6 18" />
-              ) : (
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              )}
-            </svg>
-          )}
+          <span className="mobile-nav__avatar" aria-hidden="true">
+            {getInitials(name)}
+          </span>
         </button>
       </div>
       <div
