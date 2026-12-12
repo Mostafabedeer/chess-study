@@ -7,6 +7,7 @@ docs/
     decisions.md           product decisions (read before building anything)
     roadmap.md             build order
     demo-mode.md           public demo (second deployment, fake data)
+    live-sessions.md       live board sync between coach and student
   screens/
     README.md              index of screens and routes
     auth.md  coach-home.md  coach-studies.md  coach-session.md

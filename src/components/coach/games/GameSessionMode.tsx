@@ -63,7 +63,6 @@ export default function GameSessionMode({
     to: Square;
     choices: PieceSymbol[];
   } | null>(null);
-  const [hasAnalysis, setHasAnalysis] = useState(false);
 
   const currentNode =
     currentPath && tree ? getNodeForPath(tree, currentPath) : null;
@@ -114,7 +113,6 @@ export default function GameSessionMode({
       if (result.kind === "unchanged") return false;
       if (result.tree !== tree) {
         setTree(result.tree);
-        setHasAnalysis(true);
       }
       setCurrentPath(result.path);
       setPromotion(null);
@@ -158,14 +156,6 @@ export default function GameSessionMode({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [lastPath, moveNext, movePrevious]);
 
-  function resetAnalysis() {
-    if (!parsed.ok) return;
-    setTree(parsed.tree);
-    setCurrentPath(null);
-    setHasAnalysis(false);
-    setPromotion(null);
-  }
-
   if (!parsed.ok || !tree) {
     return (
       <main className='session-page'>
@@ -194,10 +184,6 @@ export default function GameSessionMode({
               { label: "Session" },
             ]}
           />
-          <div className='session-header-title'>
-            <h1 className='truncate text-2xl font-medium'>Session</h1>
-            <p className='truncate text-sm text-text-muted'>{gameTitle}</p>
-          </div>
         </div>
         <div className='flex shrink-0 items-center gap-2'>
           <button
@@ -236,7 +222,7 @@ export default function GameSessionMode({
             <BoardStage
               evaluation={evaluation?.score}
               showEvaluationBar={engineEnabled}
-              reserveEvaluationSpace
+              reserveEvaluationSpace={engineEnabled}
             >
               <ChessBoard
                 fen={currentNode?.fen ?? tree.initialFen}
@@ -248,7 +234,7 @@ export default function GameSessionMode({
                 moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
                 shapes={getPgnNodeShapes(currentNode)}
                 drawing='temporary'
-                positionKey={currentPath?.join('.') ?? 'start'}
+                positionKey={currentPath?.join(".") ?? "start"}
                 symbolsHostId='board-symbol-tools'
                 showSymbols
                 moveNags={currentNode?.nags ?? []}
@@ -333,7 +319,7 @@ export default function GameSessionMode({
                 aria-label={`Flip board. Current orientation: ${orientation}`}
                 onClick={() =>
                   setOrientation((current) =>
-                    current === 'white' ? 'black' : 'white',
+                    current === "white" ? "black" : "white",
                   )
                 }
                 className={sessionButton}
@@ -341,20 +327,6 @@ export default function GameSessionMode({
                 Flip board
               </button>
             </div>
-            {hasAnalysis && (
-              <div className='mt-4 rounded-xl border border-accent bg-panel p-4'>
-                <p role='status' className='text-sm text-text-soft'>
-                  Temporary analysis line — not saved to the game.
-                </p>
-                <button
-                  type='button'
-                  onClick={resetAnalysis}
-                  className={`${sessionButton} mt-3`}
-                >
-                  Reset to game
-                </button>
-              </div>
-            )}
           </section>
           <aside className='session-side'>
             <div id='board-symbol-tools' className='chess-board-symbol-host' />

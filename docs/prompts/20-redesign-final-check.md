@@ -1,6 +1,6 @@
-# Prompt 19: final check of the redesign
+# Prompt 20: final check of the redesign
 
-Run last.
+Run last, after prompt 19.
 
 ```
 Read AGENTS.md first, then docs/design/tokens.md, docs/design/responsive.md, docs/design/changes.md,

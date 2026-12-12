@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PieceSymbol, Square } from "chess.js";
@@ -9,7 +16,10 @@ import EnginePanel from "@/src/components/board/EnginePanel";
 
 import BoardStage from "@/src/components/board/BoardStage";
 import MoveList from "@/src/components/board/MoveList";
-import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
+import {
+  getPgnAnnotationsFromShapes,
+  getPgnNodeShapes,
+} from "@/src/components/board/annotation-shapes";
 
 import { saveChapterEditorAction } from "@/src/lib/data/study-actions";
 import { saveSessionNoteAction } from "@/src/lib/data/session-actions";
@@ -22,7 +32,12 @@ import {
   type PgnPath,
   type PgnTree,
 } from "@/src/lib/chess/pgn";
-import { getLegalDestinations, playEditorMove } from "@/src/lib/chess/editor";
+import {
+  createStudyEditorState,
+  getLegalDestinations,
+  playEditorMove,
+  studyEditorReducer,
+} from "@/src/lib/chess/editor";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
 import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
@@ -228,11 +243,19 @@ function SessionBoardContent({
   chapter: Chapter;
   initialTree: PgnTree;
 }) {
-  const [savedTree, setSavedTree] = useState(initialTree);
-  const [analysisTree, setAnalysisTree] = useState<PgnTree | null>(null);
-  const [currentPath, setCurrentPath] = useState<PgnPath | null>(
-    initialTree.moves.length > 0 ? [0] : null,
+  const [state, dispatch] = useReducer(
+    studyEditorReducer,
+    initialTree,
+    (tree) => ({
+      ...createStudyEditorState(
+        tree,
+        chapter.orientation === "black" ? "black" : "white",
+      ),
+      currentPath: tree.moves.length > 0 ? [0] : null,
+    }),
   );
+  const tree = state.tree;
+  const currentPath = state.currentPath;
   const [orientation, setOrientation] = useState<"white" | "black">(
     chapter.orientation === "black" ? "black" : "white",
   );
@@ -243,9 +266,11 @@ function SessionBoardContent({
     to: Square;
     choices: PieceSymbol[];
   } | null>(null);
-  const [savingLine, setSavingLine] = useState(false);
+  const [savedRevision, setSavedRevision] = useState(0);
+  const [saveState, setSaveState] = useState<
+    "saved" | "saving" | "error" | "conflict"
+  >("saved");
   const [saveError, setSaveError] = useState("");
-  const tree = analysisTree ?? savedTree;
   const currentNode =
     currentPath === null ? null : getNodeForPath(tree, currentPath);
   const firstPath = useMemo<PgnPath | null>(
@@ -262,24 +287,107 @@ function SessionBoardContent({
     () => getLegalDestinations(tree, currentPath),
     [currentPath, tree],
   );
+  const isDirty = state.revision !== savedRevision;
+  const stateRef = useRef(state);
+  const savedRevisionRef = useRef(0);
   const updatedAtRef = useRef(chapter.updated_at);
-  const analysisOriginRef = useRef<PgnPath | null>(null);
-  const isTemporary = analysisTree !== null;
+  const savingRef = useRef(false);
+  const queuedSaveRef = useRef(false);
+  const saveActionRef = useRef<() => Promise<void>>(async () => {});
+
+  const saveNow = useCallback(async () => {
+    if (savingRef.current) {
+      queuedSaveRef.current = true;
+      return;
+    }
+    const snapshot = stateRef.current;
+    if (snapshot.revision === savedRevisionRef.current) return;
+
+    savingRef.current = true;
+    setSaveState("saving");
+    setSaveError("");
+    let succeeded = false;
+    try {
+      const result = await saveChapterEditorAction(
+        studyId,
+        chapter.id,
+        updatedAtRef.current,
+        treeToPgn(snapshot.tree),
+        chapter.orientation,
+      );
+      if (!result.ok) {
+        setSaveError(result.error);
+        setSaveState(result.conflict ? "conflict" : "error");
+        queuedSaveRef.current = false;
+        return;
+      }
+
+      updatedAtRef.current = result.updatedAt;
+      savedRevisionRef.current = snapshot.revision;
+      setSavedRevision(snapshot.revision);
+      succeeded = true;
+      if (stateRef.current.revision === snapshot.revision) {
+        setSaveState("saved");
+      }
+    } catch (cause) {
+      setSaveError(
+        cause instanceof Error ? cause.message : "Could not save this chapter.",
+      );
+      setSaveState("error");
+      queuedSaveRef.current = false;
+    } finally {
+      savingRef.current = false;
+      if (
+        succeeded &&
+        (queuedSaveRef.current ||
+          stateRef.current.revision !== savedRevisionRef.current)
+      ) {
+        queuedSaveRef.current = false;
+        void saveActionRef.current();
+      }
+    }
+  }, [chapter.id, chapter.orientation, studyId]);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  useEffect(() => {
+    saveActionRef.current = saveNow;
+  }, [saveNow]);
+
+  useEffect(() => {
+    if (!isDirty || saveState === "conflict" || saveState === "error") return;
+    const timeout = window.setTimeout(() => {
+      void saveActionRef.current();
+    }, 900);
+    return () => window.clearTimeout(timeout);
+  }, [isDirty, saveState, state.revision]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const warnBeforeLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeave);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeave);
+  }, [isDirty]);
 
   const movePrevious = useCallback(() => {
     if (currentPath) {
-      setCurrentPath(getPreviousPath(tree, currentPath));
+      dispatch({ type: "select", path: getPreviousPath(tree, currentPath) });
     }
   }, [currentPath, tree]);
 
   const moveNext = useCallback(() => {
     if (currentPath === null) {
-      setCurrentPath(firstPath);
+      dispatch({ type: "select", path: firstPath });
       return;
     }
     const next = getNextPath(tree, currentPath);
-    if (next) setCurrentPath(next);
-  }, [currentPath, firstPath, tree]);
+    if (next) dispatch({ type: "select", path: next });
+  }, [currentPath, dispatch, firstPath, tree]);
 
   const moveVariation = useCallback(
     (direction: "up" | "down") => {
@@ -293,28 +401,35 @@ function SessionBoardContent({
         const siblingIndex = variationIndex + (direction === "up" ? -1 : 1);
         const sibling = anchor?.variations[siblingIndex];
         if (sibling) {
-          setCurrentPath([
-            ...parentLinePath,
-            anchorIndex,
-            siblingIndex,
-            Math.min(currentPath[currentPath.length - 1], sibling.length - 1),
-          ]);
+          dispatch({
+            type: "select",
+            path: [
+              ...parentLinePath,
+              anchorIndex,
+              siblingIndex,
+              Math.min(currentPath[currentPath.length - 1], sibling.length - 1),
+            ],
+          });
           return;
         }
         if (direction === "up") {
-          setCurrentPath([...parentLinePath, anchorIndex]);
+          dispatch({
+            type: "select",
+            path: [...parentLinePath, anchorIndex],
+          });
           return;
         }
       }
       if (direction === "down" && currentNode.variations.length > 0) {
-        setCurrentPath([...currentPath, 0, 0]);
+        dispatch({ type: "select", path: [...currentPath, 0, 0] });
       }
     },
-    [currentNode, currentPath, tree],
+    [currentNode, currentPath, dispatch, tree],
   );
 
   const applyMove = useCallback(
     (from: Square, to: Square, promotionPiece?: PieceSymbol) => {
+      if (saveState === "conflict") return false;
       const result = playEditorMove(
         tree,
         currentPath,
@@ -327,16 +442,17 @@ function SessionBoardContent({
         return false;
       }
       if (result.kind === "unchanged") return false;
-      if (result.tree !== tree) {
-        if (!analysisTree) analysisOriginRef.current = currentPath;
-        setAnalysisTree(result.tree);
-      }
-      setCurrentPath(result.path);
+      dispatch({
+        type: "play",
+        from,
+        to,
+        ...(promotionPiece ? { promotion: promotionPiece } : {}),
+      });
       setPromotion(null);
       setSaveError("");
       return true;
     },
-    [analysisTree, currentPath, tree],
+    [currentPath, dispatch, saveState, tree],
   );
 
   useEffect(() => {
@@ -346,6 +462,13 @@ function SessionBoardContent({
         target instanceof HTMLElement &&
         target.closest("input, textarea, select, [contenteditable=true]")
       ) {
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (saveState !== "conflict") {
+          dispatch({ type: event.shiftKey ? "redo" : "undo" });
+        }
         return;
       }
       switch (event.key) {
@@ -367,11 +490,11 @@ function SessionBoardContent({
           break;
         case "Home":
           event.preventDefault();
-          setCurrentPath(null);
+          dispatch({ type: "select", path: null });
           break;
         case "End":
           event.preventDefault();
-          if (lastPath) setCurrentPath(lastPath);
+          if (lastPath) dispatch({ type: "select", path: lastPath });
           break;
         case "e":
         case "E":
@@ -389,44 +512,7 @@ function SessionBoardContent({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [lastPath, moveNext, movePrevious, moveVariation]);
-
-  async function addLineToChapter() {
-    if (!analysisTree) return;
-    setSavingLine(true);
-    setSaveError("");
-    try {
-      const result = await saveChapterEditorAction(
-        studyId,
-        chapter.id,
-        updatedAtRef.current,
-        treeToPgn(analysisTree),
-        chapter.orientation,
-      );
-      if (!result.ok) {
-        setSaveError(result.error);
-        return;
-      }
-      updatedAtRef.current = result.updatedAt;
-      setSavedTree(analysisTree);
-      setAnalysisTree(null);
-      analysisOriginRef.current = null;
-    } catch (cause) {
-      setSaveError(
-        cause instanceof Error ? cause.message : "Could not save this line.",
-      );
-    } finally {
-      setSavingLine(false);
-    }
-  }
-
-  function resetToChapter() {
-    setAnalysisTree(null);
-    setCurrentPath(analysisOriginRef.current);
-    analysisOriginRef.current = null;
-    setPromotion(null);
-    setSaveError("");
-  }
+  }, [dispatch, lastPath, moveNext, movePrevious, moveVariation, saveState]);
 
   return (
     <div className='session-board-layout'>
@@ -443,14 +529,21 @@ function SessionBoardContent({
             annotationSquare={currentNode?.to}
             moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
             shapes={getPgnNodeShapes(currentNode)}
-            drawing='temporary'
+            drawing={currentNode && saveState !== 'conflict' ? 'save' : 'off'}
             positionKey={currentPath?.join('.') ?? 'start'}
             symbolsHostId='board-symbol-tools'
-            showSymbols
+            showSymbols={saveState !== 'conflict'}
             moveNags={currentNode?.nags ?? []}
             legalDests={legalDests}
             onMove={applyMove}
-            viewOnly={false}
+            onShapesChange={(shapes) =>
+              dispatch({
+                type: 'annotations',
+                ...getPgnAnnotationsFromShapes(shapes),
+              })
+            }
+            onToggleSymbol={(nag) => dispatch({ type: 'toggle-nag', nag })}
+            viewOnly={saveState === 'conflict'}
           />
         </BoardStage>
         {promotion && (
@@ -482,7 +575,7 @@ function SessionBoardContent({
                 type='button'
                 aria-label='First move'
                 disabled={!currentPath}
-                onClick={() => setCurrentPath(null)}
+                onClick={() => dispatch({ type: 'select', path: null })}
                 className={sessionButton}
               >
                 |&lt;
@@ -509,7 +602,9 @@ function SessionBoardContent({
                 type='button'
                 aria-label='Last move'
                 disabled={!lastPath}
-                onClick={() => lastPath && setCurrentPath(lastPath)}
+                onClick={() =>
+                  lastPath && dispatch({ type: 'select', path: lastPath })
+                }
                 className={sessionButton}
               >
                 &gt;|
@@ -528,36 +623,6 @@ function SessionBoardContent({
               Flip board
             </button>
           </div>
-          {isTemporary && (
-            <div className='mt-4 rounded-xl border border-accent bg-panel p-4'>
-              <p role='status' className='text-sm text-text-soft'>
-                Temporary analysis line — not saved to the chapter.
-              </p>
-              {saveError && (
-                <p role='alert' className='mt-2 text-sm text-text'>
-                  {saveError}
-                </p>
-              )}
-              <div className='mt-3 flex flex-wrap gap-2'>
-                <button
-                  type='button'
-                  disabled={savingLine}
-                  onClick={resetToChapter}
-                  className={sessionButton}
-                >
-                  Reset to chapter
-                </button>
-                <button
-                  type='button'
-                  disabled={savingLine}
-                  onClick={() => void addLineToChapter()}
-                  className={`${sessionButton} bg-accent font-semibold text-accent-text`}
-                >
-                  {savingLine ? "Saving..." : "Add this line to the chapter"}
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
@@ -586,14 +651,60 @@ function SessionBoardContent({
           <MoveList
             tree={tree}
             currentPath={currentPath}
-            onSelect={setCurrentPath}
+            onSelect={(path) => dispatch({ type: 'select', path })}
           />
-        </section>
-        {saveError && !isTemporary && (
-          <p role='alert' className='text-sm text-text'>
-            {saveError}
+          <div className='mt-2 flex flex-wrap gap-2'>
+            <button
+              type='button'
+              aria-label='Delete from here'
+              title='Delete this move and the rest of the line'
+              disabled={!currentPath || saveState === 'conflict'}
+              onClick={() => dispatch({ type: 'delete-from-here' })}
+              className={sessionButton}
+            >
+              Delete
+            </button>
+            <button
+              type='button'
+              disabled={!state.undoStack.length || saveState === 'conflict'}
+              onClick={() => dispatch({ type: 'undo' })}
+              className={sessionButton}
+            >
+              Undo
+            </button>
+            <button
+              type='button'
+              disabled={!state.redoStack.length || saveState === 'conflict'}
+              onClick={() => dispatch({ type: 'redo' })}
+              className={sessionButton}
+            >
+              Redo
+            </button>
+          </div>
+          <p role='status' aria-live='polite' className='mt-2 text-xs text-text-muted'>
+            {saveState === 'conflict'
+              ? 'Saving stopped because the chapter changed elsewhere.'
+              : saveState === 'saving'
+              ? 'Saving changes...'
+              : isDirty
+                ? 'Changes will save automatically.'
+                : 'All changes saved.'}
           </p>
-        )}
+          {saveError && (
+            <p role='alert' className='mt-2 text-sm text-text'>
+              {saveError}{' '}
+              {saveState === 'error' && (
+                <button
+                  type='button'
+                  onClick={() => void saveActionRef.current()}
+                  className='min-h-11 underline outline-none focus-visible:ring-2 focus-visible:ring-accent'
+                >
+                  Retry
+                </button>
+              )}
+            </p>
+          )}
+        </section>
         <PrivateSessionNotes
           key={`${studyId}:${studentId ?? "none"}`}
           studyId={studyId}

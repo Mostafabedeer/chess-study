@@ -60,6 +60,81 @@
   min-width: 0;
 }
 
+.game-detail-context {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.game-detail-summary {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.game-detail-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(26px, 2vw, 32px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.game-detail-meta {
+  margin: 0;
+  color: var(--color-text-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.game-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.game-detail-actions .ui-button {
+  min-height: 44px;
+}
+
+.game-detail-actions > button:first-child {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.game-detail-actions > button:first-child:hover {
+  background: var(--color-card-3);
+  color: var(--color-text);
+}
+
+.game-detail-action-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-card-2);
+  padding-inline: 16px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.game-detail-action-link:hover {
+  background: var(--color-border);
+}
+
+.game-detail-source {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
 .pgn-viewer-layout-with-context .pgn-viewer-aside {
   flex-direction: column;
 }
@@ -481,10 +556,14 @@
     height: 100%;
     min-height: 0;
     grid-template-areas: "board aside";
-    grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 33vw, 600px);
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
     gap: 16px;
+  }
+
+  main.game-detail-page .game-player-label {
+    max-width: none;
   }
 
   main.game-detail-page .pgn-viewer-layout-with-context .chess-board-frame,

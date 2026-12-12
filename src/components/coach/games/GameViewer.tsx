@@ -60,7 +60,7 @@ export default function GameViewer({
       pgn={pgn}
       evaluation={engineEnabled ? evaluation : null}
       evaluationEnabled={engineEnabled}
-      reserveEvaluationSpace
+      reserveEvaluationSpace={engineEnabled}
       onMoveSelected={handleMoveSelected}
       contextPanel={contextPanel}
       contextInAside

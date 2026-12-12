@@ -208,8 +208,12 @@
 .coach-app-shell:has(.session-page) {
   display: grid;
   height: 100dvh;
-  grid-template-rows: var(--spacing-app-nav-slot) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
+}
+
+.coach-app-shell:has(.session-page) > .app-nav {
+  display: none;
 }
 
 .coach-app-shell:has(.session-page) > .session-page {

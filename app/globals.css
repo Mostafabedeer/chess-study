@@ -175,6 +175,30 @@ textarea {
   font-family: var(--font-sans);
 }
 
+* {
+  scrollbar-color: var(--color-border) var(--color-page);
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--color-page);
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid var(--color-page);
+  border-radius: 999px;
+  background: var(--color-card-3);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent);
+}
+
 h1,
 h2,
 h3,
