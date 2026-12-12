@@ -26,18 +26,31 @@ Goal: during a lesson the student sees, in real time, the board the coach is sho
 - **State of the session** lives in `public.live_sessions` (who, which study, chapter, status, sharing on or off, and the last state snapshot for late joiners).
 - **Live board updates** go through a private Realtime **Broadcast** channel named `session:<session id>`. Access is controlled by RLS policies on `realtime.messages`: only the coach and the student of an active session can join. In Supabase, turn OFF "Allow public access" in Realtime Settings so only private channels exist.
 - **Who is connected** uses **Presence** on the same channel (coach online, student online, student detached).
-- **The student's notification** uses a private Realtime **Broadcast** on the student's notification topic, with **Postgres Changes** on `live_sessions`, a query on every page load, and a 15-second/focus refresh as recovery paths.
+- **The student's notification** uses Realtime **Postgres Changes** on `live_sessions` filtered by the student's id, plus a query on every page load.
 
 ### Channel events
 
-| Event           | From    | Payload                                                                                                                                                                                                                                       |
-| --------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `session_started` | coach | `sessionId`; sent on the student's notification topic |
-| `state`         | coach   | `seq`, `chapterId`, `path` (the move position in the chapter tree), `fen`, `lastMove`, `orientation`, `shapes` (arrows and circles with color), `badge` (square and symbol), `tempLine` (SAN list when the coach plays free moves), `sharing` |
-| `request_state` | student | none; the coach answers with a `state`                                                                                                                                                                                                        |
-| `ended`         | coach   | `reason`                                                                                                                                                                                                                                      |
+Every `state` message is a COMPLETE snapshot of what the student should see (not a change since the last message). The position is the truth; everything else is derived or for display.
 
-The student ignores out-of-order messages by `seq` and ignores any `state` that is not from the coach.
+| Event           | From    | Payload                                      |
+| --------------- | ------- | -------------------------------------------- |
+| `state`         | coach   | see below                                    |
+| `request_state` | student | none; the coach answers with a fresh `state` |
+| `ended`         | coach   | `reason`                                     |
+
+`state` payload (v2):
+
+- `v`: 2, `epoch`: a random id the coach creates each time the session page connects, `seq`: increasing number inside the epoch, `sentAt`: time in ms.
+- `chapterId`: the chapter being shown.
+- **`fen`: the AUTHORITATIVE position. The student's board is set from this and nothing else.**
+- `lastMove`: `{ from, to, san }` or null.
+- `startFen` and `moves`: the stable move sequence (SAN) from `startFen` to `fen`, including free moves the coach played outside the chapter. For display of the move list only.
+- `anchor`: `{ path }` where this position sits in the chapter's move tree, or null when the coach is on a free line. Used only for highlighting and navigating the chapter; the board never depends on it.
+- `orientation`, `shapes` (arrows and circles with color), `badge` (square and symbol, or null), `sharing`.
+
+Rules for the student: accept a message if its epoch is new, or if it has the same epoch and a higher `seq`. Always set the board from `fen`. If `anchor` resolves in the student's copy of the chapter, ring that move; otherwise show `moves` as "Coach's line". Never reject a `state` because the move list or the path cannot be matched.
+
+Rules for the coach: send a full `state` on every change (position changes are never throttled; only arrow and circle drawing is throttled, and the last message is always sent), resend the current state every 5 seconds as a heartbeat while sharing, answer `request_state` immediately, and save snapshots to the database in order (one save at a time, always the latest state).
 
 ## Screens (see `docs/screens/live-session.md`)
 
