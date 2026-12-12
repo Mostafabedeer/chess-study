@@ -36,11 +36,12 @@ async function AuthenticatedStudentNavigation({
   return (
     <StudentNavigation
       name={profile.full_name ?? "Student"}
+      studentId={profile.id}
       demoMode={demoMode}
     />
   );
 }
 
 function StudentNavigationFallback({ demoMode }: { demoMode: boolean }) {
-  return <StudentNavigation name="Student" demoMode={demoMode} />;
+  return <StudentNavigation name="Student" studentId="" demoMode={demoMode} />;
 }

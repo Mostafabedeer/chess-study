@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ActiveSessionBanner from "@/src/components/coach/ActiveSessionBanner";
 import {
   ManageCategoriesDialog,
   NewStudyDialog,
@@ -12,6 +13,7 @@ import {
   SegmentedLinks,
 } from "@/src/components/ui";
 import { getStudiesPageData, isUuid } from "@/src/lib/data/studies";
+import { getCoachActiveLiveSession } from "@/src/lib/data/live-sessions";
 
 export const instant = false;
 
@@ -20,9 +22,10 @@ export default async function StudiesPage({
 }: {
   searchParams: Promise<{ category?: string | string[] }>;
 }) {
-  const [{ category: rawCategory }, data] = await Promise.all([
+  const [{ category: rawCategory }, data, activeSession] = await Promise.all([
     searchParams,
     getStudiesPageData(),
+    getCoachActiveLiveSession(),
   ]);
   const requestedCategory = Array.isArray(rawCategory)
     ? rawCategory[0]
@@ -57,6 +60,8 @@ export default async function StudiesPage({
           />
         }
       />
+
+      <ActiveSessionBanner session={activeSession} />
 
       {studies.length > 0 ? (
         <Card className="coach-studies-card">

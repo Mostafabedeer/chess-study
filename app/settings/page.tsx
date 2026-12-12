@@ -42,6 +42,7 @@ export default async function SettingsPage() {
     <>
       <AccountChrome
         role={profile.role}
+        studentId={user.id}
         name={
           profile.full_name ?? (profile.role === "coach" ? "Coach" : "Student")
         }

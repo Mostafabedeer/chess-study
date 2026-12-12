@@ -2,11 +2,13 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { createClient } from "@/supabase/server";
 import { isUuid } from "@/src/lib/data/studies";
+import { LIVE_SESSION_IDLE_MS } from "@/src/lib/live/types";
 
 export async function getCoachSessionData(
   studyId: string,
   studentId: string | null,
   requestedChapterId: string | null,
+  liveSessionId: string | null = null,
 ) {
   if (!isUuid(studyId)) notFound();
 
@@ -89,6 +91,40 @@ export async function getCoachSessionData(
     : (chapters[0] ?? null);
   if (requestedChapterId && !activeChapter) notFound();
 
+  let liveSession: {
+    id: string;
+    startedAt: string;
+    sharing: boolean;
+    lastSequence: number;
+  } | null = null;
+  if (liveSessionId !== null) {
+    if (!isUuid(liveSessionId)) notFound();
+    const { data: session, error: sessionError } = await supabase
+      .from("live_sessions")
+      .select("id,started_at,sharing,state,study_id,student_id")
+      .eq("id", liveSessionId)
+      .eq("coach_id", user.id)
+      .eq("status", "active")
+      .gt("updated_at", new Date(Date.now() - LIVE_SESSION_IDLE_MS).toISOString())
+      .maybeSingle();
+    if (sessionError) {
+      throw new Error(`Could not verify the live session: ${sessionError.message}`);
+    }
+    if (
+      !session ||
+      session.study_id !== study.id ||
+      session.student_id !== studentId
+    ) {
+      notFound();
+    }
+    liveSession = {
+      id: session.id,
+      startedAt: session.started_at,
+      sharing: session.sharing,
+      lastSequence: getLastSequence(session.state),
+    };
+  }
+
   let noteQuery = supabase
     .from("session_notes")
     .select("body")
@@ -109,8 +145,25 @@ export async function getCoachSessionData(
     study,
     studentId,
     studentName,
+    coachId: user.id,
     chapters,
     activeChapter,
     notes: note?.body ?? "",
+    liveSession,
   };
+}
+
+function getLastSequence(state: unknown): number {
+  if (
+    !state ||
+    typeof state !== "object" ||
+    Array.isArray(state) ||
+    !("seq" in state) ||
+    typeof state.seq !== "number" ||
+    !Number.isSafeInteger(state.seq) ||
+    state.seq < 0
+  ) {
+    return 0;
+  }
+  return state.seq;
 }

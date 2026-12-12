@@ -4,6 +4,7 @@ import PgnEditor from "@/src/components/coach/studies/PgnEditor";
 import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
 import type { PgnPositionReference } from "@/src/lib/chess/pgn";
 import { getStudyChapterData, isUuid } from "@/src/lib/data/studies";
+import { getCoachActiveLiveSession } from "@/src/lib/data/live-sessions";
 
 export const instant = false;
 
@@ -22,7 +23,10 @@ export default async function StudyEditorPage({
   const [{ id }, search] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
 
-  const data = await getStudyChapterData(id);
+  const [data, activeSession] = await Promise.all([
+    getStudyChapterData(id),
+    getCoachActiveLiveSession(),
+  ]);
   if (!data) notFound();
 
   const requestedChapter = Array.isArray(search.chapter)
@@ -63,6 +67,7 @@ export default async function StudyEditorPage({
             sessionStudents={data.students.filter((student) =>
               data.assignedStudentIds.includes(student.id),
             )}
+            activeSession={activeSession}
             initialPosition={initialPosition}
           />
         </>

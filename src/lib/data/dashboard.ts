@@ -42,18 +42,40 @@ export async function getCoachDashboardPageData() {
   }
 
   let latestChapter: { id: string; title: string } | null = null;
+  let sessionStudents: { id: string; full_name: string | null }[] = [];
   if (latestStudy) {
-    const { data: chapter, error: chapterError } = await supabase
-      .from("chapters")
-      .select("id,title")
-      .eq("study_id", latestStudy.id)
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (chapterError) {
-      throw new Error(`Could not load the most recently updated chapter: ${chapterError.message}`);
+    const [chapterResult, assignmentsResult] = await Promise.all([
+      supabase
+        .from("chapters")
+        .select("id,title")
+        .eq("study_id", latestStudy.id)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("assignments")
+        .select("student_id")
+        .eq("study_id", latestStudy.id),
+    ]);
+    if (chapterResult.error) {
+      throw new Error(`Could not load the most recently updated chapter: ${chapterResult.error.message}`);
     }
-    latestChapter = chapter;
+    if (assignmentsResult.error) {
+      throw new Error(`Could not load the latest study's students: ${assignmentsResult.error.message}`);
+    }
+    latestChapter = chapterResult.data;
+    if (assignmentsResult.data.length > 0) {
+      const { data: assignedStudents, error: assignedStudentsError } = await supabase
+        .from("profiles")
+        .select("id,full_name")
+        .eq("role", "student")
+        .in("id", assignmentsResult.data.map((assignment) => assignment.student_id))
+        .order("full_name");
+      if (assignedStudentsError) {
+        throw new Error(`Could not load assigned students: ${assignedStudentsError.message}`);
+      }
+      sessionStudents = assignedStudents;
+    }
   }
 
   return {
@@ -66,5 +88,6 @@ export async function getCoachDashboardPageData() {
       .slice(0, 5),
     latestStudy,
     latestChapter,
+    sessionStudents,
   };
 }

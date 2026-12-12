@@ -1,11 +1,11 @@
 # Prompt 21: live sessions, part 1 (database, channel and coach side)
 
-Run this after prompt 20. Before you run it, copy `supabase/migrations/0008_live_sessions.sql` from the zip into your repo (rename it to the next free number if needed).
+Run this after prompt 20. Before you run it, copy `supabase/migrations/0011_live_sessions.sql` from the zip into your repo (rename it to the next free number if needed).
 
 ```
 Read AGENTS.md first, then docs/product/live-sessions.md, docs/screens/live-session.md, docs/design/tokens.md,
 docs/design/responsive.md, docs/design/changes.md, docs/product/routes.md and the migration
-supabase/migrations/0008_live_sessions.sql (or its renamed version). Look at docs/design/images/
+supabase/migrations/0011_live_sessions.sql (or its renamed version). Look at docs/design/images/
 coach-session-live.png.
 
 IMPORTANT: do not change behavior or look of anything that exists. Never touch the board component, the

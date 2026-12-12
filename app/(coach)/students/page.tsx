@@ -1,6 +1,7 @@
 import Link from "next/link";
 import StudentAssignments from "@/src/components/coach/students/StudentAssignments";
 import SessionStartDialog from "@/src/components/coach/SessionStartDialog";
+import { getCoachActiveLiveSession } from "@/src/lib/data/live-sessions";
 import {
   InviteStudentDialog,
   PendingInvitations,
@@ -19,7 +20,10 @@ export default async function StudentsPage({
   const requestedStudentId = Array.isArray(search.student)
     ? search.student[0]
     : search.student;
-  const data = await getCoachStudentsPageData(requestedStudentId);
+  const [data, activeSession] = await Promise.all([
+    getCoachStudentsPageData(requestedStudentId),
+    getCoachActiveLiveSession(),
+  ]);
   const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   let siteOrigin = "";
@@ -83,10 +87,15 @@ export default async function StudentsPage({
               <SessionStartDialog
                 studies={data.studies
                   .filter((study) => study.assigned)
-                  .map((study) => ({ id: study.id, title: study.title }))}
+                  .map((study) => ({
+                    id: study.id,
+                    title: study.title,
+                    chapterId: study.chapterId,
+                  }))}
                 fixedStudentId={data.selectedStudent.id}
                 fixedStudentName={data.selectedStudent.full_name ?? undefined}
                 triggerLabel="Start session"
+                activeSession={activeSession}
               />
             </header>
             <StudentAssignments

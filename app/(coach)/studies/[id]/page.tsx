@@ -6,6 +6,7 @@ import StudyEditorHeader from "@/src/components/coach/studies/StudyEditorHeader"
 import { getStudyEditorData, isUuid } from "@/src/lib/data/studies";
 import { parsePgn } from "@/src/lib/chess/pgn";
 import { formatRelativeTime } from "@/src/lib/time";
+import { getCoachActiveLiveSession } from "@/src/lib/data/live-sessions";
 
 export const instant = false;
 
@@ -30,7 +31,10 @@ async function StudyChaptersContent({
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const data = await getStudyEditorData(id);
+  const [data, activeSession] = await Promise.all([
+    getStudyEditorData(id),
+    getCoachActiveLiveSession(),
+  ]);
   if (!data) notFound();
   const chapters = data.chapters.map((chapter) => {
     const parsed = parsePgn(chapter.pgn);
@@ -51,6 +55,7 @@ async function StudyChaptersContent({
         activeChapterId={data.chapters[0]?.id ?? null}
         chapterCount={data.chapters.length}
         demoMode={process.env.NEXT_PUBLIC_DEMO_MODE === "true"}
+        activeSession={activeSession}
       />
       <ChapterManager
         studyId={data.study.id}

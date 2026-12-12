@@ -1,13 +1,44 @@
 "use client";
 
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import AppNav from "@/src/components/navigation/AppNav";
+import StudentLiveBanner from "@/src/components/student/StudentLiveBanner";
+import { useActiveLiveSession } from "@/src/lib/live/useActiveLiveSession";
 
 export default function StudentNavigation({
   name,
+  studentId,
   demoMode,
 }: {
   name: string;
+  studentId: string;
   demoMode: boolean;
 }) {
-  return <AppNav role="student" name={name} demoMode={demoMode} />;
+  const pathname = usePathname();
+  const { session, endedMessage, notificationsEnabled, enableNotifications } =
+    useActiveLiveSession(studentId);
+
+  useEffect(() => {
+    if (!studentId) return;
+    const currentTitle = document.title.replace(/^\(Live\)\s*/, "");
+    document.title = session ? `(Live) ${currentTitle}` : currentTitle;
+  }, [pathname, session, studentId]);
+
+  return (
+    <>
+      <AppNav
+        role="student"
+        name={name}
+        demoMode={demoMode}
+        liveActive={Boolean(session)}
+      />
+      <StudentLiveBanner
+        session={session}
+        endedMessage={endedMessage}
+        notificationsEnabled={notificationsEnabled}
+        onEnableNotifications={enableNotifications}
+      />
+    </>
+  );
 }

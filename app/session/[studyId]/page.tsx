@@ -10,6 +10,7 @@ export default function SessionPage(props: {
   searchParams: Promise<{
     student?: string | string[];
     chapter?: string | string[];
+    live?: string | string[];
   }>;
 }) {
   return (
@@ -27,20 +28,30 @@ async function SessionContent({
   searchParams: Promise<{
     student?: string | string[];
     chapter?: string | string[];
+    live?: string | string[];
   }>;
 }) {
   await connection();
   const [{ studyId }, search] = await Promise.all([params, searchParams]);
   const studentId = firstParam(search.student);
   const chapterId = firstParam(search.chapter);
-  const data = await getCoachSessionData(studyId, studentId, chapterId);
+  const liveSessionId = firstParam(search.live);
+  const data = await getCoachSessionData(
+    studyId,
+    studentId,
+    chapterId,
+    liveSessionId,
+  );
 
   return (
     <SessionMode
+      key={data.liveSession?.id ?? "private-session"}
       studyId={data.study.id}
       studyTitle={data.study.title}
       studentId={data.studentId}
       studentName={data.studentName}
+      coachId={data.coachId}
+      liveSession={data.liveSession}
       chapters={data.chapters}
       activeChapterId={data.activeChapter?.id ?? null}
       initialNotes={data.notes}

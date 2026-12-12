@@ -50,6 +50,7 @@ export interface CoachStudent {
 export interface CoachStudyAssignment {
   id: string;
   title: string;
+  chapterId: string | null;
   categoryName: string | null;
   assigned: boolean;
   lastViewedAt: string | null;
@@ -115,6 +116,23 @@ export async function getCoachStudentsPageData(studentId?: string | null) {
   const assignmentByStudy = new Map(
     assignments.map((assignment) => [assignment.study_id, assignment]),
   );
+  const firstChapterByStudy = new Map<string, string>();
+  if (studies.length > 0) {
+    const { data: chapters, error: chaptersError } = await supabase
+      .from("chapters")
+      .select("id,study_id")
+      .in("study_id", studies.map((study) => study.id))
+      .order("position")
+      .order("created_at");
+    if (chaptersError) {
+      throw new Error(`Could not load study chapters: ${chaptersError.message}`);
+    }
+    for (const chapter of chapters) {
+      if (!firstChapterByStudy.has(chapter.study_id)) {
+        firstChapterByStudy.set(chapter.study_id, chapter.id);
+      }
+    }
+  }
   const categoryById = new Map(
     categories.map((category) => [category.id, category.name]),
   );
@@ -123,6 +141,7 @@ export async function getCoachStudentsPageData(studentId?: string | null) {
     return {
       id: study.id,
       title: study.title,
+      chapterId: firstChapterByStudy.get(study.id) ?? null,
       categoryName: study.category_id
         ? (categoryById.get(study.category_id) ?? null)
         : null,

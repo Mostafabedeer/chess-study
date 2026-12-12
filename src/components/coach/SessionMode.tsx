@@ -23,6 +23,11 @@ import {
 
 import { saveChapterEditorAction } from "@/src/lib/data/study-actions";
 import { saveSessionNoteAction } from "@/src/lib/data/session-actions";
+import { endLiveSession } from "@/src/lib/data/live-session-actions";
+import {
+  useCoachLiveSession,
+  type LiveSessionClientInfo,
+} from "@/src/components/coach/useCoachLiveSession";
 import {
   getNextPath,
   getNodeForPath,
@@ -40,6 +45,7 @@ import {
 } from "@/src/lib/chess/editor";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
+import type { LiveStateInput } from "@/src/lib/live/types";
 import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
 import type { Tables } from "@/src/types/database.types";
 import "./session-mode.css";
@@ -54,6 +60,8 @@ export default function SessionMode({
   studyTitle,
   studentId,
   studentName,
+  coachId,
+  liveSession,
   chapters,
   activeChapterId,
   initialNotes,
@@ -62,11 +70,15 @@ export default function SessionMode({
   studyTitle: string;
   studentId: string | null;
   studentName: string | null;
+  coachId: string;
+  liveSession: LiveSessionClientInfo | null;
   chapters: Chapter[];
   activeChapterId: string | null;
   initialNotes: string;
 }) {
   const router = useRouter();
+  const live = useCoachLiveSession(liveSession, coachId);
+  const [timerNow, setTimerNow] = useState(0);
   const activeIndex = chapters.findIndex(
     (chapter) => chapter.id === activeChapterId,
   );
@@ -78,8 +90,41 @@ export default function SessionMode({
   function chapterHref(chapter: Chapter) {
     const params = new URLSearchParams({ chapter: chapter.id });
     if (studentId) params.set("student", studentId);
+    if (liveSession) params.set("live", liveSession.id);
     return `/session/${studyId}?${params.toString()}`;
   }
+
+  useEffect(() => {
+    if (!liveSession) return;
+    const timer = window.setInterval(() => setTimerNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [liveSession]);
+
+  async function finishLiveSession() {
+    if (!liveSession || !window.confirm("End this live session?")) return;
+    live.setError("");
+    await live.broadcastEnded("coach_ended");
+    const result = await endLiveSession(liveSession.id);
+    if (result.error) {
+      live.setError(result.error);
+      return;
+    }
+    router.push(`/studies/${studyId}`);
+  }
+
+  const studentPresence = live.presence.find((item) => item.role === "student");
+  const connectionLabel = live.status === "reconnecting"
+    ? "Reconnecting…"
+    : live.status === "connecting"
+      ? "Connecting…"
+      : studentPresence?.lookingAround
+        ? `${studentName || "Student"} is looking around`
+        : studentPresence
+          ? `${studentName || "Student"} connected`
+          : `Waiting for ${studentName || "Student"}`;
+  const elapsedSeconds = liveSession
+    ? Math.max(0, Math.floor((timerNow - Date.parse(liveSession.startedAt)) / 1000))
+    : 0;
 
   return (
     <main className='session-page'>
@@ -101,6 +146,35 @@ export default function SessionMode({
           </div>
         </div>
         <div className='session-header-actions'>
+          {liveSession && (
+            <>
+              <span className="session-live-pill" aria-label="Live session">
+                LIVE · {formatElapsedTime(elapsedSeconds)}
+              </span>
+              <span
+                className={`session-live-connection${live.status === "reconnecting" ? " is-reconnecting" : ""}`}
+                role="status"
+              >
+                {connectionLabel}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={live.sharing}
+                onClick={() => void live.toggleSharing()}
+                className={`session-live-sharing${live.sharing ? " is-sharing" : ""}`}
+              >
+                {live.sharing ? "Sharing your board" : "Sharing paused"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void finishLiveSession()}
+                className="session-live-end"
+              >
+                End session
+              </button>
+            </>
+          )}
           {activeChapter && (
             <nav
               aria-label='Chapter navigation'
@@ -160,6 +234,12 @@ export default function SessionMode({
         </div>
       </header>
 
+      {live.error && (
+        <p role="alert" className="session-live-error">
+          {live.error}
+        </p>
+      )}
+
       {activeChapter ? (
         <div className='session-main'>
           <div className='session-workspace'>
@@ -169,6 +249,7 @@ export default function SessionMode({
               studentId={studentId}
               initialNotes={initialNotes}
               chapter={activeChapter}
+              onLiveState={liveSession ? live.publishState : undefined}
             />
           </div>
         </div>
@@ -201,11 +282,13 @@ function SessionBoard({
   studentId,
   initialNotes,
   chapter,
+  onLiveState,
 }: {
   studyId: string;
   studentId: string | null;
   initialNotes: string;
   chapter: Chapter;
+  onLiveState?: (state: LiveStateInput) => void;
 }) {
   const parsed = useMemo(() => parsePgn(chapter.pgn), [chapter.pgn]);
   if (!parsed.ok) {
@@ -226,6 +309,7 @@ function SessionBoard({
       initialNotes={initialNotes}
       chapter={chapter}
       initialTree={parsed.tree}
+      onLiveState={onLiveState}
     />
   );
 }
@@ -236,12 +320,14 @@ function SessionBoardContent({
   initialNotes,
   chapter,
   initialTree,
+  onLiveState,
 }: {
   studyId: string;
   studentId: string | null;
   initialNotes: string;
   chapter: Chapter;
   initialTree: PgnTree;
+  onLiveState?: (state: LiveStateInput) => void;
 }) {
   const [state, dispatch] = useReducer(
     studyEditorReducer,
@@ -273,6 +359,26 @@ function SessionBoardContent({
   const [saveError, setSaveError] = useState("");
   const currentNode =
     currentPath === null ? null : getNodeForPath(tree, currentPath);
+  const liveState = useMemo<LiveStateInput>(() => {
+    const quality = getMoveQualitySymbol(currentNode?.nags);
+    return {
+      chapterId: chapter.id,
+      path: currentPath ? [...currentPath] : null,
+      fen: currentNode?.fen ?? tree.initialFen,
+      lastMove: currentNode ? [currentNode.from, currentNode.to] : null,
+      orientation,
+      shapes: getPgnNodeShapes(currentNode).map((shape) => ({
+        orig: shape.orig,
+        ...(shape.dest ? { dest: shape.dest } : {}),
+        brush: shape.brush ?? "green",
+      })),
+      badge:
+        currentNode?.to && quality
+          ? { square: currentNode.to, symbol: quality }
+          : null,
+      tempLine: [],
+    };
+  }, [chapter.id, currentNode, currentPath, orientation, tree.initialFen]);
   const firstPath = useMemo<PgnPath | null>(
     () => (tree.moves.length > 0 ? [0] : null),
     [tree.moves.length],
@@ -294,6 +400,10 @@ function SessionBoardContent({
   const savingRef = useRef(false);
   const queuedSaveRef = useRef(false);
   const saveActionRef = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    onLiveState?.(liveState);
+  }, [liveState, onLiveState]);
 
   const saveNow = useCallback(async () => {
     if (savingRef.current) {
@@ -848,6 +958,15 @@ function PrivateSessionNotes({
       )}
     </section>
   );
+}
+
+function formatElapsedTime(totalSeconds: number): string {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+    : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 const sessionButton =

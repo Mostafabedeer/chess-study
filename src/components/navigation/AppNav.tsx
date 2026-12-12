@@ -17,11 +17,13 @@ export default function AppNav({
   name,
   demoMode = false,
   newCommentCount = 0,
+  liveActive = false,
 }: {
   role: "coach" | "student";
   name: string;
   demoMode?: boolean;
   newCommentCount?: number;
+  liveActive?: boolean;
 }) {
   const pathname = usePathname();
   const mobileLinks =
@@ -55,6 +57,12 @@ export default function AppNav({
         </span>
         <span>chessstudy</span>
       </Link>
+
+      {role === "student" && liveActive && (
+        <span className="student-live-pill">
+          <span aria-hidden="true" /> LIVE
+        </span>
+      )}
 
       <nav className="app-nav__links" aria-label={`${role} navigation`}>
         {role === "coach" ? (

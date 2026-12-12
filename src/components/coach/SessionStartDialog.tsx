@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Dialog from "@/src/components/ui/Dialog";
 import Button from "@/src/components/ui/Button";
+import { startLiveSession } from "@/src/lib/data/live-session-actions";
+import type { CoachLiveSessionSummary } from "@/src/lib/data/live-sessions";
+import { getLiveSessionHref } from "@/src/lib/live/routes";
 
 export interface SessionStudyOption {
   id: string;
@@ -22,17 +25,21 @@ export default function SessionStartDialog({
   fixedStudentId,
   fixedStudentName,
   triggerLabel,
+  activeSession,
 }: {
   studies: SessionStudyOption[];
   students?: SessionStudentOption[];
   fixedStudentId?: string;
   fixedStudentName?: string;
   triggerLabel: string;
+  activeSession?: CoachLiveSessionSummary | null;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [selectedStudyId, setSelectedStudyId] = useState(studies[0]?.id ?? "");
   const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   function openDialog() {
     setSelectedStudyId(studies[0]?.id ?? "");
@@ -40,17 +47,41 @@ export default function SessionStartDialog({
     setOpen(true);
   }
 
-  function startSession() {
+  async function startSession() {
     const study = studies.find((item) => item.id === selectedStudyId);
     if (!study) return;
 
-    const params = new URLSearchParams();
     const studentId = fixedStudentId ?? selectedStudentId;
-    if (studentId) params.set("student", studentId);
-    if (study.chapterId) params.set("chapter", study.chapterId);
-    const query = params.size > 0 ? `?${params.toString()}` : "";
-    setOpen(false);
-    router.push(`/session/${study.id}${query}`);
+    setBusy(true);
+    setError("");
+    try {
+      if (studentId) {
+        const result = await startLiveSession(
+          study.id,
+          studentId,
+          study.chapterId ?? null,
+        );
+        if (result.error || !result.id) {
+          setError(result.error ?? "Could not start the live session.");
+          return;
+        }
+        const params = new URLSearchParams({ student: studentId });
+        if (study.chapterId) params.set("chapter", study.chapterId);
+        params.set("live", result.id);
+        setOpen(false);
+        router.push(`/session/${study.id}?${params.toString()}`);
+        return;
+      }
+
+      const params = new URLSearchParams();
+      if (study.chapterId) params.set("chapter", study.chapterId);
+      setOpen(false);
+      router.push(`/session/${study.id}${params.size ? `?${params}` : ""}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not start the session.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -58,11 +89,25 @@ export default function SessionStartDialog({
       <Button
         variant="secondary"
         size="44"
-        disabled={studies.length === 0}
-        onClick={openDialog}
-        title={studies.length === 0 ? "Create or assign a study first." : undefined}
+        disabled={!activeSession && studies.length === 0}
+        onClick={() => {
+          if (activeSession) {
+            router.push(getLiveSessionHref(activeSession));
+          } else {
+            openDialog();
+          }
+        }}
+        title={
+          activeSession
+            ? `Resume session with ${activeSession.studentName}`
+            : studies.length === 0
+              ? "Create or assign a study first."
+              : undefined
+        }
       >
-        {triggerLabel}
+        {activeSession
+          ? `Resume session with ${activeSession.studentName}`
+          : triggerLabel}
       </Button>
       <Dialog
         open={open}
@@ -114,6 +159,12 @@ export default function SessionStartDialog({
             </label>
           )}
 
+          {error && (
+            <p role="alert" className="text-sm text-text">
+              {error}
+            </p>
+          )}
+
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
               Cancel
@@ -122,10 +173,10 @@ export default function SessionStartDialog({
               type="button"
               variant="primary"
               size="44"
-              onClick={startSession}
-              disabled={!selectedStudyId}
+              onClick={() => void startSession()}
+              disabled={!selectedStudyId || busy}
             >
-              Start session
+              {busy ? "Starting…" : "Start session"}
             </Button>
           </div>
         </div>

@@ -7,6 +7,7 @@ import ShareStudyDialog, {
 import SessionStartDialog from "@/src/components/coach/SessionStartDialog";
 import { Breadcrumbs, Pill } from "@/src/components/ui";
 import type { CategoryRow } from "@/src/lib/data/studies";
+import type { CoachLiveSessionSummary } from "@/src/lib/data/live-sessions";
 import type { Tables } from "@/src/types/database.types";
 
 type Study = Tables<"studies">;
@@ -19,6 +20,7 @@ export default function StudyEditorHeader({
   activeChapterId,
   chapterCount,
   demoMode,
+  activeSession,
 }: {
   study: Study;
   categories: CategoryRow[];
@@ -27,6 +29,7 @@ export default function StudyEditorHeader({
   activeChapterId: string | null;
   chapterCount: number;
   demoMode: boolean;
+  activeSession: CoachLiveSessionSummary | null;
 }) {
   const categoryName =
     categories.find((category) => category.id === study.category_id)?.name ??
@@ -68,6 +71,7 @@ export default function StudyEditorHeader({
               assignedStudentIds.includes(student.id),
             )}
             triggerLabel="Session mode"
+            activeSession={activeSession}
           />
           <ShareStudyDialog
             studyId={study.id}

@@ -45,6 +45,7 @@ import { saveChapterEditorAction } from "@/src/lib/data/study-actions";
 import type { ChapterRow } from "@/src/lib/data/studies";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
+import type { CoachLiveSessionSummary } from "@/src/lib/data/live-sessions";
 
 const PROMOTION_LABELS: Record<PieceSymbol, string> = {
   q: "Queen",
@@ -61,6 +62,7 @@ interface PgnEditorProps {
   chapter: ChapterRow;
   chapters: ChapterRow[];
   sessionStudents: SessionStudentOption[];
+  activeSession: CoachLiveSessionSummary | null;
   initialPosition?: PgnPositionReference | null;
 }
 
@@ -95,6 +97,7 @@ function EditorContent({
   chapter,
   chapters,
   sessionStudents,
+  activeSession,
   initialPosition,
   initialTree,
 }: PgnEditorProps & { initialTree: PgnTree }) {
@@ -525,6 +528,7 @@ function EditorContent({
               { id: studyId, title: studyTitle, chapterId: chapter.id },
             ]}
             students={sessionStudents}
+            activeSession={activeSession}
             triggerLabel='Session mode'
           />
           <button

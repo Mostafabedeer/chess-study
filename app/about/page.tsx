@@ -43,6 +43,7 @@ export default async function AboutPage() {
     <>
       <AccountChrome
         role={profile.role}
+        studentId={user.id}
         name={
           profile.full_name ?? (profile.role === "coach" ? "Coach" : "Student")
         }

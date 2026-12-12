@@ -6,12 +6,18 @@ import {
   PageContainer,
   PageHeader,
 } from "@/src/components/ui";
+import ActiveSessionBanner from "@/src/components/coach/ActiveSessionBanner";
+import SessionStartDialog from "@/src/components/coach/SessionStartDialog";
 import { getCoachDashboardPageData } from "@/src/lib/data/dashboard";
+import { getCoachActiveLiveSession } from "@/src/lib/data/live-sessions";
 
 export const instant = false;
 
 export default async function DashboardPage() {
-  const data = await getCoachDashboardPageData();
+  const [data, activeSession] = await Promise.all([
+    getCoachDashboardPageData(),
+    getCoachActiveLiveSession(),
+  ]);
   const latestQuestion = data.recentComments[0];
 
   return (
@@ -20,6 +26,8 @@ export default async function DashboardPage() {
         title="Good morning, Coach"
         subtitle="Your studies, students and questions in one place."
       />
+
+      <ActiveSessionBanner session={activeSession} />
 
       <Card className="coach-dashboard-today">
         <div className="coach-dashboard-today__heading">
@@ -85,17 +93,18 @@ export default async function DashboardPage() {
               </span>
             </div>
             {data.latestStudy ? (
-              <ButtonLink
-                href={`/session/${data.latestStudy.id}${
-                  data.latestChapter ? `?chapter=${data.latestChapter.id}` : ""
-                }`}
-                variant="ghost"
-                size="44"
-                className="coach-dashboard-action__link"
-                aria-label="Start a session with the latest study"
-              >
-                <span aria-hidden="true">›</span>
-              </ButtonLink>
+              <SessionStartDialog
+                studies={[
+                  {
+                    id: data.latestStudy.id,
+                    title: data.latestStudy.title,
+                    chapterId: data.latestChapter?.id,
+                  },
+                ]}
+                students={data.sessionStudents}
+                activeSession={activeSession}
+                triggerLabel="Start session"
+              />
             ) : (
               <Button disabled variant="ghost" size="44" className="coach-dashboard-action__link">
                 <span aria-hidden="true">›</span>
