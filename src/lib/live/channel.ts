@@ -1,5 +1,6 @@
 import { createClient } from "@/supabase/client";
 import type { LiveEndedPayload, LivePresence, LiveStateEventPayload } from "./types";
+import { getLiveReconnectDelay } from "./reconnect";
 
 export function createLiveSessionChannel(
   sessionId: string,
@@ -11,24 +12,50 @@ export function createLiveSessionChannel(
   },
 ) {
   const supabase = createClient();
-  const channel = supabase.channel(`session:${sessionId}`, {
-    config: { private: true, presence: { key: coachId } },
-  });
+  let channel: ReturnType<typeof createChannel> | null = null;
+  let disposed = false;
+  let reconnectTimer: number | null = null;
+  let reconnectAttempt = 0;
 
-  channel
-    .on("broadcast", { event: "request_state" }, () => callbacks.onRequestState())
-    .on("presence", { event: "sync" }, () => {
-      const state = channel.presenceState<LivePresence>();
-      callbacks.onPresence(Object.values(state).flat());
+  function createChannel() {
+    const nextChannel = supabase.channel(`session:${sessionId}`, {
+      config: { private: true, presence: { key: coachId } },
     });
+    nextChannel
+      .on("broadcast", { event: "request_state" }, () => callbacks.onRequestState())
+      .on("presence", { event: "sync" }, () => {
+        const state = nextChannel.presenceState<LivePresence>();
+        callbacks.onPresence(Object.values(state).flat());
+      });
+    return nextChannel;
+  }
 
-  return {
-    async subscribe() {
+  function scheduleReconnect() {
+    if (disposed || reconnectTimer !== null) return;
+    reconnectAttempt += 1;
+    reconnectTimer = window.setTimeout(() => {
+      reconnectTimer = null;
+      void subscribeToChannel();
+    }, getLiveReconnectDelay(reconnectAttempt));
+  }
+
+  async function subscribeToChannel(throwOnError = false) {
+    if (disposed) return;
+    try {
       await supabase.realtime.setAuth();
-      channel.subscribe(async (status, error) => {
+      if (disposed) return;
+      channel = createChannel();
+      const currentChannel = channel;
+      currentChannel.subscribe(async (status, error) => {
+        if (disposed) return;
         if (status === "SUBSCRIBED") {
+          reconnectAttempt = 0;
+          if (reconnectTimer !== null) {
+            window.clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+          }
           try {
-            const presenceStatus = await channel.track({ role: "coach" } satisfies LivePresence);
+            const presenceStatus = await currentChannel.track({ role: "coach" } satisfies LivePresence);
             if (presenceStatus !== "ok") {
               throw new Error("Could not track coach presence.");
             }
@@ -42,9 +69,24 @@ export function createLiveSessionChannel(
           return;
         }
         callbacks.onStatus(status, error?.message);
+        if (status === "CLOSED") scheduleReconnect();
       });
+    } catch (cause) {
+      callbacks.onStatus(
+        "CHANNEL_ERROR",
+        cause instanceof Error ? cause.message : "Could not connect to the live session.",
+      );
+      scheduleReconnect();
+      if (throwOnError) throw cause;
+    }
+  }
+
+  return {
+    async subscribe() {
+      await subscribeToChannel(true);
     },
     async sendState(payload: LiveStateEventPayload) {
+      if (!channel) return "error";
       return channel.send({
         type: "broadcast",
         event: "state",
@@ -52,6 +94,7 @@ export function createLiveSessionChannel(
       });
     },
     async sendEnded(payload: LiveEndedPayload) {
+      if (!channel) return "error";
       return channel.send({
         type: "broadcast",
         event: "ended",
@@ -59,7 +102,12 @@ export function createLiveSessionChannel(
       });
     },
     async close() {
-      await supabase.removeChannel(channel);
+      disposed = true;
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (channel) await supabase.removeChannel(channel);
     },
   };
 }
@@ -142,27 +190,93 @@ export function createStudentLiveSessionChannel(
   const supabase = createClient();
   let detached = false;
   let subscribed = false;
-  const channel = supabase.channel(`session:${sessionId}`, {
-    config: { private: true, presence: { key: studentId } },
-  });
+  let channel: ReturnType<typeof createChannel> | null = null;
+  let disposed = false;
+  let reconnectTimer: number | null = null;
+  let reconnectAttempt = 0;
 
-  channel
-    .on("broadcast", { event: "state" }, (payload) => callbacks.onState(payload))
-    .on("broadcast", { event: "ended" }, (payload) => callbacks.onEnded(payload))
-    .on("presence", { event: "sync" }, () => {
-      const state = channel.presenceState<LivePresence>();
-      callbacks.onPresence(Object.values(state).flat());
-    })
-    .on(
-      "postgres_changes",
-      {
-        event: "UPDATE",
-        schema: "public",
-        table: "live_sessions",
-        filter: `id=eq.${sessionId}`,
-      },
-      (payload) => callbacks.onSessionUpdate(payload.new),
-    );
+  function createChannel() {
+    const nextChannel = supabase.channel(`session:${sessionId}`, {
+      config: { private: true, presence: { key: studentId } },
+    });
+    nextChannel
+      .on("broadcast", { event: "state" }, (payload) => callbacks.onState(payload))
+      .on("broadcast", { event: "ended" }, (payload) => callbacks.onEnded(payload))
+      .on("presence", { event: "sync" }, () => {
+        const state = nextChannel.presenceState<LivePresence>();
+        callbacks.onPresence(Object.values(state).flat());
+      })
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "live_sessions",
+          filter: `id=eq.${sessionId}`,
+        },
+        (payload) => callbacks.onSessionUpdate(payload.new),
+      );
+    return nextChannel;
+  }
+
+  function scheduleReconnect() {
+    if (disposed || reconnectTimer !== null) return;
+    reconnectAttempt += 1;
+    reconnectTimer = window.setTimeout(() => {
+      reconnectTimer = null;
+      void subscribeToChannel();
+    }, getLiveReconnectDelay(reconnectAttempt));
+  }
+
+  async function subscribeToChannel(throwOnError = false) {
+    if (disposed) return;
+    try {
+      await supabase.realtime.setAuth();
+      if (disposed) return;
+      channel = createChannel();
+      const currentChannel = channel;
+      currentChannel.subscribe(async (status, error) => {
+        if (disposed) return;
+        if (status === "SUBSCRIBED") {
+          reconnectAttempt = 0;
+          if (reconnectTimer !== null) {
+            window.clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+          }
+          subscribed = true;
+          try {
+            const presenceStatus = await currentChannel.track(presence());
+            if (presenceStatus !== "ok") {
+              throw new Error("Could not track student presence.");
+            }
+            callbacks.onStatus(status);
+            await currentChannel.send({
+              type: "broadcast",
+              event: "request_state",
+              payload: { senderId: studentId },
+            });
+          } catch (cause) {
+            callbacks.onStatus(
+              "CHANNEL_ERROR",
+              cause instanceof Error ? cause.message : "Could not join the live session.",
+            );
+          }
+          return;
+        }
+        subscribed = false;
+        callbacks.onStatus(status, error?.message);
+        if (status === "CLOSED") scheduleReconnect();
+      });
+    } catch (cause) {
+      subscribed = false;
+      callbacks.onStatus(
+        "CHANNEL_ERROR",
+        cause instanceof Error ? cause.message : "Could not join the live session.",
+      );
+      scheduleReconnect();
+      if (throwOnError) throw cause;
+    }
+  }
 
   const presence = (): LivePresence => ({
     role: "student",
@@ -172,42 +286,16 @@ export function createStudentLiveSessionChannel(
 
   return {
     async subscribe() {
-      await supabase.realtime.setAuth();
-      channel.subscribe(async (status, error) => {
-        if (status === "SUBSCRIBED") {
-          subscribed = true;
-          try {
-            const presenceStatus = await channel.track(presence());
-            if (presenceStatus !== "ok") {
-              throw new Error("Could not track student presence.");
-            }
-            callbacks.onStatus(status);
-            await channel.send({
-              type: "broadcast",
-              event: "request_state",
-              payload: { senderId: studentId },
-            });
-          } catch (cause) {
-            callbacks.onStatus(
-              "CHANNEL_ERROR",
-              cause instanceof Error
-                ? cause.message
-                : "Could not join the live session.",
-            );
-          }
-          return;
-        }
-        subscribed = false;
-        callbacks.onStatus(status, error?.message);
-      });
+      await subscribeToChannel(true);
     },
     async setDetached(nextDetached: boolean) {
       detached = nextDetached;
-      if (!subscribed) return;
+      if (!subscribed || !channel) return;
       const status = await channel.track(presence());
       if (status !== "ok") throw new Error("Could not update student presence.");
     },
     async requestState() {
+      if (!channel) return "error";
       return channel.send({
         type: "broadcast",
         event: "request_state",
@@ -215,7 +303,13 @@ export function createStudentLiveSessionChannel(
       });
     },
     async close() {
-      await supabase.removeChannel(channel);
+      disposed = true;
+      subscribed = false;
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (channel) await supabase.removeChannel(channel);
     },
   };
 }
