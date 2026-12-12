@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import ChapterManager from "@/src/components/coach/studies/ChapterManager";
 import StudyEditorHeader from "@/src/components/coach/studies/StudyEditorHeader";
 import { getStudyEditorData, isUuid } from "@/src/lib/data/studies";
-import { parsePgn } from "@/src/lib/chess/pgn";
+import { getMainLineMoveCount, parsePgn } from "@/src/lib/chess/pgn";
 import { formatRelativeTime } from "@/src/lib/time";
 import { getCoachActiveLiveSession } from "@/src/lib/data/live-sessions";
 
@@ -40,7 +40,7 @@ async function StudyChaptersContent({
     const parsed = parsePgn(chapter.pgn);
     return {
       ...chapter,
-      moveCount: parsed.ok ? parsed.tree.moves.length : null,
+      moveCount: parsed.ok ? getMainLineMoveCount(parsed.tree) : null,
       lastEdited: formatRelativeTime(chapter.updated_at),
     };
   });

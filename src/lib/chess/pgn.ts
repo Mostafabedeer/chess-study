@@ -230,6 +230,10 @@ export function getMainLine(tree: PgnTree): PgnNode[] {
   return tree.moves;
 }
 
+export function getMainLineMoveCount(tree: PgnTree): number {
+  return Math.ceil(tree.moves.length / 2);
+}
+
 export function getNodeForPath(tree: PgnTree, path: PgnPath): PgnNode | null {
   if (path.length === 0 || path.length % 2 === 0) return null;
   const line = getLineForPath(tree, path.slice(0, -1));

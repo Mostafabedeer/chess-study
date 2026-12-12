@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import PgnEditor from "@/src/components/coach/studies/PgnEditor";
 import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
 import type { PgnPositionReference } from "@/src/lib/chess/pgn";
@@ -8,7 +10,7 @@ import { getCoachActiveLiveSession } from "@/src/lib/data/live-sessions";
 
 export const instant = false;
 
-export default async function StudyEditorPage({
+export default function StudyEditorPage({
   params,
   searchParams,
 }: {
@@ -20,6 +22,26 @@ export default async function StudyEditorPage({
     fen?: string | string[];
   }>;
 }) {
+  return (
+    <Suspense fallback={<StudyEditorFallback />}>
+      <StudyEditorContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function StudyEditorContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{
+    chapter?: string | string[];
+    ply?: string | string[];
+    san?: string | string[];
+    fen?: string | string[];
+  }>;
+}) {
+  await io();
   const [{ id }, search] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
 
@@ -85,6 +107,19 @@ export default async function StudyEditorPage({
           </Link>
         </div>
       )}
+    </main>
+  );
+}
+
+function StudyEditorFallback() {
+  return (
+    <main
+      className="study-editor-page mx-auto max-w-[1600px] p-4 sm:p-6"
+      aria-busy="true"
+    >
+      <p role="status" className="text-sm text-text-muted">
+        Loading chapter...
+      </p>
     </main>
   );
 }

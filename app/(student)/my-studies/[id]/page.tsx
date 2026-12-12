@@ -11,7 +11,7 @@ import {
 } from "@/src/lib/data/students";
 import { getStudentChapterComments } from "@/src/lib/data/comments";
 import { isUuid } from "@/src/lib/data/studies";
-import { parsePgn } from "@/src/lib/chess/pgn";
+import { getMainLineMoveCount, parsePgn } from "@/src/lib/chess/pgn";
 
 export const instant = false;
 
@@ -54,7 +54,7 @@ async function StudentStudyContent({
     : -1;
   const chapterListItems = data.chapters.map((chapter, index) => {
     const parsed = parsePgn(chapter.pgn);
-    const moveCount = parsed.ok ? Math.ceil(parsed.tree.moves.length / 2) : null;
+    const moveCount = parsed.ok ? getMainLineMoveCount(parsed.tree) : null;
 
     return {
       number: index + 1,
