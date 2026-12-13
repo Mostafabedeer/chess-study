@@ -1065,6 +1065,7 @@
     position: sticky;
     z-index: 30;
     top: 104px;
+    grid-template-rows: none;
     order: 1;
     gap: 6px;
     border-radius: var(--radius-card);
@@ -1116,6 +1117,10 @@
     height: min(100%, calc(100vw - 24px), calc(100dvh - 300px));
     aspect-ratio: 1;
     margin-inline: auto;
+  }
+
+  .student-live-board-wrap {
+    height: auto;
   }
 
   .student-live-board-stage > .chess-board-frame {
