@@ -7,7 +7,7 @@ export async function getStudentLiveSessionPageData(sessionId: string) {
   const { data: session, error: sessionError } = await supabase
     .from("live_sessions")
     .select(
-      "id,coach_id,student_id,study_id,chapter_id,status,sharing,state,started_at,updated_at",
+      "id,coach_id,student_id,study_id,chapter_id,status,sharing,state,started_at,updated_at,student_control",
     )
     .eq("id", sessionId)
     .eq("student_id", user.id)
@@ -17,6 +17,11 @@ export async function getStudentLiveSessionPageData(sessionId: string) {
     throw new Error(`Could not load the live session: ${sessionError.message}`);
   }
   if (!session?.study_id) return null;
+
+  const state =
+    session.state && typeof session.state === "object" && !Array.isArray(session.state)
+      ? { ...session.state, studentControl: session.student_control && session.sharing }
+      : session.state;
 
   const [studyResult, chaptersResult] = await Promise.all([
     supabase
@@ -91,7 +96,8 @@ export async function getStudentLiveSessionPageData(sessionId: string) {
       startedAt: session.started_at,
       updatedAt: session.updated_at,
       sharing: session.sharing,
-      state: session.state,
+      studentControl: session.student_control && session.sharing,
+      state,
       ended,
     },
     coachName,

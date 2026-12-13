@@ -2,7 +2,8 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { createClient } from "@/supabase/server";
 import { isUuid } from "@/src/lib/data/studies";
-import { LIVE_SESSION_IDLE_MS } from "@/src/lib/live/types";
+import { LIVE_SESSION_IDLE_MS, type LiveStatePayload } from "@/src/lib/live/types";
+import { validateLiveState } from "@/src/lib/live/validate";
 
 export async function getCoachSessionData(
   studyId: string,
@@ -95,13 +96,15 @@ export async function getCoachSessionData(
     id: string;
     startedAt: string;
     sharing: boolean;
+    studentControl: boolean;
     lastSequence: number;
+    initialState: LiveStatePayload | null;
   } | null = null;
   if (liveSessionId !== null) {
     if (!isUuid(liveSessionId)) notFound();
     const { data: session, error: sessionError } = await supabase
       .from("live_sessions")
-      .select("id,started_at,sharing,state,study_id,student_id")
+      .select("id,started_at,sharing,state,study_id,student_id,student_control")
       .eq("id", liveSessionId)
       .eq("coach_id", user.id)
       .eq("status", "active")
@@ -121,7 +124,17 @@ export async function getCoachSessionData(
       id: session.id,
       startedAt: session.started_at,
       sharing: session.sharing,
+      studentControl: session.student_control && session.sharing,
       lastSequence: getLastSequence(session.state),
+      initialState: (() => {
+        const state = validateLiveState(
+          session.state,
+          new Set(chapters.map((chapter) => chapter.id)),
+        );
+        return state?.sharing
+          ? { ...state, studentControl: session.student_control && session.sharing }
+          : null;
+      })(),
     };
   }
 

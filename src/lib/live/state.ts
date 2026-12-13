@@ -15,9 +15,11 @@ export function buildLiveStatePayload(
       orig: shape.orig,
       ...(shape.dest ? { dest: shape.dest } : {}),
       brush: shape.brush,
+      by: shape.by,
     })),
     badge: state.badge ? { ...state.badge } : null,
     tempLine: [...state.tempLine],
+    studentControl: state.studentControl ?? false,
     sharing: true,
   };
 }

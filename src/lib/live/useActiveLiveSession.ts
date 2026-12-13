@@ -62,7 +62,7 @@ export function useActiveLiveSession(studentId: string) {
     const loadActiveSession = async () => {
       const { data: row, error } = await supabase
         .from("live_sessions")
-        .select("id,student_id,coach_id,study_id,chapter_id,status,started_at,updated_at")
+        .select("id,student_id,coach_id,study_id,chapter_id,status,started_at,updated_at,student_control")
         .eq("student_id", studentId)
         .eq("status", "active")
         .order("started_at", { ascending: false })
@@ -114,6 +114,7 @@ export function useActiveLiveSession(studentId: string) {
         studyTitle: studyResult.data.title,
         startedAt: row.started_at,
         updatedAt: row.updated_at,
+        studentControl: row.student_control,
       } satisfies StudentLiveSessionSummary;
     };
 

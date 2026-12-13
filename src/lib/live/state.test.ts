@@ -10,14 +10,15 @@ test("live state builder copies board state without private or engine data", () 
     fen: "fen",
     lastMove: ["e2", "e4"] as [string, string],
     orientation: "white" as const,
-    shapes: [{ orig: "e2", dest: "e4", brush: "green" }],
+    shapes: [{ orig: "e2", dest: "e4", brush: "green", by: "coach" as const }],
     badge: { square: "e4", symbol: "!" },
     tempLine: ["e4"],
+    studentControl: false,
   };
 
   const payload = buildLiveStatePayload(input, 3);
 
-  assert.deepEqual(payload, { ...input, seq: 3, sharing: true });
+  assert.deepEqual(payload, { ...input, studentControl: false, seq: 3, sharing: true });
   assert.notEqual(payload.path, input.path);
   assert.notEqual(payload.shapes, input.shapes);
   assert.equal("evaluation" in payload, false);

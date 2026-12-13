@@ -32,6 +32,7 @@ export function validateLiveState(
     !isValidFen(value.fen) ||
     !isValidLastMove(value.lastMove) ||
     (value.orientation !== "white" && value.orientation !== "black") ||
+    (value.studentControl !== undefined && typeof value.studentControl !== "boolean") ||
     !isValidShapes(value.shapes) ||
     !isValidBadge(value.badge) ||
     !isValidTempLine(value.tempLine)
@@ -50,9 +51,11 @@ export function validateLiveState(
       orig: shape.orig,
       ...(shape.dest ? { dest: shape.dest } : {}),
       brush: shape.brush,
+      by: shape.by === "student" ? "student" : "coach",
     })),
     badge: value.badge ? { ...value.badge } : null,
     tempLine: [...value.tempLine],
+    studentControl: value.studentControl === true,
     sharing: true,
   };
 }
@@ -139,7 +142,8 @@ function isValidShapes(value: unknown): value is LiveShape[] {
         (shape.dest === undefined ||
           (typeof shape.dest === "string" && SQUARE_PATTERN.test(shape.dest))) &&
         typeof shape.brush === "string" &&
-        BRUSHES.has(shape.brush),
+        BRUSHES.has(shape.brush) &&
+        (shape.by === undefined || shape.by === "coach" || shape.by === "student"),
     )
   );
 }

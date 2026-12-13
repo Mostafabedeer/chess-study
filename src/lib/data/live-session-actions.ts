@@ -71,7 +71,11 @@ export async function startLiveSession(
 
   const { error: endError } = await supabase
     .from("live_sessions")
-    .update({ status: "ended", ended_at: new Date().toISOString() })
+    .update({
+      status: "ended",
+      ended_at: new Date().toISOString(),
+      student_control: false,
+    })
     .eq("coach_id", user.id)
     .eq("status", "active");
   if (endError) {
@@ -120,7 +124,11 @@ export async function saveLiveState(
   if (Date.now() - Date.parse(session.updated_at) >= LIVE_SESSION_IDLE_MS) {
     await supabase
       .from("live_sessions")
-      .update({ status: "ended", ended_at: new Date().toISOString() })
+      .update({
+        status: "ended",
+        ended_at: new Date().toISOString(),
+        student_control: false,
+      })
       .eq("id", sessionId)
       .eq("coach_id", user.id)
       .eq("status", "active");
@@ -158,6 +166,7 @@ export async function saveLiveState(
       pauseState
         ? {
             sharing: false,
+            student_control: false,
             updated_at: new Date().toISOString(),
           }
         : {
@@ -196,7 +205,11 @@ export async function setLiveSharing(
   if (Date.now() - Date.parse(session.updated_at) >= LIVE_SESSION_IDLE_MS) {
     await supabase
       .from("live_sessions")
-      .update({ status: "ended", ended_at: new Date().toISOString() })
+      .update({
+        status: "ended",
+        ended_at: new Date().toISOString(),
+        student_control: false,
+      })
       .eq("id", sessionId)
       .eq("coach_id", user.id)
       .eq("status", "active");
@@ -206,6 +219,7 @@ export async function setLiveSharing(
     .from("live_sessions")
     .update({
       sharing,
+      ...(sharing ? {} : { student_control: false }),
       updated_at: new Date().toISOString(),
     })
     .eq("id", sessionId)
@@ -214,6 +228,59 @@ export async function setLiveSharing(
     .select("id")
     .maybeSingle();
   if (error) throw new Error(`Could not change live sharing: ${error.message}`);
+  if (!updated) return { error: "This live session is no longer available." };
+  return {};
+}
+
+export async function setLiveStudentControl(
+  sessionId: string,
+  enabled: boolean,
+): Promise<{ error?: string }> {
+  const { supabase, user } = await requireCoach();
+  if (!isUuid(sessionId) || typeof enabled !== "boolean") {
+    return { error: "This live session is no longer available." };
+  }
+
+  const { data: session, error: sessionError } = await supabase
+    .from("live_sessions")
+    .select("id,sharing,updated_at")
+    .eq("id", sessionId)
+    .eq("coach_id", user.id)
+    .eq("status", "active")
+    .maybeSingle();
+  if (sessionError) {
+    throw new Error(`Could not verify the live session: ${sessionError.message}`);
+  }
+  if (!session) return { error: "This live session is no longer available." };
+  if (Date.now() - Date.parse(session.updated_at) >= LIVE_SESSION_IDLE_MS) {
+    await supabase
+      .from("live_sessions")
+      .update({
+        status: "ended",
+        ended_at: new Date().toISOString(),
+        student_control: false,
+      })
+      .eq("id", sessionId)
+      .eq("coach_id", user.id)
+      .eq("status", "active");
+    return { error: "This live session ended after three hours without activity." };
+  }
+  if (enabled && !session.sharing) {
+    return { error: "Student control is unavailable while sharing is paused." };
+  }
+
+  let update = supabase
+    .from("live_sessions")
+    .update({
+      student_control: enabled,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", sessionId)
+    .eq("coach_id", user.id)
+    .eq("status", "active");
+  if (enabled) update = update.eq("sharing", true);
+  const { data: updated, error } = await update.select("id").maybeSingle();
+  if (error) throw new Error(`Could not change student control: ${error.message}`);
   if (!updated) return { error: "This live session is no longer available." };
   return {};
 }
@@ -229,6 +296,7 @@ export async function endLiveSession(
       status: "ended",
       ended_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
+      student_control: false,
     })
     .eq("id", sessionId)
     .eq("coach_id", user.id)
@@ -270,6 +338,7 @@ function isValidLiveState(state: LiveStateEventPayload): state is LiveStatePaylo
         candidate.lastMove.length === 2 &&
         candidate.lastMove.every(isChessSquare))) &&
     (candidate.orientation === "white" || candidate.orientation === "black") &&
+    typeof candidate.studentControl === "boolean" &&
     Array.isArray(candidate.shapes) &&
     candidate.shapes.length <= 128 &&
     candidate.shapes.every(
@@ -278,7 +347,8 @@ function isValidLiveState(state: LiveStateEventPayload): state is LiveStatePaylo
         isChessSquare(shape.orig) &&
         (shape.dest === undefined || isChessSquare(shape.dest)) &&
         typeof shape.brush === "string" &&
-        ["green", "red", "blue", "yellow"].includes(shape.brush),
+        ["green", "red", "blue", "yellow"].includes(shape.brush) &&
+        (shape.by === "coach" || shape.by === "student"),
     ) &&
     (candidate.badge === null ||
       (candidate.badge &&
@@ -313,9 +383,11 @@ function serializeLiveState(state: LiveStateEventPayload): NonNullable<Json> {
       orig: shape.orig,
       ...(shape.dest ? { dest: shape.dest } : {}),
       brush: shape.brush,
+      by: shape.by,
     })),
     badge: state.badge ? { ...state.badge } : null,
     tempLine: [...state.tempLine],
+    studentControl: state.studentControl,
     sharing: true,
   };
 }

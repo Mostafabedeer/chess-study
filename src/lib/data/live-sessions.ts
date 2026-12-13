@@ -19,7 +19,11 @@ export async function getCoachActiveLiveSession(): Promise<CoachLiveSessionSumma
   const idleCutoff = new Date(now.getTime() - LIVE_SESSION_IDLE_MS).toISOString();
   const { error: expireError } = await supabase
     .from("live_sessions")
-    .update({ status: "ended", ended_at: now.toISOString() })
+    .update({
+      status: "ended",
+      ended_at: now.toISOString(),
+      student_control: false,
+    })
     .eq("coach_id", user.id)
     .eq("status", "active")
     .lt("updated_at", idleCutoff);

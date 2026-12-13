@@ -324,6 +324,7 @@ export type Database = {
           started_at: string
           state: NonNullable<Json>
           status: string
+          student_control: boolean
           student_id: string
           study_id: string | null
           updated_at: string
@@ -338,6 +339,7 @@ export type Database = {
           started_at?: string
           state?: NonNullable<Json>
           status?: string
+          student_control?: boolean
           student_id: string
           study_id?: string | null
           updated_at?: string
@@ -351,6 +353,7 @@ export type Database = {
           started_at?: string
           state?: NonNullable<Json>
           status?: string
+          student_control?: boolean
           student_id?: string
           study_id?: string | null
           updated_at?: string

@@ -499,8 +499,12 @@
   display: grid;
   min-width: 0;
   min-height: 0;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
   gap: 8px;
+}
+
+.student-live-board-area.has-control-hint {
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
 }
 
 .student-live-board-toolbar {
@@ -518,6 +522,38 @@
   font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.student-live-control-badge {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-card));
+  padding: 0 12px;
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.student-live-control-hint {
+  display: flex;
+  min-height: 44px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  padding: 8px 14px;
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+}
+
+.student-live-control-hint strong {
+  color: var(--color-text);
 }
 
 .student-live-detach-button,
@@ -547,6 +583,38 @@
   min-width: 0;
   min-height: 0;
   place-items: center;
+}
+
+.student-live-promotion {
+  position: absolute;
+  z-index: 6;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  padding: 8px;
+  color: var(--color-text);
+}
+
+.student-live-promotion button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-card-2);
+  color: var(--color-text);
+}
+
+.student-live-promotion button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .student-live-board-stage {
@@ -942,6 +1010,7 @@
 
   .student-live-board-toolbar {
     min-height: 40px;
+    flex-wrap: wrap;
   }
 
   .student-live-chapter-select-label {
@@ -956,6 +1025,18 @@
     min-height: 40px;
     padding-inline: 9px;
     font-size: var(--text-caption);
+  }
+
+  .student-live-control-badge {
+    min-height: 36px;
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+
+  .student-live-control-hint {
+    gap: 2px 6px;
+    padding: 6px 9px;
+    font-size: 11px;
   }
 
   .student-live-board-stage {

@@ -13,6 +13,7 @@ const snapshot = {
   shapes: [],
   badge: null,
   tempLine: [],
+  studentControl: false,
   sharing: true as const,
 };
 

@@ -1,5 +1,12 @@
 import { createClient } from "@/supabase/client";
-import type { LiveEndedPayload, LivePresence, LiveStateEventPayload } from "./types";
+import type {
+  LiveActionPayload,
+  LiveControlNoticePayload,
+  LiveEndedPayload,
+  LivePresence,
+  LiveRejectedPayload,
+  LiveStateEventPayload,
+} from "./types";
 import {
   getLiveReconnectDelay,
   shouldReconnectLiveChannel,
@@ -12,6 +19,8 @@ export function createLiveSessionChannel(
     onStatus: (status: string, error?: string) => void;
     onPresence: (presence: LivePresence[]) => void;
     onRequestState: () => void;
+    onStudentAction: (payload: unknown) => void;
+    onControlRequest: (payload: unknown) => void;
   },
 ) {
   const supabase = createClient();
@@ -27,6 +36,8 @@ export function createLiveSessionChannel(
     });
     nextChannel
       .on("broadcast", { event: "request_state" }, () => callbacks.onRequestState())
+      .on("broadcast", { event: "action" }, (payload) => callbacks.onStudentAction(payload))
+      .on("broadcast", { event: "control_request" }, (payload) => callbacks.onControlRequest(payload))
       .on("presence", { event: "sync" }, () => {
         const state = nextChannel.presenceState<LivePresence>();
         callbacks.onPresence(Object.values(state).flat());
@@ -119,6 +130,22 @@ export function createLiveSessionChannel(
         payload: { ...payload, senderId: coachId },
       });
     },
+    async sendRejected(payload: LiveRejectedPayload) {
+      if (!channel) return "error";
+      return channel.send({
+        type: "broadcast",
+        event: "rejected",
+        payload: { ...payload, senderId: coachId },
+      });
+    },
+    async sendControlNotice(payload: LiveControlNoticePayload) {
+      if (!channel) return "error";
+      return channel.send({
+        type: "broadcast",
+        event: "control_notice",
+        payload: { ...payload, senderId: coachId },
+      });
+    },
     async close() {
       disposed = true;
       if (reconnectTimer !== null) {
@@ -202,6 +229,8 @@ export function createStudentLiveSessionChannel(
     onPresence: (presence: LivePresence[]) => void;
     onState: (payload: unknown) => void;
     onEnded: (payload: unknown) => void;
+    onRejected: (payload: unknown) => void;
+    onControlNotice: (payload: unknown) => void;
     onSessionUpdate: (record: unknown) => void;
   },
 ) {
@@ -221,6 +250,8 @@ export function createStudentLiveSessionChannel(
     nextChannel
       .on("broadcast", { event: "state" }, (payload) => callbacks.onState(payload))
       .on("broadcast", { event: "ended" }, (payload) => callbacks.onEnded(payload))
+      .on("broadcast", { event: "rejected" }, (payload) => callbacks.onRejected(payload))
+      .on("broadcast", { event: "control_notice" }, (payload) => callbacks.onControlNotice(payload))
       .on("presence", { event: "sync" }, () => {
         const state = nextChannel.presenceState<LivePresence>();
         callbacks.onPresence(Object.values(state).flat());
@@ -333,6 +364,22 @@ export function createStudentLiveSessionChannel(
       return channel.send({
         type: "broadcast",
         event: "request_state",
+        payload: { senderId: studentId },
+      });
+    },
+    async sendAction(payload: LiveActionPayload) {
+      if (!channel) return "error";
+      return channel.send({
+        type: "broadcast",
+        event: "action",
+        payload: { ...payload, senderId: studentId },
+      });
+    },
+    async requestControl() {
+      if (!channel) return "error";
+      return channel.send({
+        type: "broadcast",
+        event: "control_request",
         payload: { senderId: studentId },
       });
     },

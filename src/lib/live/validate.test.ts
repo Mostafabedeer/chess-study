@@ -12,9 +12,10 @@ const state = {
   fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
   lastMove: null,
   orientation: "white",
-  shapes: [{ orig: "e2", dest: "e4", brush: "green" }],
+  shapes: [{ orig: "e2", dest: "e4", brush: "green", by: "coach" }],
   badge: null,
   tempLine: [],
+  studentControl: false,
   sharing: true,
 };
 

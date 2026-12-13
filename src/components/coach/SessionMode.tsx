@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PieceSymbol, Square } from "chess.js";
+import { Chess } from "chess.js";
 import type { DrawShape } from "chessground/draw";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import EnginePanel from "@/src/components/board/EnginePanel";
@@ -42,13 +43,21 @@ import {
 import {
   createStudyEditorState,
   getLegalDestinations,
+  getPositionFen,
   playEditorMove,
   studyEditorReducer,
 } from "@/src/lib/chess/editor";
-import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
+import {
+  getMoveQualitySymbol,
+  type MoveQualitySymbol,
+} from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
 import { getLivePath } from "@/src/lib/live/path";
-import type { LiveStateInput } from "@/src/lib/live/types";
+import {
+  mergeLiveShapesByOwner,
+  sameLiveShape,
+} from "@/src/lib/live/student-control";
+import type { LiveStateInput, LiveStatePayload } from "@/src/lib/live/types";
 import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
 import type { Tables } from "@/src/types/database.types";
 import "./session-mode.css";
@@ -80,7 +89,13 @@ export default function SessionMode({
   initialNotes: string;
 }) {
   const router = useRouter();
-  const live = useCoachLiveSession(liveSession, coachId);
+  const [temporaryLiveState, setTemporaryLiveState] = useState<LiveStateInput | null>(() =>
+    liveSession?.initialState?.chapterId === activeChapterId
+      ? getTemporaryLiveState(liveSession.initialState, chapters)
+      : null,
+  );
+  const preserveInitialLiveStateRef = useRef(temporaryLiveState !== null);
+  const temporaryLiveStateRef = useRef(temporaryLiveState);
   const [timerNow, setTimerNow] = useState(0);
   const activeIndex = chapters.findIndex(
     (chapter) => chapter.id === activeChapterId,
@@ -89,6 +104,66 @@ export default function SessionMode({
   const editorHref = activeChapter
     ? `/studies/${studyId}/edit?chapter=${activeChapter.id}`
     : `/studies/${studyId}/edit`;
+
+  const resolveLivePath = useCallback(
+    (chapterId: string, path: number[] | null) => {
+      if (!activeChapter || activeChapter.id !== chapterId) return null;
+      const parsed = parsePgn(activeChapter.pgn);
+      if (!parsed.ok) return null;
+      if (path === null) return { fen: parsed.tree.initialFen, lastMove: null };
+      const node = getNodeForPath(parsed.tree, path);
+      return node
+        ? { fen: node.fen, lastMove: [node.from, node.to] as [string, string] }
+        : null;
+    },
+    [activeChapter],
+  );
+  const live = useCoachLiveSession(liveSession, coachId, {
+    studentId,
+    resolvePath: resolveLivePath,
+    onStudentActionState: (state) => {
+      temporaryLiveStateRef.current = state;
+      setTemporaryLiveState(state);
+    },
+  });
+  const publishLiveState = live.publishState;
+  const publishBoardState = useCallback(
+    (state: LiveStateInput) => {
+      if (preserveInitialLiveStateRef.current) {
+        preserveInitialLiveStateRef.current = false;
+        return;
+      }
+      temporaryLiveStateRef.current = null;
+      setTemporaryLiveState(null);
+      publishLiveState(state);
+    },
+    [publishLiveState],
+  );
+  const publishTemporaryLiveState = useCallback(
+    (state: LiveStateInput) => {
+      const current = temporaryLiveStateRef.current;
+      const nextState = current && current.fen === state.fen && state.shapes.length > 0
+        ? {
+            ...state,
+            shapes: mergeLiveShapesByOwner(
+              current.shapes,
+              "coach",
+              state.shapes
+                .filter((shape) => shape.by === "coach")
+                .map(({ orig, dest, brush }) => ({
+                  orig,
+                  ...(dest ? { dest } : {}),
+                  brush,
+                })),
+            ),
+          }
+        : state;
+      temporaryLiveStateRef.current = nextState;
+      setTemporaryLiveState(nextState);
+      publishLiveState(nextState);
+    },
+    [publishLiveState],
+  );
 
   function chapterHref(chapter: Chapter) {
     const params = new URLSearchParams({ chapter: chapter.id });
@@ -171,6 +246,16 @@ export default function SessionMode({
               </button>
               <button
                 type="button"
+                role="switch"
+                aria-checked={live.studentControl}
+                disabled={!live.sharing || live.status !== "connected"}
+                onClick={() => void live.setStudentControl(!live.studentControl)}
+                className={`session-live-sharing${live.studentControl ? " is-sharing" : ""}`}
+              >
+                Student can move
+              </button>
+              <button
+                type="button"
                 onClick={() => void finishLiveSession()}
                 className="session-live-end"
               >
@@ -242,6 +327,22 @@ export default function SessionMode({
           {live.error}
         </p>
       )}
+      {live.controlRequestPending && (
+        <div className="session-live-control-request" role="status">
+          <div>
+            <strong>{studentName || "Your student"} asks to move the board</strong>
+            <p>They can move pieces and draw arrows and circles until you turn it off.</p>
+          </div>
+          <div className="session-live-control-request__actions">
+            <button type="button" onClick={() => void live.setStudentControl(true)}>
+              Allow
+            </button>
+            <button type="button" onClick={live.dismissControlRequest}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
 
       {activeChapter ? (
         <div className='session-main'>
@@ -252,7 +353,10 @@ export default function SessionMode({
               studentId={studentId}
               initialNotes={initialNotes}
               chapter={activeChapter}
-              onLiveState={liveSession ? live.publishState : undefined}
+              initialLiveState={liveSession?.initialState ?? null}
+              onLiveState={liveSession ? publishBoardState : undefined}
+              temporaryLiveState={temporaryLiveState}
+              onTemporaryLiveState={liveSession ? publishTemporaryLiveState : undefined}
             />
           </div>
         </div>
@@ -285,13 +389,19 @@ function SessionBoard({
   studentId,
   initialNotes,
   chapter,
+  initialLiveState,
   onLiveState,
+  temporaryLiveState,
+  onTemporaryLiveState,
 }: {
   studyId: string;
   studentId: string | null;
   initialNotes: string;
   chapter: Chapter;
+  initialLiveState: LiveStatePayload | null;
   onLiveState?: (state: LiveStateInput) => void;
+  temporaryLiveState: LiveStateInput | null;
+  onTemporaryLiveState?: (state: LiveStateInput) => void;
 }) {
   const parsed = useMemo(() => parsePgn(chapter.pgn), [chapter.pgn]);
   if (!parsed.ok) {
@@ -312,7 +422,10 @@ function SessionBoard({
       initialNotes={initialNotes}
       chapter={chapter}
       initialTree={parsed.tree}
+      initialLiveState={initialLiveState?.chapterId === chapter.id ? initialLiveState : null}
       onLiveState={onLiveState}
+      temporaryLiveState={temporaryLiveState}
+      onTemporaryLiveState={onTemporaryLiveState}
     />
   );
 }
@@ -323,14 +436,20 @@ function SessionBoardContent({
   initialNotes,
   chapter,
   initialTree,
+  initialLiveState,
   onLiveState,
+  temporaryLiveState,
+  onTemporaryLiveState,
 }: {
   studyId: string;
   studentId: string | null;
   initialNotes: string;
   chapter: Chapter;
   initialTree: PgnTree;
+  initialLiveState: LiveStatePayload | null;
   onLiveState?: (state: LiveStateInput) => void;
+  temporaryLiveState: LiveStateInput | null;
+  onTemporaryLiveState?: (state: LiveStateInput) => void;
 }) {
   const [state, dispatch] = useReducer(
     studyEditorReducer,
@@ -340,7 +459,12 @@ function SessionBoardContent({
         tree,
         chapter.orientation === "black" ? "black" : "white",
       ),
-      currentPath: tree.moves.length > 0 ? [0] : null,
+      currentPath: (() => {
+        const restoredPath = getRestoredLivePath(initialLiveState, tree);
+        return restoredPath === undefined
+          ? tree.moves.length > 0 ? [0] : null
+          : restoredPath;
+      })(),
     }),
   );
   const [rootShapes, setRootShapes] = useState<DrawShape[]>([]);
@@ -363,6 +487,8 @@ function SessionBoardContent({
   const [saveError, setSaveError] = useState("");
   const currentNode =
     currentPath === null ? null : getNodeForPath(tree, currentPath);
+  const displayPath = temporaryLiveState ? temporaryLiveState.path : currentPath;
+  const displayNode = displayPath === null ? null : getNodeForPath(tree, displayPath);
   const liveState = useMemo<LiveStateInput>(() => {
     const quality = getMoveQualitySymbol(currentNode?.nags);
     const livePath = getLivePath(initialTree, tree, currentPath);
@@ -372,7 +498,10 @@ function SessionBoardContent({
       fen: currentNode?.fen ?? tree.initialFen,
       lastMove: currentNode ? [currentNode.from, currentNode.to] : null,
       orientation,
-      shapes: getLiveSessionShapes(currentNode, rootShapes),
+      shapes: getLiveSessionShapes(currentNode, rootShapes).map((shape) => ({
+        ...shape,
+        by: "coach" as const,
+      })),
       badge:
         currentNode?.to && quality
           ? { square: currentNode.to, symbol: quality }
@@ -389,11 +518,22 @@ function SessionBoardContent({
     [tree.moves.length],
   );
   const nextPath =
-    currentPath === null ? firstPath : getNextPath(tree, currentPath);
+    displayPath === null ? firstPath : getNextPath(tree, displayPath);
   const legalDests = useMemo(
     () => getLegalDestinations(tree, currentPath),
     [currentPath, tree],
   );
+  const boardLegalDests = useMemo(() => {
+    if (!temporaryLiveState) return legalDests;
+    const game = new Chess(temporaryLiveState.fen);
+    const destinations = new Map<Square, Square[]>();
+    for (const move of game.moves({ verbose: true })) {
+      const current = destinations.get(move.from) ?? [];
+      current.push(move.to);
+      destinations.set(move.from, current);
+    }
+    return destinations;
+  }, [legalDests, temporaryLiveState]);
   const isDirty = state.revision !== savedRevision;
   const stateRef = useRef(state);
   const savedRevisionRef = useRef(0);
@@ -486,25 +626,25 @@ function SessionBoardContent({
   }, [isDirty]);
 
   const movePrevious = useCallback(() => {
-    if (currentPath) {
-      dispatch({ type: "select", path: getPreviousPath(tree, currentPath) });
+    if (displayPath) {
+      dispatch({ type: "select", path: getPreviousPath(tree, displayPath) });
     }
-  }, [currentPath, tree]);
+  }, [displayPath, tree]);
 
   const moveNext = useCallback(() => {
-    if (currentPath === null) {
+    if (displayPath === null) {
       dispatch({ type: "select", path: firstPath });
       return;
     }
-    const next = getNextPath(tree, currentPath);
+    const next = getNextPath(tree, displayPath);
     if (next) dispatch({ type: "select", path: next });
-  }, [currentPath, dispatch, firstPath, tree]);
+  }, [displayPath, dispatch, firstPath, tree]);
 
   const moveVariation = useCallback(
     (direction: "up" | "down") => {
-      if (!currentPath || !currentNode) return;
-      if (currentPath.length >= 3) {
-        const linePath = currentPath.slice(0, -1);
+      if (!displayPath || !displayNode) return;
+      if (displayPath.length >= 3) {
+        const linePath = displayPath.slice(0, -1);
         const parentLinePath = linePath.slice(0, -2);
         const anchorIndex = linePath[linePath.length - 2];
         const variationIndex = linePath[linePath.length - 1];
@@ -518,7 +658,7 @@ function SessionBoardContent({
               ...parentLinePath,
               anchorIndex,
               siblingIndex,
-              Math.min(currentPath[currentPath.length - 1], sibling.length - 1),
+              Math.min(displayPath[displayPath.length - 1], sibling.length - 1),
             ],
           });
           return;
@@ -531,16 +671,79 @@ function SessionBoardContent({
           return;
         }
       }
-      if (direction === "down" && currentNode.variations.length > 0) {
-        dispatch({ type: "select", path: [...currentPath, 0, 0] });
+      if (direction === "down" && displayNode.variations.length > 0) {
+        dispatch({ type: "select", path: [...displayPath, 0, 0] });
       }
     },
-    [currentNode, currentPath, dispatch, tree],
+    [displayNode, displayPath, dispatch, tree],
   );
+
+  const addTemporaryLineToChapter = useCallback(() => {
+    if (
+      !temporaryLiveState ||
+      temporaryLiveState.tempLine.length === 0 ||
+      saveState === "conflict"
+    ) {
+      return;
+    }
+    const game = new Chess(getPositionFen(tree, temporaryLiveState.path));
+    const moves: { from: Square; to: Square; promotion?: PieceSymbol }[] = [];
+    try {
+      for (const san of temporaryLiveState.tempLine) {
+        const move = game.move(san);
+        moves.push({
+          from: move.from,
+          to: move.to,
+          ...(move.promotion ? { promotion: move.promotion } : {}),
+        });
+      }
+    } catch {
+      setSaveError("This temporary line can no longer be added to the chapter.");
+      setSaveState("error");
+      return;
+    }
+    dispatch({ type: "select", path: temporaryLiveState.path });
+    for (const move of moves) dispatch({ type: "play", ...move });
+  }, [dispatch, saveState, temporaryLiveState, tree]);
+
+  const clearAllLiveShapes = useCallback(() => {
+    if (!temporaryLiveState || !onTemporaryLiveState) return;
+    onTemporaryLiveState({ ...temporaryLiveState, shapes: [] });
+  }, [onTemporaryLiveState, temporaryLiveState]);
 
   const applyMove = useCallback(
     (from: Square, to: Square, promotionPiece?: PieceSymbol) => {
       if (saveState === "conflict") return false;
+      if (temporaryLiveState && onTemporaryLiveState) {
+        const game = new Chess(temporaryLiveState.fen);
+        const promotionChoices = game
+          .moves({ square: from, verbose: true })
+          .filter((move) => move.to === to && move.promotion)
+          .map((move) => move.promotion as PieceSymbol);
+        if (promotionChoices.length > 0 && !promotionPiece) {
+          setPromotion({ from, to, choices: promotionChoices });
+          return false;
+        }
+        try {
+          const move = game.move({
+            from,
+            to,
+            ...(promotionPiece ? { promotion: promotionPiece } : {}),
+          });
+          onTemporaryLiveState({
+            ...temporaryLiveState,
+            fen: game.fen(),
+            lastMove: [move.from, move.to],
+            shapes: [],
+            badge: null,
+            tempLine: [...temporaryLiveState.tempLine, move.san],
+          });
+          setPromotion(null);
+          return true;
+        } catch {
+          return false;
+        }
+      }
       const result = playEditorMove(
         tree,
         currentPath,
@@ -563,7 +766,7 @@ function SessionBoardContent({
       setSaveError("");
       return true;
     },
-    [currentPath, dispatch, saveState, tree],
+    [currentPath, dispatch, onTemporaryLiveState, saveState, temporaryLiveState, tree],
   );
 
   useEffect(() => {
@@ -634,34 +837,68 @@ function SessionBoardContent({
           reserveEvaluationSpace
         >
           <ChessBoard
-            fen={currentNode?.fen ?? tree.initialFen}
+            fen={temporaryLiveState?.fen ?? displayNode?.fen ?? tree.initialFen}
             orientation={orientation}
-            lastMove={currentNode ? [currentNode.from, currentNode.to] : null}
-            annotationSquare={currentNode?.to}
-            moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
-            shapes={currentNode ? getPgnNodeShapes(currentNode) : rootShapes}
-            drawing={
-              saveState !== 'conflict' && (currentNode || onLiveState)
+            lastMove={temporaryLiveState
+              ? temporaryLiveState.lastMove as [Square, Square] | null
+              : displayNode ? [displayNode.from, displayNode.to] : null}
+            annotationSquare={temporaryLiveState
+              ? temporaryLiveState.badge?.square as Square | undefined
+              : displayNode?.to}
+            moveAnnotation={temporaryLiveState
+              ? isMoveQualitySymbol(temporaryLiveState.badge?.symbol)
+                ? temporaryLiveState.badge.symbol
+                : null
+              : getMoveQualitySymbol(displayNode?.nags)}
+            shapes={temporaryLiveState
+              ? temporaryLiveState.shapes.map((shape) => ({
+                  orig: shape.orig as Square,
+                  ...(shape.dest ? { dest: shape.dest as Square } : {}),
+                  brush: shape.brush,
+                }))
+              : displayNode ? getPgnNodeShapes(displayNode) : rootShapes}
+            drawing={temporaryLiveState && onTemporaryLiveState && saveState !== 'conflict'
+              ? 'save'
+              : !temporaryLiveState && saveState !== 'conflict' && (currentNode || onLiveState)
                 ? 'save'
-                : 'off'
-            }
-            positionKey={currentPath?.join('.') ?? 'start'}
+                : 'off'}
+            positionKey={temporaryLiveState ? `live:${temporaryLiveState.fen}` : currentPath?.join('.') ?? 'start'}
             symbolsHostId='board-symbol-tools'
-            showSymbols={saveState !== 'conflict'}
-            moveNags={currentNode?.nags ?? []}
-            legalDests={legalDests}
+            showSymbols={!temporaryLiveState && saveState !== 'conflict'}
+            moveNags={displayNode?.nags ?? []}
+            legalDests={boardLegalDests}
             onMove={applyMove}
             onShapesChange={(shapes) => {
-              if (currentNode) {
+              if (temporaryLiveState && onTemporaryLiveState) {
+                const studentShapes = temporaryLiveState.shapes.filter(
+                  (shape) => shape.by === "student",
+                );
+                onTemporaryLiveState({
+                  ...temporaryLiveState,
+                  shapes: mergeLiveShapesByOwner(
+                    temporaryLiveState.shapes,
+                    "coach",
+                    shapes
+                      .filter((shape) => !studentShapes.some((studentShape) => sameLiveShape(studentShape, shape)))
+                      .map((shape) => ({
+                        orig: shape.orig,
+                        ...(shape.dest ? { dest: shape.dest } : {}),
+                        brush: shape.brush ?? "green",
+                      })),
+                  ),
+                });
+              } else if (!temporaryLiveState && currentNode) {
                 dispatch({
                   type: 'annotations',
                   ...getPgnAnnotationsFromShapes(shapes),
                 });
-              } else if (onLiveState) {
+              } else if (!temporaryLiveState && onLiveState) {
                 setRootShapes(shapes);
               }
             }}
-            onToggleSymbol={(nag) => dispatch({ type: 'toggle-nag', nag })}
+            onToggleSymbol={(nag) => {
+              if (!temporaryLiveState) dispatch({ type: 'toggle-nag', nag });
+            }}
             viewOnly={saveState === 'conflict'}
           />
         </BoardStage>
@@ -693,7 +930,7 @@ function SessionBoardContent({
               <button
                 type='button'
                 aria-label='First move'
-                disabled={!currentPath}
+                disabled={!displayPath}
                 onClick={() => dispatch({ type: 'select', path: null })}
                 className={sessionButton}
               >
@@ -702,7 +939,7 @@ function SessionBoardContent({
               <button
                 type='button'
                 aria-label='Previous move'
-                disabled={!currentPath}
+                disabled={!displayPath}
                 onClick={movePrevious}
                 className={sessionButton}
               >
@@ -760,7 +997,7 @@ function SessionBoardContent({
           Flip board
         </button>
         <EnginePanel
-          fen={currentNode?.fen ?? tree.initialFen}
+          fen={temporaryLiveState?.fen ?? currentNode?.fen ?? tree.initialFen}
           enabled={engineEnabled}
           onEnabledChange={setEngineEnabled}
           onPrimaryLineChange={setEvaluation}
@@ -769,10 +1006,29 @@ function SessionBoardContent({
         <section aria-label='Move list'>
           <MoveList
             tree={tree}
-            currentPath={currentPath}
+            currentPath={displayPath}
             onSelect={(path) => dispatch({ type: 'select', path })}
           />
           <div className='mt-2 flex flex-wrap gap-2'>
+            {temporaryLiveState && temporaryLiveState.tempLine.length > 0 && (
+              <button
+                type='button'
+                disabled={saveState === 'conflict'}
+                onClick={addTemporaryLineToChapter}
+                className={sessionButton}
+              >
+                Add this line to the chapter
+              </button>
+            )}
+            {temporaryLiveState && temporaryLiveState.shapes.length > 0 && (
+              <button
+                type='button'
+                onClick={clearAllLiveShapes}
+                className={sessionButton}
+              >
+                Clear all shapes
+              </button>
+            )}
             <button
               type='button'
               aria-label='Delete from here'
@@ -967,6 +1223,45 @@ function PrivateSessionNotes({
       )}
     </section>
   );
+}
+
+function getTemporaryLiveState(
+  state: LiveStatePayload | null,
+  chapters: Chapter[],
+): LiveStateInput | null {
+  if (!state) return null;
+  const chapter = chapters.find((item) => item.id === state.chapterId);
+  if (!chapter) return null;
+  const parsed = parsePgn(chapter.pgn);
+  if (!parsed.ok) return null;
+  const node = state.path ? getNodeForPath(parsed.tree, state.path) : null;
+  const matchesChapterPosition = state.path === null
+    ? state.fen === parsed.tree.initialFen
+    : node?.fen === state.fen;
+  const hasStudentShapes = state.shapes.some((shape) => shape.by === "student");
+  return state.tempLine.length > 0 || hasStudentShapes || !matchesChapterPosition
+    ? state
+    : null;
+}
+
+function isMoveQualitySymbol(value: string | undefined): value is MoveQualitySymbol {
+  return value !== undefined && ["!", "?", "!!", "??", "!?", "?!"].includes(value);
+}
+
+function getRestoredLivePath(
+  state: LiveStatePayload | null,
+  tree: PgnTree,
+): PgnPath | null | undefined {
+  if (!state) return undefined;
+  if (state.path === null) {
+    return state.tempLine.length > 0 || state.fen === tree.initialFen
+      ? null
+      : undefined;
+  }
+  const node = getNodeForPath(tree, state.path);
+  return node && (state.tempLine.length > 0 || node.fen === state.fen)
+    ? [...state.path]
+    : undefined;
 }
 
 function formatElapsedTime(totalSeconds: number): string {
