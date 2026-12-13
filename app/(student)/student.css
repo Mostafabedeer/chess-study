@@ -378,8 +378,8 @@
   display: grid;
   min-width: 0;
   min-height: 0;
-  grid-template-columns: minmax(190px, 220px) minmax(0, 1fr) clamp(340px, 30vw, 420px);
-  gap: 16px;
+  grid-template-columns: minmax(160px, 190px) minmax(0, 1fr) clamp(300px, 25vw, 360px);
+  gap: 12px;
 }
 
 .student-live-sidebar,
@@ -900,8 +900,12 @@
 .student-app-shell:has(.student-live-page) {
   display: grid;
   height: 100dvh;
-  grid-template-rows: var(--spacing-app-nav-slot) auto minmax(0, 1fr);
+  grid-template-rows: 0 auto minmax(0, 1fr);
   overflow: hidden;
+}
+
+.student-app-shell:has(.student-live-page) > .app-nav {
+  display: none;
 }
 
 .student-app-shell:has(.student-live-page) > footer {
@@ -925,7 +929,7 @@
 
 @media (min-width: 900px) and (max-width: 1279px) {
   .student-live-content {
-    grid-template-columns: minmax(0, 1fr) clamp(320px, 34vw, 390px);
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 27vw, 340px);
     grid-template-rows: auto minmax(0, 1fr);
   }
 
@@ -981,8 +985,7 @@
   }
 
   .student-app-shell:has(.student-live-page) > .app-nav {
-    position: sticky;
-    top: var(--spacing-app-nav-top);
+    display: none;
   }
 
   .student-app-shell:has(.student-live-page) > .student-live-banner {
@@ -1053,7 +1056,7 @@
   .student-live-board-area {
     position: sticky;
     z-index: 30;
-    top: calc(var(--spacing-app-nav-slot) + 104px);
+    top: 104px;
     order: 1;
     gap: 6px;
     border-radius: var(--radius-card);
