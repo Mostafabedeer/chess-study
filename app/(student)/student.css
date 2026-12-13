@@ -378,8 +378,8 @@
   display: grid;
   min-width: 0;
   min-height: 0;
-  grid-template-columns: minmax(160px, 190px) minmax(0, 1fr) clamp(300px, 25vw, 360px);
-  gap: 12px;
+  grid-template-columns: minmax(190px, 220px) minmax(0, 1fr) clamp(340px, 30vw, 420px);
+  gap: 16px;
 }
 
 .student-live-sidebar,
@@ -680,6 +680,12 @@
   max-width: none;
 }
 
+@media (min-width: 900px) {
+  .student-live-board-stage > .chess-board-frame {
+    padding: 0;
+  }
+}
+
 .student-live-paused-overlay {
   position: absolute;
   z-index: 5;
@@ -897,18 +903,6 @@
   color: var(--color-text-2);
 }
 
-@media (min-width: 1280px) {
-  .student-live-page {
-    gap: 8px;
-    padding: 4px 12px 8px;
-  }
-
-  .student-live-content {
-    grid-template-columns: minmax(130px, 150px) minmax(0, 1fr) clamp(260px, 20vw, 320px);
-    gap: 8px;
-  }
-}
-
 .student-app-shell:has(.student-live-page) {
   display: grid;
   height: 100dvh;
@@ -941,7 +935,7 @@
 
 @media (min-width: 900px) and (max-width: 1279px) {
   .student-live-content {
-    grid-template-columns: minmax(0, 1fr) clamp(280px, 27vw, 340px);
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 34vw, 390px);
     grid-template-rows: auto minmax(0, 1fr);
   }
 
