@@ -680,12 +680,6 @@
   max-width: none;
 }
 
-@media (min-width: 900px) {
-  .student-live-board-stage > .chess-board-frame {
-    padding: 0;
-  }
-}
-
 .student-live-paused-overlay {
   position: absolute;
   z-index: 5;
@@ -923,6 +917,14 @@
 }
 
 @media (min-width: 900px) {
+  .student-live-board-area {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .student-live-board-area.has-control-hint {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
   .student-app-shell:has(.student-study-layout):has(.student-live-banner) {
     grid-template-rows: var(--spacing-app-nav-slot) auto minmax(0, 1fr);
   }
