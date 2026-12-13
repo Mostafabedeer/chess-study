@@ -897,6 +897,18 @@
   color: var(--color-text-2);
 }
 
+@media (min-width: 1280px) {
+  .student-live-page {
+    gap: 8px;
+    padding: 4px 12px 8px;
+  }
+
+  .student-live-content {
+    grid-template-columns: minmax(130px, 150px) minmax(0, 1fr) clamp(260px, 20vw, 320px);
+    gap: 8px;
+  }
+}
+
 .student-app-shell:has(.student-live-page) {
   display: grid;
   height: 100dvh;
