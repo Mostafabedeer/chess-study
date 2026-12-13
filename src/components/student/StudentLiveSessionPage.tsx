@@ -164,6 +164,7 @@ export default function StudentLiveSessionPage({
   );
   const requestSent = requestCooldownUntil > controlNow;
   const [actionFeedback, setActionFeedback] = useState("");
+  const [controlHintDismissed, setControlHintDismissed] = useState(false);
   const [studentPromotion, setStudentPromotion] = useState<{
     from: Square;
     to: Square;
@@ -524,6 +525,7 @@ export default function StudentLiveSessionPage({
     connectionStatus === "connected" &&
     liveState?.studentControl,
   );
+  const showControlHint = canControl && !detached && !controlHintDismissed;
   const legalDests = canControl ? getLegalDestinationsFromFen(boardFen) : undefined;
   const coachChapter = liveState ? chapterById.get(liveState.chapterId) : null;
   const coachTreeResult = coachChapter
@@ -534,15 +536,21 @@ export default function StudentLiveSessionPage({
     ? Math.ceil((getNodeForPath(coachTree, liveState.path)?.ply ?? 0) / 2)
     : 0;
   const tempLine = followingState ? liveState.tempLine : [];
-  const previousLocalPath = tree && localPath
-    ? getPreviousPath(tree, localPath)
+  const firstPath = useMemo<PgnPath | null>(
+    () => (tree?.moves.length ? [0] : null),
+    [tree],
+  );
+  const lastPath = useMemo<PgnPath | null>(
+    () => (tree?.moves.length ? [tree.moves.length - 1] : null),
+    [tree],
+  );
+  const previousPath = tree && currentPath
+    ? getPreviousPath(tree, currentPath)
     : null;
-  const nextLocalPath = tree
-    ? localPath
-      ? getNextPath(tree, localPath)
-      : tree.moves.length > 0
-        ? [0]
-        : null
+  const nextPath = tree
+    ? currentPath
+      ? getNextPath(tree, currentPath)
+      : firstPath
     : null;
 
   const setLookingAround = useCallback(
@@ -673,6 +681,53 @@ export default function StudentLiveSessionPage({
     [canControl, detached, sendLiveAction, setLookingAround],
   );
 
+  const navigateToPath = useCallback(
+    (path: PgnPath | null) => {
+      if (canControl) sendLiveAction({ kind: "goto", path });
+      else if (detached) setLocalPath(path);
+      else void setLookingAround(true, path);
+    },
+    [canControl, detached, sendLiveAction, setLookingAround],
+  );
+
+  useEffect(() => {
+    if (ended || !tree) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest("input, textarea, select, [contenteditable=true]")
+      ) {
+        return;
+      }
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+      switch (event.key) {
+        case "ArrowLeft":
+          event.preventDefault();
+          if (previousPath) navigateToPath(previousPath);
+          break;
+        case "ArrowRight":
+          event.preventDefault();
+          if (nextPath) navigateToPath(nextPath);
+          break;
+        case "Home":
+          event.preventDefault();
+          navigateToPath(null);
+          break;
+        case "End":
+          if (!lastPath) return;
+          event.preventDefault();
+          navigateToPath(lastPath);
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [ended, lastPath, navigateToPath, nextPath, previousPath, tree]);
+
 
   const selectLocalChapter = (chapterId: string) => {
     if (!detached) return;
@@ -759,7 +814,7 @@ export default function StudentLiveSessionPage({
         </aside>
 
         <section
-          className={`student-live-board-area${canControl && !detached ? " has-control-hint" : ""}`}
+          className={`student-live-board-area${showControlHint ? " has-control-hint" : ""}`}
           aria-label="Coach board"
         >
           <div className="student-live-board-toolbar">
@@ -817,12 +872,21 @@ export default function StudentLiveSessionPage({
               {detached ? "Back to coach" : "Look around by yourself"}
             </button>
           </div>
-          {canControl && !detached && (
+          {showControlHint && (
             <div className="student-live-control-hint" role="status">
-              <strong>Your coach gave you the board.</strong>
-              <span>
-                Move a piece, or right-click to draw arrows and circles. Your coach sees everything you do.
-              </span>
+              <div>
+                <strong>Your coach gave you the board.</strong>
+                <span>
+                  Move a piece, or right-click to draw arrows and circles. Your coach sees everything you do.
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss board instructions"
+                onClick={() => setControlHintDismissed(true)}
+              >
+                OK
+              </button>
             </div>
           )}
           <div className="student-live-board-wrap">
@@ -883,6 +947,42 @@ export default function StudentLiveSessionPage({
               </div>
             )}
           </div>
+          {tree && (
+            <nav className="student-live-board-navigation" aria-label="Move navigation">
+              <button
+                type="button"
+                aria-label="First move"
+                disabled={!currentPath}
+                onClick={() => navigateToPath(null)}
+              >
+                |&lt;
+              </button>
+              <button
+                type="button"
+                aria-label="Previous move"
+                disabled={!previousPath}
+                onClick={() => previousPath && navigateToPath(previousPath)}
+              >
+                &lt;
+              </button>
+              <button
+                type="button"
+                aria-label="Next move"
+                disabled={!nextPath}
+                onClick={() => nextPath && navigateToPath(nextPath)}
+              >
+                &gt;
+              </button>
+              <button
+                type="button"
+                aria-label="Last move"
+                disabled={!lastPath}
+                onClick={() => lastPath && navigateToPath(lastPath)}
+              >
+                &gt;|
+              </button>
+            </nav>
+          )}
           {actionFeedback && (
             <p className="student-live-connection" role="status">
               {actionFeedback}
@@ -918,23 +1018,15 @@ export default function StudentLiveSessionPage({
               <div className="student-live-local-navigation">
                 <button
                   type="button"
-                  disabled={!previousLocalPath}
-                  onClick={() => {
-                    if (!previousLocalPath) return;
-                    if (canControl) sendLiveAction({ kind: "goto", path: previousLocalPath });
-                    else setLocalPath(previousLocalPath);
-                  }}
+                  disabled={!previousPath}
+                  onClick={() => previousPath && navigateToPath(previousPath)}
                 >
                   Prev
                 </button>
                 <button
                   type="button"
-                  disabled={!nextLocalPath}
-                  onClick={() => {
-                    if (!nextLocalPath) return;
-                    if (canControl) sendLiveAction({ kind: "goto", path: nextLocalPath });
-                    else setLocalPath(nextLocalPath);
-                  }}
+                  disabled={!nextPath}
+                  onClick={() => nextPath && navigateToPath(nextPath)}
                 >
                   Next
                 </button>
