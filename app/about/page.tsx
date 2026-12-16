@@ -68,8 +68,17 @@ export default async function AboutPage() {
           <h2 className='text-xl font-semibold'>Credits and licenses</h2>
           <ul className='about-credits__list'>
             <li>
-              <strong className='text-text'>Chessground:</strong> provided by
-              Lichess, GPL-3.0-or-later.
+              <strong className='text-text'>react-chessboard:</strong> by Ryan
+              Gregory, MIT (see the{" "}
+              <a
+                href='https://github.com/Clariity/react-chessboard'
+                target='_blank'
+                rel='noreferrer'
+                className='text-accent underline-offset-2 hover:underline'
+              >
+                source repository
+              </a>
+              ).
             </li>
             <li>
               <strong className='text-text'>Merida piece set:</strong> by

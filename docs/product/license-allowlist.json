@@ -1,13 +1,8 @@
 {
   "entries": [
     {
-      "package": "chessground",
-      "why": "The current board and drawing implementation is temporarily retained behind the board adapter.",
-      "removal": "Prompt 26"
-    },
-    {
       "package": "merida piece files",
-      "why": "The current board artwork is GPLv2+ and is isolated to one piece-mapping stylesheet.",
+      "why": "The current board artwork is GPLv2+ and is isolated to src/lib/board/pieces.tsx and public/pieces/merida/.",
       "removal": "Prompt 27"
     },
     {

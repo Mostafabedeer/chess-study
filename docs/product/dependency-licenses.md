@@ -5,6 +5,10 @@ GPL, AGPL and LGPL licenses are marked `[GPL-family]`; absent, unknown, unlicens
 
 | Package                                      | Version      | License                                       |
 | -------------------------------------------- | ------------ | --------------------------------------------- |
+| @dnd-kit/accessibility                       | 3.1.1        | MIT                                           |
+| @dnd-kit/core                                | 6.3.1        | MIT                                           |
+| @dnd-kit/modifiers                           | 9.0.0        | MIT                                           |
+| @dnd-kit/utilities                           | 3.2.2        | MIT                                           |
 | @ecies/ciphers                               | 0.2.7        | MIT                                           |
 | @img/colour                                  | 1.1.0        | MIT                                           |
 | @img/sharp-win32-x64                         | 0.35.6       | Apache-2.0 AND LGPL-3.0-or-later [GPL-family] |
@@ -29,7 +33,6 @@ GPL, AGPL and LGPL licenses are marked `[GPL-family]`; absent, unknown, unlicens
 | baseline-browser-mapping                     | 2.11.42      | Apache-2.0                                    |
 | caniuse-lite                                 | 1.0.30001830 | CC-BY-4.0                                     |
 | chess.js                                     | 1.4.0        | BSD-2-Clause                                  |
-| chessground                                  | 9.2.1        | GPL-3.0-or-later [GPL-family]                 |
 | client-only                                  | 0.0.1        | MIT                                           |
 | cookie                                       | 1.1.1        | MIT                                           |
 | eciesjs                                      | 0.5.2        | MIT                                           |
@@ -40,6 +43,7 @@ GPL, AGPL and LGPL licenses are marked `[GPL-family]`; absent, unknown, unlicens
 | picocolors                                   | 1.1.1        | ISC                                           |
 | postcss                                      | 8.5.23       | MIT                                           |
 | react                                        | 19.3.1       | MIT                                           |
+| react-chessboard                             | 5.12.4       | MIT                                           |
 | react-dom                                    | 19.3.1       | MIT                                           |
 | scheduler                                    | 0.28.0       | MIT                                           |
 | semver                                       | 7.8.6        | ISC                                           |
@@ -49,3 +53,4 @@ GPL, AGPL and LGPL licenses are marked `[GPL-family]`; absent, unknown, unlicens
 | styled-jsx                                   | 5.1.6        | MIT                                           |
 | supabase                                     | 3.6.0        | MIT                                           |
 | tslib                                        | 2.8.1        | 0BSD                                          |
+| tslib                                        | 2.9.1        | 0BSD                                          |

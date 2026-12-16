@@ -74,14 +74,58 @@
   height: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 14px;
   container-type: inline-size;
   touch-action: none;
 }
 
+.chess-board-shapes,
+.chess-board-coordinates {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.chess-board-shapes {
+  z-index: 2;
+}
+
+.chess-board-coordinates {
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  font-size: clamp(7px, 2.14cqw, 12px);
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.chess-board-coordinates span {
+  display: flex;
+}
+
+.chess-board-file-coordinate {
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0 0 3% 3%;
+}
+
+.chess-board-rank-coordinate {
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 3% 3% 0 0;
+}
+
+.chess-board-touch-tools {
+  display: none;
+}
+
 .chess-move-annotation {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   display: inline-flex;
   min-width: 1.65em;
   height: 1.65em;
@@ -98,82 +142,57 @@
   user-select: none;
 }
 
-.chess-board cg-board {
-  background: #dee3e6 url("/board/lichess-blue.svg") 0 0 / 100% 100%;
+.chess-board-touch-tools > button,
+.chess-board-touch-tools-menu button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.chess-board cg-board square.last-move {
-  background-color: rgb(155 199 0 / 41%);
-}
-
-.chess-board cg-board square.selected {
-  background-color: rgb(255 230 100 / 48%);
-}
-
-.chess-board coords {
-  opacity: 1;
-  font-size: clamp(7px, 2.14cqw, 12px);
-  font-weight: 700;
-  line-height: 1;
-  user-select: none;
-}
-
-.chess-board coords.files {
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 12.5%;
-  align-items: flex-end;
-  text-transform: none;
-}
-
-.chess-board coords.ranks {
-  top: 0;
-  right: 0;
-  left: auto;
-  width: 12.5%;
-  height: 100%;
-  align-items: stretch;
-}
-
-.chess-board coords.ranks.left {
-  right: 0;
-  left: auto;
-}
-
-.chess-board coords.files coord,
-.chess-board coords.ranks coord {
-  box-sizing: border-box;
+.chess-board-touch-tools-menu {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
 }
 
-.chess-board coords.files coord {
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 0 0 0.75cqw 0.75cqw;
+.chess-board-touch-tools-menu > div {
+  display: flex;
+  gap: 4px;
 }
 
-.chess-board coords.ranks coord {
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 2% 5% 0;
-  text-align: right;
-  transform: none;
+.chess-board-touch-tools-menu > div:first-child button {
+  padding-inline: 8px;
 }
 
-.chess-board coords.files coord:nth-child(odd),
-.chess-board coords.ranks.black coord:nth-child(even) {
-  color: #dee3e6;
+.chess-board-touch-tools-menu > div:last-child button {
+  border-radius: 50%;
 }
 
-.chess-board coords.files coord:nth-child(even),
-.chess-board coords.ranks.black coord:nth-child(odd),
-.chess-board coords.ranks coord:nth-child(odd) {
-  color: #8ca2ad;
+.chess-board-touch-tools button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
-.chess-board coords.ranks coord:nth-child(even) {
-  color: #dee3e6;
+@media (hover: none) and (pointer: coarse) {
+  .chess-board-touch-tools {
+    position: absolute;
+    z-index: 5;
+    top: 8px;
+    left: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .evaluation-bar {

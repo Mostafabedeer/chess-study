@@ -8,7 +8,7 @@ games, and run sessions. Students see only their assigned studies.
 
 - Next.js 16 App Router, React, TypeScript, Tailwind CSS
 - Supabase Postgres and Auth, using `@supabase/ssr`
-- `chess.js`, `chessground`, and Stockfish WASM
+- `chess.js`, `react-chessboard` (through the owned board wrapper), and Stockfish WASM
 
 ## Design system
 

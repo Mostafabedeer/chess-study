@@ -20,8 +20,7 @@ board:      width: min(100cqw, 100cqh); aspect-ratio: 1;      /* largest square 
 panel:      min-height: 0; overflow-y: auto;                  /* only this scrolls */
 ```
 - Every grid or flex child that must shrink needs `min-height: 0` (and `min-width: 0`), otherwise it grows and the page scrolls.
-- Chessground does not notice a container resize by itself: call `redrawAll()` (or the library's resize hook) from a `ResizeObserver` on the board container, so pieces, arrows, circles and badges stay aligned.
-- Coordinates, badges and arrows must scale with the board size (use the board's size, not fixed pixels).
+- The owned `react-chessboard` renderer fills its sized parent; coordinates, badges, and custom SVG arrows/circles use board-relative positioning so they scale together without a resize observer.
 
 ## 2. Breakpoints
 | Width | Layout |
