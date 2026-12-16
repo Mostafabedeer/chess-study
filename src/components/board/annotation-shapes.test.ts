@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { DrawShape } from "chessground/draw";
+import type { BoardShape } from "@/src/lib/board/board";
 // @ts-expect-error Node's native type-stripping test runner imports source TypeScript directly.
-import {
-  getClearedShapesAfterClick,
-  getLiveSessionShapes,
-} from "./annotation-shapes.ts";
+import { getClearedShapesAfterClick, getLiveSessionShapes } from "./annotation-shapes.ts";
 
 test("live-session snapshots include arrows and circles drawn at the chapter start", () => {
-  const rootShapes: DrawShape[] = [
+  const rootShapes: BoardShape[] = [
     { orig: "e2", dest: "e4", brush: "green" },
     { orig: "d5", brush: "red" },
   ];
@@ -20,7 +17,7 @@ test("live-session snapshots include arrows and circles drawn at the chapter sta
 });
 
 test("a plain left click clears all arrows and circles without clearing on Shift-click", () => {
-  const shapes: DrawShape[] = [
+  const shapes: BoardShape[] = [
     { orig: "e2", dest: "e4", brush: "green" },
     { orig: "d5", brush: "red" },
   ];

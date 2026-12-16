@@ -1,0 +1,89 @@
+{
+  "entries": [
+    {
+      "package": "chessground",
+      "why": "The current board and drawing implementation is temporarily retained behind the board adapter.",
+      "removal": "Prompt 26"
+    },
+    {
+      "package": "merida piece files",
+      "why": "The current board artwork is GPLv2+ and is isolated to one piece-mapping stylesheet.",
+      "removal": "Prompt 27"
+    },
+    {
+      "package": "stockfish",
+      "why": "The coach-only worker remains in use pending the legal and owner decision documented in licenses.md.",
+      "removal": "Pending legal decision in docs/product/licenses.md"
+    },
+    {
+      "package": "@img/sharp-libvips-darwin-arm64",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-libvips-darwin-x64",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-libvips-linux-arm",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-libvips-linux-arm64",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-libvips-linux-ppc64",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-libvips-linux-riscv64",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-libvips-linux-s390x",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-libvips-linux-x64",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-libvips-linuxmusl-arm64",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-libvips-linuxmusl-x64",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-wasm32",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-win32-arm64",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-win32-ia32",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    },
+    {
+      "package": "@img/sharp-win32-x64",
+      "why": "Optional Next.js Sharp platform binary; package metadata includes LGPL-3.0-or-later.",
+      "removal": "No prompt assigned; owner/legal review or replace the Sharp image optimizer before launch."
+    }
+  ]
+}

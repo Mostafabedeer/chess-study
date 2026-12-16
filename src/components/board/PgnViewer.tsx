@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { DrawShape } from "chessground/draw";
 import type { ReactNode } from "react";
+import type { BoardShape } from "@/src/lib/board/board";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import MoveList from "@/src/components/board/MoveList";
 import BoardStage from "@/src/components/board/BoardStage";
@@ -24,7 +24,7 @@ import type { EngineLine } from "@/src/lib/chess/engine";
 export interface PgnViewerProps {
   pgn: string;
   orientation?: "white" | "black";
-  shapes?: DrawShape[];
+  shapes?: BoardShape[];
   onMoveSelected?: (node: PgnNode | null, path: PgnPath | null) => void;
   commentPanel?: ReactNode;
   contextPanel?: ReactNode;
@@ -122,7 +122,7 @@ function PgnViewerContent({
 }: {
   tree: PgnTree;
   orientation: "white" | "black";
-  shapes?: DrawShape[];
+  shapes?: BoardShape[];
   onMoveSelected?: (node: PgnNode | null, path: PgnPath | null) => void;
   commentPanel?: ReactNode;
   contextPanel?: ReactNode;

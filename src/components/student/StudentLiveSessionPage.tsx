@@ -10,7 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { DrawShape } from "chessground/draw";
+import type { BoardShape } from "@/src/lib/board/board";
 import { Chess, type PieceSymbol, type Square } from "chess.js";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import MoveList from "@/src/components/board/MoveList";
@@ -480,10 +480,10 @@ export default function StudentLiveSessionPage({
     : currentNode
       ? [currentNode.from, currentNode.to] as [string, string]
       : null;
-  const visibleShapes: DrawShape[] = followingState
+  const visibleShapes: BoardShape[] = followingState
     ? liveState.shapes.map((shape) => ({
-        orig: shape.orig as DrawShape["orig"],
-        ...(shape.dest ? { dest: shape.dest as DrawShape["dest"] } : {}),
+        orig: shape.orig as BoardShape["orig"],
+        ...(shape.dest ? { dest: shape.dest as BoardShape["dest"] } : {}),
         brush: shape.brush,
       }))
     : currentNode
@@ -652,7 +652,7 @@ export default function StudentLiveSessionPage({
   );
 
   const onStudentShapes = useCallback(
-    (shapes: DrawShape[]) => {
+    (shapes: BoardShape[]) => {
       const current = liveStateRef.current;
       if (!current) return;
       const coachShapes = current.shapes.filter((shape) => shape.by === "coach");

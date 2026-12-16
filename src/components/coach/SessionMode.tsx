@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PieceSymbol, Square } from "chess.js";
 import { Chess } from "chess.js";
-import type { DrawShape } from "chessground/draw";
+import type { BoardShape } from "@/src/lib/board/board";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import EnginePanel from "@/src/components/board/EnginePanel";
 
@@ -467,7 +467,7 @@ function SessionBoardContent({
       })(),
     }),
   );
-  const [rootShapes, setRootShapes] = useState<DrawShape[]>([]);
+  const [rootShapes, setRootShapes] = useState<BoardShape[]>([]);
   const tree = state.tree;
   const currentPath = state.currentPath;
   const [orientation, setOrientation] = useState<"white" | "black">(

@@ -1,10 +1,10 @@
-import type { DrawShape } from "chessground/draw";
 import type { Square } from "chess.js";
+import type { BoardShape } from "@/src/lib/board/board";
 import type { PgnNode } from "@/src/lib/chess/pgn";
 
 const ANNOTATION_COLORS = ["green", "red", "blue", "yellow"] as const;
 
-export function getPgnNodeShapes(node: PgnNode | null): DrawShape[] {
+export function getPgnNodeShapes(node: PgnNode | null): BoardShape[] {
   if (!node) return [];
   return [
     ...node.arrows.map((arrow) => ({
@@ -21,7 +21,7 @@ export function getPgnNodeShapes(node: PgnNode | null): DrawShape[] {
 
 export function getLiveSessionShapes(
   node: PgnNode | null,
-  rootShapes: DrawShape[],
+  rootShapes: BoardShape[],
 ) {
   return (node ? getPgnNodeShapes(node) : rootShapes).map((shape) => ({
     orig: shape.orig,
@@ -31,14 +31,14 @@ export function getLiveSessionShapes(
 }
 
 export function getClearedShapesAfterClick(
-  shapes: DrawShape[],
+  shapes: BoardShape[],
   button: number,
   shiftKey: boolean,
-): DrawShape[] | null {
+): BoardShape[] | null {
   return button === 0 && !shiftKey && shapes.length > 0 ? [] : null;
 }
 
-export function getPgnAnnotationsFromShapes(shapes: DrawShape[]) {
+export function getPgnAnnotationsFromShapes(shapes: BoardShape[]) {
   const arrows: PgnNode["arrows"] = [];
   const highlights: PgnNode["highlights"] = [];
 

@@ -18,7 +18,7 @@ import {
   getPgnAnnotationsFromShapes,
   getPgnNodeShapes,
 } from "@/src/components/board/annotation-shapes";
-import type { DrawShape } from "chessground/draw";
+import type { BoardShape } from "@/src/lib/board/board";
 import MoveList from "@/src/components/board/MoveList";
 import "../../board/pgn-viewer.css";
 import SessionStartDialog, {
@@ -395,7 +395,7 @@ function EditorContent({
     setPromotion(null);
   }
 
-  function saveDrawings(shapes: DrawShape[]) {
+  function saveDrawings(shapes: BoardShape[]) {
     if (!currentNode || !state.currentPath) return;
     dispatch({ type: "annotations", ...getPgnAnnotationsFromShapes(shapes) });
   }

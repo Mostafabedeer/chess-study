@@ -8,11 +8,15 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { Chessground } from "chessground";
-import type { Api } from "chessground/api";
-import type { Config } from "chessground/config";
-import type { DrawBrushes, DrawShape } from "chessground/draw";
 import type { Square } from "chess.js";
+import {
+  createBoard,
+  type BoardBrushes,
+  type BoardConfiguration,
+  type BoardController,
+  type BoardEvents,
+  type BoardShape,
+} from "@/src/lib/board/board";
 import {
   MOVE_QUALITY_ANNOTATIONS,
   MOVE_QUALITY_COLOR_TOKENS,
@@ -22,11 +26,9 @@ import {
   type MoveQualitySymbol,
 } from "@/src/lib/chess/annotations";
 import { getClearedShapesAfterClick } from "./annotation-shapes";
-import "chessground/assets/chessground.base.css";
-import "./chess-board.css";
 
-const EMPTY_SHAPES: DrawShape[] = [];
-const ARROW_BRUSHES: DrawBrushes = {
+const EMPTY_SHAPES: BoardShape[] = [];
+const ARROW_BRUSHES: BoardBrushes = {
   green: { key: "g", color: "#15781B", opacity: 1, lineWidth: 10 },
   red: { key: "r", color: "#882020", opacity: 1, lineWidth: 10 },
   blue: { key: "b", color: "#003088", opacity: 1, lineWidth: 10 },
@@ -54,7 +56,7 @@ export interface ChessBoardProps {
   moveAnnotation?: MoveQualitySymbol | null;
   showMoveAnnotations?: boolean;
   showCoordinates?: boolean;
-  shapes?: DrawShape[];
+  shapes?: BoardShape[];
   drawing?: DrawingMode;
   positionKey?: string;
   symbolsHostId: string;
@@ -63,7 +65,7 @@ export interface ChessBoardProps {
   legalDests?: Map<Square, Square[]>;
   onMove?: (from: Square, to: Square) => boolean | void;
   moveNags?: number[];
-  onShapesChange?: (shapes: DrawShape[]) => void;
+  onShapesChange?: (shapes: BoardShape[]) => void;
   onToggleSymbol?: (nag: number) => void;
 }
 
@@ -89,17 +91,17 @@ export default function ChessBoard({
 }: ChessBoardProps) {
   const boardElement = useRef<HTMLDivElement>(null);
   const boardPosition = useRef<HTMLDivElement>(null);
-  const ground = useRef<Api | null>(null);
+  const ground = useRef<BoardController | null>(null);
   const fenRef = useRef(fen);
   const onMoveRef = useRef(onMove);
   const onShapesChangeRef = useRef(onShapesChange);
   const onToggleSymbolRef = useRef(onToggleSymbol);
   const drawingRef = useRef(drawing);
-  const userShapesRef = useRef<DrawShape[]>(EMPTY_SHAPES);
+  const userShapesRef = useRef<BoardShape[]>(EMPTY_SHAPES);
   const positionKeyRef = useRef(positionKey ?? fen);
   const drawingBrushRef = useRef<{ from: Square; brush: BrushColor } | null>(null);
   const drawingGestureRef = useRef(false);
-  const [temporaryShapes, setTemporaryShapes] = useState<DrawShape[]>([]);
+  const [temporaryShapes, setTemporaryShapes] = useState<BoardShape[]>([]);
   const [temporaryNags, setTemporaryNags] = useState<TemporaryNagSelection>(null);
   const [symbolsOpen, setSymbolsOpen] = useState(false);
   const subscribeToSymbolsHost = useCallback(() => () => {}, []);
@@ -150,81 +152,71 @@ export default function ChessBoard({
 
   useEffect(() => {
     if (!boardElement.current) return;
-    const turnColor = fen.split(" ")[1] === "b" ? "black" : "white";
-    const boardViewOnly = viewOnly && drawing === "off";
     const autoShapes = drawing === "temporary" || drawing === "off" ? shapes : EMPTY_SHAPES;
-    const config: Config = {
+    const config: BoardConfiguration = {
       fen,
       orientation,
-      turnColor,
-      lastMove: lastMove ?? undefined,
-      viewOnly: boardViewOnly,
-      disableContextMenu: true,
+      lastMove,
+      viewOnly,
       coordinates: showCoordinates,
-      highlight: { lastMove: true },
       movable: {
-        free: false,
-        color: viewOnly ? undefined : turnColor,
-        dests: legalDests ? new Map(legalDests) : undefined,
-        events: {
-          after: (from, to) => {
-            const result = onMoveRef.current?.(from as Square, to as Square);
-            if (result === false) ground.current?.set({ fen: fenRef.current });
-          },
-        },
+        enabled: !viewOnly,
+        legalMoves: legalDests ? new Map(legalDests) : undefined,
       },
-      draggable: { enabled: !viewOnly },
-      selectable: { enabled: !viewOnly },
-      drawable: {
+      drawing: {
         enabled: drawing !== "off",
         visible: true,
         eraseOnClick: drawing === "temporary",
         shapes: userShapes,
         autoShapes,
         brushes: ARROW_BRUSHES,
-        onChange: (nextShapes) => {
-          if (drawingRef.current === "save" && !drawingGestureRef.current) {
-            ground.current?.set({
-              fen: fenRef.current,
-              drawable: { shapes: userShapesRef.current },
-            });
-            return;
-          }
-          let updatedShapes = nextShapes;
-          const pendingBrush = drawingBrushRef.current;
-          if (pendingBrush) {
-            const addedShapeIndex = nextShapes.findIndex(
-              (shape) =>
-                shape.orig === pendingBrush.from &&
-                !userShapesRef.current.some(
-                  (current) =>
-                    current.orig === shape.orig &&
-                    current.dest === shape.dest &&
-                    current.brush === shape.brush,
-                ),
+      },
+    };
+    const events: BoardEvents = {
+      onMove: (from, to) => {
+        const result = onMoveRef.current?.(from, to);
+        if (result === false) ground.current?.setPosition(fenRef.current);
+      },
+      onShapeChange: (nextShapes) => {
+        if (drawingRef.current === "save" && !drawingGestureRef.current) {
+          ground.current?.setPosition(fenRef.current, userShapesRef.current);
+          return;
+        }
+        let updatedShapes = nextShapes;
+        const pendingBrush = drawingBrushRef.current;
+        if (pendingBrush) {
+          const addedShapeIndex = nextShapes.findIndex(
+            (shape) =>
+              shape.orig === pendingBrush.from &&
+              !userShapesRef.current.some(
+                (current) =>
+                  current.orig === shape.orig &&
+                  current.dest === shape.dest &&
+                  current.brush === shape.brush,
+              ),
+          );
+          if (addedShapeIndex >= 0) {
+            updatedShapes = nextShapes.map((shape, index) =>
+              index === addedShapeIndex
+                ? { ...shape, brush: pendingBrush.brush }
+                : shape,
             );
-            if (addedShapeIndex >= 0) {
-              updatedShapes = nextShapes.map((shape, index) =>
-                index === addedShapeIndex
-                  ? { ...shape, brush: pendingBrush.brush }
-                  : shape,
-              );
-            }
-            drawingBrushRef.current = null;
           }
-          userShapesRef.current = updatedShapes;
-          if (drawingRef.current === "save") {
-            onShapesChangeRef.current?.(updatedShapes);
-          } else if (drawingRef.current === "temporary") {
-            setTemporaryShapes(updatedShapes);
-          }
-        },
+          drawingBrushRef.current = null;
+        }
+        userShapesRef.current = updatedShapes;
+        if (drawingRef.current === "save") {
+          onShapesChangeRef.current?.(updatedShapes);
+        } else if (drawingRef.current === "temporary") {
+          setTemporaryShapes(updatedShapes);
+        }
       },
     };
     if (ground.current) {
-      ground.current.set(config);
+      ground.current.setEvents(events);
+      ground.current.update(config);
     } else {
-      ground.current = Chessground(boardElement.current, config);
+      ground.current = createBoard(boardElement.current, config, events);
     }
   }, [fen, orientation, lastMove, shapes, viewOnly, legalDests, showCoordinates, drawing, userShapes, temporaryShapes]);
 
@@ -232,9 +224,7 @@ export default function ChessBoard({
     const element = boardPosition.current;
     if (!element) return;
 
-    const observer = new ResizeObserver(() => ground.current?.redrawAll());
-    observer.observe(element);
-    return () => observer.disconnect();
+    return ground.current?.observeResize(element);
   }, []);
 
   function squareAt(clientX: number, clientY: number): Square | null {
@@ -260,7 +250,7 @@ export default function ChessBoard({
       );
       if (clearedShapes) {
         userShapesRef.current = clearedShapes;
-        ground.current?.set({ drawable: { shapes: clearedShapes } });
+        ground.current?.setShapes(clearedShapes);
         onShapesChangeRef.current?.(clearedShapes);
       }
     }
