@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { BoardShape } from "./board.ts";
 // @ts-expect-error Node's native type-stripping test runner imports source TypeScript directly.
-import { BOARD_BRUSH_COLORS, getBrushColor, getCheckedSquare, getLegalDestinations, getPromotionChoices, getSquareAtPoint, getSquareCenter, isLightSquare, toggleBoardShape } from "./board-logic.ts";
+import { BOARD_BRUSH_COLORS, getBoardArrows, getBrushColor, getCheckedSquare, getLegalDestinations, getPromotionChoices, getSquareAtPoint, getSquareCenter, getVisibleBoardShapes, isLightSquare, toggleBoardShape } from "./board-logic.ts";
 
 const boardRect = { left: 100, top: 50, width: 800, height: 800 };
 
@@ -58,6 +58,74 @@ test("shape toggles remove only a matching shape owned by the same person", () =
     studentShape,
   ]);
   assert.deepEqual(toggleBoardShape([studentShape], studentShape), []);
+});
+
+test("board arrows include saved arrows and the best move, but not square highlights", () => {
+  assert.deepEqual(
+    getBoardArrows([
+      { orig: "e2", dest: "e4", brush: "blue" },
+      { orig: "f7", brush: "yellow" },
+    ], { from: "g1", to: "f3" }),
+    [
+      { startSquare: "e2", endSquare: "e4", color: BOARD_BRUSH_COLORS.blue },
+      { startSquare: "g1", endSquare: "f3", color: "#ffaa00" },
+    ],
+  );
+});
+
+test("board arrows are unique by route when saved arrows overlap", () => {
+  assert.deepEqual(
+    getBoardArrows(
+      [
+        { orig: "d2", dest: "d5", brush: "green" },
+        { orig: "d2", dest: "d5", brush: "red" },
+      ],
+      { from: "d2", to: "d5" },
+    ),
+    [
+      {
+        startSquare: "d2",
+        endSquare: "d5",
+        color: BOARD_BRUSH_COLORS.green,
+      },
+    ],
+  );
+});
+
+test("hiding board annotations leaves saved shapes intact", () => {
+  const savedShapes: BoardShape[] = [
+    { orig: "e2", dest: "e4", brush: "green" },
+    { orig: "d4", brush: "blue" },
+  ];
+
+  assert.deepEqual(getVisibleBoardShapes(savedShapes, [], "save", true), []);
+  assert.deepEqual(savedShapes, [
+    { orig: "e2", dest: "e4", brush: "green" },
+    { orig: "d4", brush: "blue" },
+  ]);
+  assert.deepEqual(
+    getVisibleBoardShapes(savedShapes, [{ orig: "f7", brush: "yellow" }], "temporary"),
+    [...savedShapes, { orig: "f7", brush: "yellow" }],
+  );
+});
+
+test("drawing while annotations are hidden shows the new shape only", () => {
+  const savedShapes: BoardShape[] = [
+    { orig: "e2", dest: "e4", brush: "green" },
+    { orig: "d4", brush: "blue" },
+  ];
+  const newlyDrawnShape: BoardShape = { orig: "f7", brush: "yellow" };
+
+  assert.deepEqual(
+    getVisibleBoardShapes(
+      [...savedShapes, newlyDrawnShape],
+      [],
+      "save",
+      true,
+      [newlyDrawnShape],
+    ),
+    [newlyDrawnShape],
+  );
 });
 
 test("legal destinations and promotion choices come from chess.js", () => {

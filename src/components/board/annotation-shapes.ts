@@ -1,6 +1,6 @@
 import type { Square } from "chess.js";
 import type { BoardShape } from "@/src/lib/board/board";
-import type { PgnNode } from "@/src/lib/chess/pgn";
+import type { PgnNode, PgnTree } from "@/src/lib/chess/pgn";
 
 const ANNOTATION_COLORS = ["green", "red", "blue", "yellow"] as const;
 
@@ -13,6 +13,22 @@ export function getPgnNodeShapes(node: PgnNode | null): BoardShape[] {
       brush: arrow.color,
     })),
     ...node.highlights.map((highlight) => ({
+      orig: highlight.square,
+      brush: highlight.color,
+    })),
+  ];
+}
+
+export function getPgnRootShapes(
+  tree: Pick<PgnTree, "rootArrows" | "rootHighlights">,
+): BoardShape[] {
+  return [
+    ...tree.rootArrows.map((arrow) => ({
+      orig: arrow.from,
+      dest: arrow.to,
+      brush: arrow.color,
+    })),
+    ...tree.rootHighlights.map((highlight) => ({
       orig: highlight.square,
       brush: highlight.color,
     })),

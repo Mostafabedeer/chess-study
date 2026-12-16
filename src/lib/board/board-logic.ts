@@ -1,5 +1,6 @@
 import { Chess, type PieceSymbol, type Square } from "chess.js";
 import type {
+  Arrow,
   BoardOrientation,
   BoardShape,
 } from "@/src/lib/board/board";
@@ -26,6 +27,63 @@ export const BOARD_BRUSH_COLORS = {
   blue: "#003088",
   yellow: "#e68f00",
 } as const;
+
+export function getBoardArrows(
+  shapes: BoardShape[],
+  bestMove?: { from: Square; to: Square } | null,
+  bestMoveColor = "#ffaa00",
+): Arrow[] {
+  const arrows: Arrow[] = [];
+  const routes = new Set<string>();
+
+  for (const shape of shapes) {
+    if (!shape.dest || shape.dest === shape.orig) continue;
+    const route = `${shape.orig}-${shape.dest}`;
+    if (routes.has(route)) continue;
+    routes.add(route);
+    const brush = shape.brush as keyof typeof BOARD_BRUSH_COLORS;
+    arrows.push({
+      startSquare: shape.orig,
+      endSquare: shape.dest,
+      color: BOARD_BRUSH_COLORS[brush] ?? BOARD_BRUSH_COLORS.green,
+    });
+  }
+
+  if (bestMove && bestMove.from !== bestMove.to) {
+    const route = `${bestMove.from}-${bestMove.to}`;
+    if (!routes.has(route)) {
+      arrows.push({
+        startSquare: bestMove.from,
+        endSquare: bestMove.to,
+        color: bestMoveColor,
+      });
+    }
+  }
+
+  return arrows;
+}
+
+export function getVisibleBoardShapes(
+  shapes: BoardShape[],
+  temporaryShapes: BoardShape[],
+  drawing: "save" | "temporary" | "off",
+  hidden = false,
+  visibleShapes: BoardShape[] | null = null,
+): BoardShape[] {
+  const allShapes = drawing === "temporary"
+    ? [...shapes, ...temporaryShapes]
+    : shapes;
+  if (visibleShapes !== null) {
+    return allShapes.filter((shape) =>
+      visibleShapes.some((visibleShape) =>
+        shape.orig === visibleShape.orig &&
+        (shape.dest ?? null) === (visibleShape.dest ?? null) &&
+        (shape.brush ?? "green") === (visibleShape.brush ?? "green"),
+      ),
+    );
+  }
+  return hidden ? [] : allShapes;
+}
 
 export function getSquareAtPoint(
   clientX: number,

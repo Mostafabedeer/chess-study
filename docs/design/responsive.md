@@ -20,7 +20,7 @@ board:      width: min(100cqw, 100cqh); aspect-ratio: 1;      /* largest square 
 panel:      min-height: 0; overflow-y: auto;                  /* only this scrolls */
 ```
 - Every grid or flex child that must shrink needs `min-height: 0` (and `min-width: 0`), otherwise it grows and the page scrolls.
-- The owned `react-chessboard` renderer fills its sized parent; coordinates, badges, and custom SVG arrows/circles use board-relative positioning so they scale together without a resize observer.
+- The owned `react-chessboard` renderer fills its sized parent. Use its native arrows and square styles for arrows and highlighted squares; app-owned coordinates and move badges use board-relative positioning so they scale without a resize observer.
 
 ## 2. Breakpoints
 | Width | Layout |

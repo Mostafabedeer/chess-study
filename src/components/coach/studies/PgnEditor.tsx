@@ -17,6 +17,7 @@ import BoardStage from "@/src/components/board/BoardStage";
 import {
   getPgnAnnotationsFromShapes,
   getPgnNodeShapes,
+  getPgnRootShapes,
 } from "@/src/components/board/annotation-shapes";
 import type { BoardShape } from "@/src/lib/board/board";
 import MoveList from "@/src/components/board/MoveList";
@@ -396,7 +397,6 @@ function EditorContent({
   }
 
   function saveDrawings(shapes: BoardShape[]) {
-    if (!currentNode || !state.currentPath) return;
     dispatch({ type: "annotations", ...getPgnAnnotationsFromShapes(shapes) });
   }
 
@@ -437,7 +437,9 @@ function EditorContent({
 
   const isInVariation = (state.currentPath?.length ?? 0) >= 3;
   const canPromote = isInVariation || (currentNode?.variations.length ?? 0) > 0;
-  const displayedShapes = getPgnNodeShapes(currentNode);
+  const displayedShapes = currentNode
+    ? getPgnNodeShapes(currentNode)
+    : getPgnRootShapes(state.tree);
   const navigationControls = (
     <>
       <button
@@ -611,10 +613,11 @@ function EditorContent({
                 lastMove={
                   currentNode ? [currentNode.from, currentNode.to] : undefined
                 }
+                bestMove={engineEnabled ? evaluation?.bestMove : null}
                 annotationSquare={currentNode?.to}
                 moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
                 shapes={displayedShapes}
-                drawing={currentNode ? 'save' : 'off'}
+                drawing={state.currentPath === null || currentNode ? 'save' : 'off'}
                 positionKey={state.currentPath?.join('.') ?? 'start'}
                 symbolsHostId='board-symbol-tools'
                 showSymbols

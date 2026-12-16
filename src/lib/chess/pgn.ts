@@ -30,6 +30,8 @@ export interface PgnHighlight {
 export interface PgnTree {
   headers: Record<string, string>;
   initialFen: string;
+  rootArrows: PgnArrow[];
+  rootHighlights: PgnHighlight[];
   moves: PgnNode[];
   result: string | null;
 }
@@ -87,6 +89,8 @@ export function parsePgn(pgn: string): PgnParseResult {
 
     const initialFen = setupFen ?? STARTING_FEN;
     const mainGame = new Chess(initialFen);
+    const rootArrows: PgnArrow[] = [];
+    const rootHighlights: PgnHighlight[] = [];
     const frames: ParseFrame[] = [
       {
         game: mainGame,
@@ -120,8 +124,13 @@ export function parsePgn(pgn: string): PgnParseResult {
         } else {
           frame.pendingComment = joinText(frame.pendingComment, comment);
           if (clock !== null) frame.pendingClock = clock;
-          frame.pendingArrows.push(...arrows);
-          frame.pendingHighlights.push(...highlights);
+          if (frame === frames[0] && frame.moves.length === 0) {
+            rootArrows.push(...arrows);
+            rootHighlights.push(...highlights);
+          } else {
+            frame.pendingArrows.push(...arrows);
+            frame.pendingHighlights.push(...highlights);
+          }
         }
         continue;
       }
@@ -215,6 +224,8 @@ export function parsePgn(pgn: string): PgnParseResult {
       tree: {
         headers,
         initialFen,
+        rootArrows,
+        rootHighlights,
         moves: frames[0].moves,
         result,
       },
@@ -394,8 +405,10 @@ export function treeToPgn(
         `[${key} "${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"]`,
     )
     .join("\n");
-  const moves = serializeLine(tree.moves);
-  return `${headerLines}\n\n${moves}${moves ? " " : ""}${result}`.trim();
+  const body = [serializeRootAnnotations(tree), serializeLine(tree.moves)]
+    .filter(Boolean)
+    .join(" ");
+  return `${headerLines}\n\n${body}${body ? " " : ""}${result}`.trim();
 }
 
 export function splitPgnGames(pgn: string): string[] {
@@ -605,22 +618,42 @@ function serializeNag(nag: number): string {
 }
 
 function serializeComment(node: PgnNode): string {
-  const directives: string[] = [];
-  if (node.clock !== null) directives.push(`[%clk ${node.clock}]`);
-  if (node.arrows.length) {
-    directives.push(
-      `[%cal ${node.arrows.map((arrow) => `${annotationLetter(arrow.color)}${arrow.from}${arrow.to}`).join(",")}]`,
-    );
-  }
-  if (node.highlights.length) {
-    directives.push(
-      `[%csl ${node.highlights.map((highlight) => `${annotationLetter(highlight.color)}${highlight.square}`).join(",")}]`,
-    );
-  }
-
+  const directives = serializeAnnotationDirectives(
+    node.arrows,
+    node.highlights,
+    node.clock,
+  );
   const text = [node.comment.trim(), ...directives].filter(Boolean).join(" ");
   if (!text) return "";
   return `{${text.replace(/\\/g, "\\\\").replace(/[{}]/g, "\\$&")}}`;
+}
+
+function serializeRootAnnotations(tree: PgnTree): string {
+  const directives = serializeAnnotationDirectives(
+    tree.rootArrows,
+    tree.rootHighlights,
+  );
+  return directives.length ? `{${directives.join(" ")}}` : "";
+}
+
+function serializeAnnotationDirectives(
+  arrows: PgnArrow[],
+  highlights: PgnHighlight[],
+  clock: string | null = null,
+): string[] {
+  const directives: string[] = [];
+  if (clock !== null) directives.push(`[%clk ${clock}]`);
+  if (arrows.length) {
+    directives.push(
+      `[%cal ${arrows.map((arrow) => `${annotationLetter(arrow.color)}${arrow.from}${arrow.to}`).join(",")}]`,
+    );
+  }
+  if (highlights.length) {
+    directives.push(
+      `[%csl ${highlights.map((highlight) => `${annotationLetter(highlight.color)}${highlight.square}`).join(",")}]`,
+    );
+  }
+  return directives;
 }
 
 function annotationLetter(color: PgnAnnotationColor): string {

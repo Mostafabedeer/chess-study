@@ -22,8 +22,10 @@ way as on Lichess: the study editor, session mode, the game detail page and the 
 2. How you draw (same as Lichess)
    - Right-click and drag from one square to another draws an ARROW. Right-click on a single square
      draws a CIRCLE. Shift+click and shift+drag do the same, for people without a right button.
-   - Drawing the same arrow or circle again removes it. Left-clicking an empty square or making a move
-     clears the temporary shapes (as on Lichess).
+   - Drawing the same arrow or circle again removes it. A normal left-click hides the board's arrows and
+     highlights for the current position without deleting saved PGN shapes; they reappear on position
+     change. Drawing while they are hidden shows only the newly drawn shapes, without restoring other
+     saved marks. Temporary shapes are also cleared on a left-click or move.
    - Colors, by the keys held while drawing: no key = green; Ctrl or Shift = red; Alt, Command or Meta =
      blue; one key from each group = yellow. Use the Lichess brush colors (green #15781B, red #882020,
      blue #003088, yellow #e68f00) with the same transparency as Lichess, so arrows and circles look like

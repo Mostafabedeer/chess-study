@@ -12,7 +12,7 @@ Goal: during a lesson the student sees, in real time, the board the coach is sho
 
 ## Rules
 
-- The coach leads. The student's board is read-only and follows. The student can tap "Look around by yourself" to explore the chapter alone (the coach sees "student is looking around"), and "Back to coach" to follow again.
+- The coach leads. By default the student's board is read-only and follows. The coach can turn on "Student can move" (see "Student control" below), and then the student can also move pieces and draw arrows and circles. The student can tap "Look around by yourself" to explore the chapter alone (the coach sees "student is looking around"), and "Back to coach" to follow again.
 - Study sessions only for now. Game sessions (`/session/game/[gameId]`) stay private to the coach, because students cannot read the games table.
 - One active session per coach at a time; starting a new one ends the old one. A student can be in one active session at a time.
 - Never sent to the student: engine lines or evaluation, the evaluation bar, private session notes, anything the coach has not chosen to show. The engine code and files never load on student routes.
@@ -20,6 +20,26 @@ Goal: during a lesson the student sees, in real time, the board the coach is sho
 - The student can send a message to the coach through the existing comments feature ("Ask your coach"), attached to the chapter and move the coach is showing. Comments stay private per student.
 - A session with no activity for 3 hours is treated as ended. A coach reload does not end the session; only "End session" does.
 - Demo mode: the demo coach and demo student can run a live session between two browser windows. It resets with the nightly reset.
+
+## Student control (two-way)
+
+The coach stays the single writer of the board, so the two screens can never split into two different positions.
+
+- **Permission:** the coach has a switch "Student can move" (off by default, stored in `live_sessions.student_control`, so it survives reloads). A student whose switch is off sees a button "Ask to move"; the coach gets a notice "{student} asks to move the board" with Allow and Not now. The coach can turn it off at any moment, and it turns off when the session ends.
+- **What the student can do when allowed:** move pieces (legal moves only, with promotion), draw arrows and circles (same keys and colors as everywhere), and click a move in the move list or use Prev and Next to go through the current line. Student moves and drawings are temporary, like the coach's free-analysis moves, and are never written to the chapter. The coach can still use "Add this line to the chapter" to save a line as a variation.
+- **How it works:** the student does not change the shared board directly. The student sends an **action** to the coach. The coach's page checks it (permission on, sharing on, the student is following and not looking around, the move is legal, the action was made on the position the coach still has, and it is not too frequent), applies it, and publishes the new authoritative `state` to both sides. If the coach moved first, the action is refused and the student's board snaps back with a short message. The student may show the move immediately and correct it when the `state` arrives.
+- **Drawings:** every shape has an owner (`by: coach` or `by: student`). A person can remove only their own shapes by drawing the same shape again; the coach can also clear all shapes. Shapes disappear when the position changes, as they do today.
+- **Never allowed for the student:** changing the chapter, flipping the board for everyone, ending or pausing the session, saving anything to the study, using the engine.
+
+### Extra events
+
+| Event             | From    | Payload                                                                                                                                                    |
+| ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action`          | student | `kind`: `move` (`from`, `to`, `promotion`), `shapes` (the student's shape set), `goto` (a position inside the current line), plus `baseFen` and `actionId` |
+| `rejected`        | coach   | `actionId`, `reason` (`not_allowed`, `illegal`, `stale`, `paused`, `rate_limited`)                                                                         |
+| `control_request` | student | none                                                                                                                                                       |
+
+The `state` message gets a new field `studentControl` (true or false) and each shape gets `by`.
 
 ## Technology (Supabase Realtime)
 

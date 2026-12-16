@@ -4,11 +4,18 @@ export type EngineScore =
   | { type: "cp"; value: number }
   | { type: "mate"; value: number };
 
+export interface EngineMove {
+  from: Square;
+  to: Square;
+  promotion?: PieceSymbol;
+}
+
 export interface EngineLine {
   multipv: number;
   depth: number;
   score: EngineScore;
   principalVariation: string;
+  bestMove: EngineMove;
 }
 
 export interface EngineAnalysisOptions {
@@ -59,6 +66,7 @@ export function parseUciInfoLine(
     value: whiteScoreValue,
   };
   const moves: string[] = [];
+  let bestMove: EngineMove | null = null;
 
   for (const [index, uciMove] of pvMatch[1].trim().split(/\s+/).entries()) {
     const moveMatch = uciMove.match(/^([a-h][1-8])([a-h][1-8])([qrbn])?$/);
@@ -74,6 +82,13 @@ export function parseUciInfoLine(
           ? { promotion: moveMatch[3] as PieceSymbol }
           : {}),
       });
+      if (!bestMove) {
+        bestMove = {
+          from: move.from,
+          to: move.to,
+          ...(move.promotion ? { promotion: move.promotion } : {}),
+        };
+      }
       const prefix =
         sideToMove === "w"
           ? `${moveNumber}.`
@@ -86,13 +101,14 @@ export function parseUciInfoLine(
     }
   }
 
-  if (moves.length === 0) return null;
+  if (moves.length === 0 || !bestMove) return null;
 
   return {
     multipv: multiPv,
     depth,
     score,
     principalVariation: moves.join(" "),
+    bestMove,
   };
 }
 
@@ -119,11 +135,15 @@ class WorkerStockfishEngine implements StockfishEngine {
   private analysisFen: string | null = null;
   private pendingAnalysis: EngineAnalysisOptions | null = null;
   private readonly lines = new Map<number, EngineLine>();
+  private readonly onLines: (lines: EngineLine[]) => void;
+  private readonly onFailure: (reason: string) => void;
 
   constructor(
-    private readonly onLines: (lines: EngineLine[]) => void,
-    private readonly onFailure: (reason: string) => void,
+    onLines: (lines: EngineLine[]) => void,
+    onFailure: (reason: string) => void,
   ) {
+    this.onLines = onLines;
+    this.onFailure = onFailure;
     this.worker = new Worker("/engine/stockfish-19-lite-single.js");
     this.worker.addEventListener("message", this.handleMessage);
     this.worker.addEventListener("error", this.handleError);

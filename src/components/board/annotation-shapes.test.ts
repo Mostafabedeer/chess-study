@@ -3,7 +3,7 @@ import test from "node:test";
 import type { BoardShape } from "@/src/lib/board/board";
 import type { PgnNode } from "@/src/lib/chess/pgn";
 // @ts-expect-error Node's native type-stripping test runner imports source TypeScript directly.
-import { getClearedShapesAfterClick, getLiveSessionShapes, getPgnAnnotationsFromShapes, getPgnNodeShapes } from "./annotation-shapes.ts";
+import { getClearedShapesAfterClick, getLiveSessionShapes, getPgnAnnotationsFromShapes, getPgnNodeShapes, getPgnRootShapes } from "./annotation-shapes.ts";
 // @ts-expect-error Node's native type-stripping test runner imports source TypeScript directly.
 import { parsePgn, treeToPgn } from "../../lib/chess/pgn.ts";
 
@@ -16,6 +16,17 @@ test("live-session snapshots include arrows and circles drawn at the chapter sta
   assert.deepEqual(getLiveSessionShapes(null, rootShapes), [
     { orig: "e2", dest: "e4", brush: "green" },
     { orig: "d5", brush: "red" },
+  ]);
+});
+
+test("initial-position PGN arrows and highlights map to board shapes", () => {
+  const parsed = parsePgn("{[%cal Gg1f3] [%csl Rd4]} 1. e4");
+
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.deepEqual(getPgnRootShapes(parsed.tree), [
+    { orig: "g1", dest: "f3", brush: "green" },
+    { orig: "d4", brush: "red" },
   ]);
 });
 

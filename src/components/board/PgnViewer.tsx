@@ -6,7 +6,10 @@ import type { BoardShape } from "@/src/lib/board/board";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import MoveList from "@/src/components/board/MoveList";
 import BoardStage from "@/src/components/board/BoardStage";
-import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
+import {
+  getPgnNodeShapes,
+  getPgnRootShapes,
+} from "@/src/components/board/annotation-shapes";
 import "./pgn-viewer.css";
 import {
   getMainLine,
@@ -246,12 +249,18 @@ function PgnViewerContent({
           <ChessBoard
             fen={currentNode?.fen ?? tree.initialFen}
             orientation={orientation}
+            bestMove={evaluationEnabled ? evaluation?.bestMove : null}
             lastMove={
               currentNode ? [currentNode.from, currentNode.to] : undefined
             }
             annotationSquare={currentNode?.to}
             moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
-            shapes={[...(shapes ?? []), ...getPgnNodeShapes(currentNode)]}
+            shapes={[
+              ...(shapes ?? []),
+              ...(currentNode
+                ? getPgnNodeShapes(currentNode)
+                : getPgnRootShapes(tree)),
+            ]}
             drawing='temporary'
             positionKey={currentPath?.join('.') ?? 'start'}
             symbolsHostId='board-symbol-tools'

@@ -358,6 +358,11 @@ textarea.ui-field__control {
 }
 
 .ui-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
   width: min(94vw, var(--spacing-dialog-width));
   max-height: 90dvh;
   overflow-y: auto;
@@ -1361,10 +1366,14 @@ textarea.ui-field__control {
 
 @media (max-width: 639px) {
   .ui-dialog {
+    top: 0;
+    left: 0;
+    transform: none;
     width: 100vw;
     max-width: none;
     height: 100dvh;
     max-height: 100dvh;
+    margin: 0;
     border-radius: 0;
     padding: var(--spacing-card-padding);
   }

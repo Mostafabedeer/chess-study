@@ -233,7 +233,17 @@ export function studyEditorReducer(
       break;
     }
     case "annotations": {
-      if (!state.currentPath) return state;
+      if (state.currentPath === null) {
+        next = {
+          ...state,
+          tree: {
+            ...state.tree,
+            rootArrows: [...action.arrows],
+            rootHighlights: [...action.highlights],
+          },
+        };
+        break;
+      }
       const updated = updateNodeAtPath(state.tree, state.currentPath, (node) => {
         node.arrows = action.arrows;
         node.highlights = action.highlights;

@@ -135,8 +135,12 @@ function EngineAnalysis({
   const engineRef = useRef<StockfishEngine | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
-  const [lines, setLines] = useState<EngineLine[]>([]);
   const analysisKey = `${fen}:${multiPv}:${depth}`;
+  const [lineState, setLineState] = useState<{
+    analysisKey: string;
+    lines: EngineLine[];
+  }>({ analysisKey, lines: [] });
+  const lines = lineState.analysisKey === analysisKey ? lineState.lines : [];
   const activeAnalysisKey = useRef<string | null>(null);
   const pendingDisplayUpdate = useRef<{
     key: string;
@@ -151,7 +155,7 @@ function EngineAnalysis({
     const pending = pendingDisplayUpdate.current;
     pendingDisplayUpdate.current = null;
     if (!pending || pending.key !== activeAnalysisKey.current) return;
-    setLines(pending.lines);
+    setLineState({ analysisKey: pending.key, lines: pending.lines });
     lastDisplayUpdateAt.current = Date.now();
   }, []);
 
@@ -178,6 +182,16 @@ function EngineAnalysis({
     },
     [publishPendingUpdate],
   );
+
+  useEffect(() => {
+    activeAnalysisKey.current = null;
+    pendingDisplayUpdate.current = null;
+    if (displayUpdateTimer.current !== null) {
+      clearTimeout(displayUpdateTimer.current);
+      displayUpdateTimer.current = null;
+    }
+    onPrimaryLineChange?.(null);
+  }, [analysisKey, onPrimaryLineChange]);
 
   useEffect(() => {
     if (primaryLine) onPrimaryLineChange?.(primaryLine);

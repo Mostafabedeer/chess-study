@@ -12,24 +12,25 @@ import {
 import { createPortal } from "react-dom";
 import type {
   CSSProperties,
-  MouseEvent as ReactMouseEvent,
   ReactNode,
 } from "react";
 import { Chess } from "chess.js";
 import type { Square } from "chess.js";
 import {
   Chessboard,
+  defaultArrowOptions,
+  type Arrow,
   type ChessboardOptions,
   type BoardOrientation,
   type BoardShape,
 } from "@/src/lib/board/board";
 import {
   BOARD_BRUSH_COLORS,
+  getBoardArrows,
   getBrushColor,
   getCheckedSquare,
   getLegalDestinations,
-  getSquareAtPoint,
-  getSquareCenter,
+  getVisibleBoardShapes,
   isLightSquare,
   toggleBoardShape,
 } from "@/src/lib/board/board-logic";
@@ -46,6 +47,18 @@ import {
 const EMPTY_SHAPES: BoardShape[] = [];
 const BRUSH_COLORS = BOARD_BRUSH_COLORS;
 const BRUSH_NAMES = Object.keys(BRUSH_COLORS) as (keyof typeof BRUSH_COLORS)[];
+const DRAWING_ARROW_OPTIONS = {
+  ...defaultArrowOptions,
+  color: BRUSH_COLORS.green,
+  colors: {
+    ...defaultArrowOptions.colors,
+    default: BRUSH_COLORS.green,
+    shift: BRUSH_COLORS.red,
+    ctrl: BRUSH_COLORS.red,
+    alt: BRUSH_COLORS.blue,
+    meta: BRUSH_COLORS.blue,
+  },
+};
 const SYMBOL_ANNOTATIONS = [
   ...MOVE_QUALITY_ANNOTATIONS,
   ...POSITION_ANNOTATIONS,
@@ -63,6 +76,7 @@ export interface ChessBoardProps {
   fen: string;
   orientation?: BoardOrientation;
   lastMove?: [Square, Square] | null;
+  bestMove?: { from: Square; to: Square } | null;
   annotationSquare?: Square | null;
   moveAnnotation?: MoveQualitySymbol | null;
   showMoveAnnotations?: boolean;
@@ -84,6 +98,7 @@ export default function ChessBoard({
   fen,
   orientation = "white",
   lastMove,
+  bestMove,
   annotationSquare,
   moveAnnotation,
   showMoveAnnotations = true,
@@ -100,11 +115,27 @@ export default function ChessBoard({
   onShapesChange,
   onToggleSymbol,
 }: ChessBoardProps) {
-  const boardElement = useRef<HTMLDivElement>(null);
-  const drawingGesture = useRef<
-    { orig: Square; brush: keyof typeof BRUSH_COLORS } | null
-  >(null);
   const activePositionKey = positionKey ?? fen;
+  const [annotationVisibilityState, setAnnotationVisibilityState] = useState({
+    positionKey: activePositionKey,
+    hidden: false,
+    visibleShapes: null as BoardShape[] | null,
+  });
+  if (annotationVisibilityState.positionKey !== activePositionKey) {
+    setAnnotationVisibilityState({
+      positionKey: activePositionKey,
+      hidden: false,
+      visibleShapes: null,
+    });
+  }
+  const nativeArrowState = useRef<{
+    positionKey: string;
+    arrows: Arrow[];
+  }>({ positionKey: activePositionKey, arrows: [] });
+  const pendingArrowBrush = useRef<keyof typeof BRUSH_COLORS | null>(null);
+  const suppressNextSquareClick = useRef(false);
+  const drawingStartSquare = useRef<Square | null>(null);
+  const [boardGeneration, setBoardGeneration] = useState(0);
   const [selectedSquareState, setSelectedSquareState] = useState<{
     positionKey: string;
     square: Square | null;
@@ -142,9 +173,19 @@ export default function ChessBoard({
   const selectedSquare = selectedSquareState.positionKey === activePositionKey
     ? selectedSquareState.square
     : null;
-  const temporaryShapes = temporaryShapeState.positionKey === activePositionKey
-    ? temporaryShapeState.shapes
-    : [];
+  const annotationsHidden =
+    annotationVisibilityState.positionKey === activePositionKey &&
+    annotationVisibilityState.hidden;
+  const visibleShapeOverride =
+    annotationVisibilityState.positionKey === activePositionKey
+      ? annotationVisibilityState.visibleShapes
+      : null;
+  const temporaryShapes = useMemo(
+    () => temporaryShapeState.positionKey === activePositionKey
+      ? temporaryShapeState.shapes
+      : [],
+    [activePositionKey, temporaryShapeState],
+  );
   const symbolsOpen = symbolMenuState.positionKey === activePositionKey
     ? symbolMenuState.open
     : false;
@@ -166,7 +207,15 @@ export default function ChessBoard({
       setTouchArrowState({ positionKey: activePositionKey, square }),
     [activePositionKey],
   );
-  const drawingOwner = symbolsHostId === "student-live-board-symbols"
+  const setAnnotationsHidden = useCallback(
+    (hidden: boolean) => setAnnotationVisibilityState({
+      positionKey: activePositionKey,
+      hidden,
+      visibleShapes: null,
+    }),
+    [activePositionKey],
+  );
+  const drawingOwner: "coach" | "student" = symbolsHostId === "student-live-board-symbols"
     ? "student"
     : "coach";
   const ownedInputShapes = useMemo(
@@ -174,9 +223,23 @@ export default function ChessBoard({
     [drawingOwner, shapes],
   );
   const editableShapes = drawing === "save" ? ownedInputShapes : temporaryShapes;
-  const visibleShapes = drawing === "temporary"
-    ? [...shapes, ...temporaryShapes]
-    : shapes;
+  const visibleShapes = useMemo(
+    () => getVisibleBoardShapes(
+      drawing === "save" ? ownedInputShapes : shapes,
+      temporaryShapes,
+      drawing,
+      annotationsHidden,
+      visibleShapeOverride,
+    ),
+    [
+      annotationsHidden,
+      drawing,
+      ownedInputShapes,
+      shapes,
+      temporaryShapes,
+      visibleShapeOverride,
+    ],
+  );
   const selectedTemporaryNags =
     temporaryNags?.positionKey === activePositionKey ? temporaryNags.nags : null;
   const currentNags = onToggleSymbol
@@ -209,93 +272,173 @@ export default function ChessBoard({
     [availableDestinations, selectedSquare],
   );
   const activeMove = useRef(onMove);
-  const activeDrawing = useRef(drawing);
-  const activeOrientation = useRef(orientation);
   const activeAddShape = useRef<(shape: BoardShape) => void>(() => {});
 
   const addShape = useCallback(
     (shape: BoardShape) => {
       if (drawing === "off") return;
       const nextShapes = toggleBoardShape(editableShapes, shape);
+      const shapeAdded = nextShapes.length > editableShapes.length;
+      setAnnotationVisibilityState((current) => {
+        const visibility = current.positionKey === activePositionKey
+          ? current
+          : {
+              positionKey: activePositionKey,
+              hidden: false,
+              visibleShapes: null,
+            };
+        if (!visibility.hidden && visibility.visibleShapes === null) {
+          return visibility;
+        }
+
+        const visibleShapes = visibility.visibleShapes ?? [];
+        return {
+          ...visibility,
+          visibleShapes: shapeAdded
+            ? toggleBoardShape(visibleShapes, shape)
+            : visibleShapes.filter((visibleShape) =>
+                visibleShape.orig !== shape.orig ||
+                (visibleShape.dest ?? null) !== (shape.dest ?? null) ||
+                (visibleShape.brush ?? "green") !== (shape.brush ?? "green"),
+              ),
+        };
+      });
       if (drawing === "save") {
         onShapesChange?.(nextShapes);
       } else {
         setTemporaryShapes(nextShapes);
       }
     },
-    [drawing, editableShapes, onShapesChange, setTemporaryShapes],
+    [
+      activePositionKey,
+      drawing,
+      editableShapes,
+      onShapesChange,
+      setTemporaryShapes,
+    ],
   );
   useEffect(() => {
     activeMove.current = onMove;
-    activeDrawing.current = drawing;
-    activeOrientation.current = orientation;
     activeAddShape.current = addShape;
-  }, [addShape, drawing, onMove, orientation]);
+  }, [addShape, onMove]);
 
-  useEffect(() => {
-    const finishDrawing = (event: MouseEvent) => {
-      const start = drawingGesture.current;
-      if (!start) return;
-      drawingGesture.current = null;
-      const board = boardElement.current;
-      if (!board || activeDrawing.current === "off") return;
-      const rect = board.getBoundingClientRect();
-      const dest = getSquareAtPoint(
-        event.clientX,
-        event.clientY,
-        rect,
-        activeOrientation.current,
+  const handleArrowsChange = useCallback(
+    ({ arrows: nextArrows }: { arrows: Arrow[] }) => {
+      const previousArrows =
+        nativeArrowState.current.positionKey === activePositionKey
+          ? nativeArrowState.current.arrows
+          : [];
+      const sameArrow = (left: Arrow, right: Arrow) =>
+        left.startSquare === right.startSquare &&
+        left.endSquare === right.endSquare &&
+        left.color === right.color;
+      const addedArrows = nextArrows.filter(
+        (arrow) => !previousArrows.some((previous) => sameArrow(previous, arrow)),
       );
-      if (!dest) return;
-      activeAddShape.current({
-        orig: start.orig,
-        ...(dest !== start.orig ? { dest } : {}),
-        brush: start.brush,
-        by: drawingOwner,
-      });
-    };
+      const removedArrows = previousArrows.filter(
+        (arrow) => !nextArrows.some((next) => sameArrow(arrow, next)),
+      );
 
-    window.addEventListener("mouseup", finishDrawing);
-    return () => window.removeEventListener("mouseup", finishDrawing);
-  }, [drawingOwner]);
+      if (addedArrows.length === 0 && removedArrows.length === 0) {
+        nativeArrowState.current = {
+          positionKey: activePositionKey,
+          arrows: nextArrows,
+        };
+        return;
+      }
 
-  function rememberDrawingStart(event: ReactMouseEvent<HTMLDivElement>) {
-    if (
-      event.button === 0 &&
-      !event.shiftKey &&
-      drawing === "save" &&
-      editableShapes.length > 0
-    ) {
-      onShapesChange?.([]);
+      nativeArrowState.current = { positionKey: activePositionKey, arrows: [] };
+      setBoardGeneration((generation) => generation + 1);
+      const pendingBrush = pendingArrowBrush.current;
+      pendingArrowBrush.current = null;
+      for (const arrow of addedArrows) {
+        const brush = pendingBrush ?? BRUSH_NAMES.find(
+          (name) => BRUSH_COLORS[name] === arrow.color,
+        ) ?? "green";
+        activeAddShape.current({
+          orig: arrow.startSquare as Square,
+          dest: arrow.endSquare as Square,
+          brush,
+          by: drawingOwner,
+        });
+      }
+      for (const arrow of removedArrows) {
+        const brush = BRUSH_NAMES.find(
+          (name) => BRUSH_COLORS[name] === arrow.color,
+        ) ?? "green";
+        activeAddShape.current({
+          orig: arrow.startSquare as Square,
+          dest: arrow.endSquare as Square,
+          brush,
+          by: drawingOwner,
+        });
+      }
+    },
+    [activePositionKey, drawingOwner],
+  );
+
+  const handleBoardSquareMouseDown = useCallback<
+    NonNullable<ChessboardOptions["onSquareMouseDown"]>
+  >(({ square }, event) => {
+    const isRightDrawing = event.button === 2;
+    const isShiftDrawing = event.button === 0 && event.shiftKey;
+    if (drawing === "off" || (!isRightDrawing && !isShiftDrawing)) {
+      drawingStartSquare.current = null;
+      suppressNextSquareClick.current = false;
+      return;
     }
+    drawingStartSquare.current = square as Square;
+    pendingArrowBrush.current = getBrushColor(event);
+    if (isShiftDrawing) {
+      suppressNextSquareClick.current = true;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, [drawing]);
+  const handleBoardSquareMouseUp = useCallback<
+    NonNullable<ChessboardOptions["onSquareMouseUp"]>
+  >(
+    ({ square }, event) => {
+      const start = drawingStartSquare.current;
+      drawingStartSquare.current = null;
+      const isRightDrawing = event.button === 2;
+      const isShiftDrawing = event.button === 0 && event.shiftKey;
+      if (
+        drawing === "off" ||
+        (!isRightDrawing && !isShiftDrawing) ||
+        !start
+      ) {
+        return;
+      }
 
-    const drawingGestureActive =
-      event.button === 2 || (event.button === 0 && event.shiftKey);
-    if (!drawingGestureActive || drawing === "off") return;
+      const brush = getBrushColor(event);
+      pendingArrowBrush.current = brush;
+      const shape: BoardShape = {
+        orig: start,
+        ...(start !== square ? { dest: square as Square } : {}),
+        brush,
+        by: drawingOwner,
+      };
 
-    const board = boardElement.current;
-    if (!board) return;
-    const orig = getSquareAtPoint(
-      event.clientX,
-      event.clientY,
-      board.getBoundingClientRect(),
-      orientation,
-    );
-    if (!orig) return;
+      if (isShiftDrawing || start === square) {
+        activeAddShape.current(shape);
+        return;
+      }
 
-    event.preventDefault();
-    event.stopPropagation();
-    drawingGesture.current = {
-      orig,
-      brush: getBrushColor(event),
-    };
-  }
+      const existingShape = visibleShapes.find(
+        (shape) => shape.orig === start && shape.dest === square,
+      );
+      if (existingShape) activeAddShape.current(existingShape);
+    },
+    [drawing, drawingOwner, visibleShapes],
+  );
 
   const movePiece = useCallback(
     (from: Square, to: Square): boolean => {
       if (viewOnly || !availableDestinations.get(from)?.includes(to)) {
         return false;
       }
+      setAnnotationsHidden(true);
       setSelectedSquare(null);
       setTouchArrowStart(null);
       if (drawing === "temporary") setTemporaryShapes([]);
@@ -304,6 +447,7 @@ export default function ChessBoard({
     [
       availableDestinations,
       drawing,
+      setAnnotationsHidden,
       setSelectedSquare,
       setTemporaryShapes,
       setTouchArrowStart,
@@ -339,7 +483,8 @@ export default function ChessBoard({
       return;
     }
 
-    if (drawing === "temporary" && !piece) setTemporaryShapes([]);
+    setAnnotationsHidden(true);
+    if (drawing === "temporary") setTemporaryShapes([]);
     if (viewOnly) return;
 
     if (selectedSquare && availableDestinations.get(selectedSquare)?.includes(target)) {
@@ -362,6 +507,7 @@ export default function ChessBoard({
     movePiece,
     selectedSquare,
     setSelectedSquare,
+    setAnnotationsHidden,
     setTemporaryShapes,
     setTouchArrowStart,
     touchArrowStart,
@@ -396,7 +542,13 @@ export default function ChessBoard({
     for (let rank = 1; rank <= 8; rank += 1) {
       for (const file of "abcdefgh") {
         const square = `${file}${rank}` as Square;
-        const layers: string[] = [];
+        const layers = visibleShapes
+          .filter((shape) => shape.orig === square && (!shape.dest || shape.dest === shape.orig))
+          .map((shape) => {
+            const brush = shape.brush as keyof typeof BRUSH_COLORS;
+            const color = BRUSH_COLORS[brush] ?? BRUSH_COLORS.green;
+            return `linear-gradient(${color}66, ${color}66)`;
+          });
         if (lastMoveSquares.has(square)) {
           layers.push(
             "linear-gradient(rgba(155, 199, 0, .41), rgba(155, 199, 0, .41))",
@@ -433,6 +585,7 @@ export default function ChessBoard({
     lastMove,
     occupiedSquares,
     selectedSquare,
+    visibleShapes,
     touchArrowStart,
     touchDestinations,
     touchDrawingTool,
@@ -470,17 +623,33 @@ export default function ChessBoard({
       },
       animationDurationInMs: 180,
       showAnimations: true,
-      allowDrawingArrows: false,
+      arrows: getBoardArrows(
+        visibleShapes,
+        annotationsHidden ? null : bestMove,
+        defaultArrowOptions.colors.default,
+      ),
+      arrowOptions: DRAWING_ARROW_OPTIONS,
+      allowDrawingArrows: drawing !== "off" && !touchDrawingTool,
+      onArrowsChange: handleArrowsChange,
+      onSquareMouseDown: handleBoardSquareMouseDown,
+      onSquareMouseUp: handleBoardSquareMouseUp,
     }),
     [
       availableDestinations,
+      annotationsHidden,
+      bestMove,
       boardId,
+      drawing,
       fen,
+      handleArrowsChange,
+      handleBoardSquareMouseDown,
+      handleBoardSquareMouseUp,
       handleSquareClick,
       movePiece,
       orientation,
       squareStyles,
       touchDrawingTool,
+      visibleShapes,
       viewOnly,
     ],
   );
@@ -571,80 +740,19 @@ export default function ChessBoard({
       <div className="chess-board-frame">
         <div className="chess-board-position">
           <div
-            ref={boardElement}
             className="chess-board"
             role={viewOnly && drawing === "off" ? "img" : "group"}
             aria-label={`Chess position, ${orientation} side at the bottom`}
             onContextMenu={(event) => event.preventDefault()}
-            onMouseDownCapture={rememberDrawingStart}
+            onClickCapture={(event) => {
+              if (!suppressNextSquareClick.current) return;
+              suppressNextSquareClick.current = false;
+              event.preventDefault();
+              event.stopPropagation();
+            }}
           >
-            <Chessboard options={options} />
+            <Chessboard key={boardGeneration} options={options} />
           </div>
-          {visibleShapes.length > 0 && (
-            <svg
-              className="chess-board-shapes"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <defs>
-                {visibleShapes.map((shape, index) => (
-                  <marker
-                    key={`arrowhead-${shape.orig}-${shape.dest ?? "circle"}-${index}`}
-                    id={`${boardId}-arrowhead-${index}`}
-                    markerWidth="2.8"
-                    markerHeight="2.8"
-                    refX="2.4"
-                    refY="1.4"
-                    orient="auto"
-                    markerUnits="userSpaceOnUse"
-                    viewBox="0 0 2.8 2.8"
-                  >
-                    <path
-                      d="M 0 0 L 2.8 1.4 L 0 2.8 z"
-                      fill={BRUSH_COLORS[shape.brush as keyof typeof BRUSH_COLORS] ?? BRUSH_COLORS.green}
-                    />
-                  </marker>
-                ))}
-              </defs>
-              {visibleShapes.map((shape, index) => {
-                const color = BRUSH_COLORS[
-                  shape.brush as keyof typeof BRUSH_COLORS
-                ] ?? BRUSH_COLORS.green;
-                const start = getSquareCenter(shape.orig, orientation);
-                const end = shape.dest
-                  ? getSquareCenter(shape.dest, orientation)
-                  : null;
-                return end && shape.dest !== shape.orig ? (
-                  <line
-                    key={`${shape.orig}-${shape.dest}-${shape.brush}-${shape.by}-${index}`}
-                    data-owner={shape.by}
-                    x1={start.x}
-                    y1={start.y}
-                    x2={end.x}
-                    y2={end.y}
-                    stroke={color}
-                    strokeWidth="1.3"
-                    strokeLinecap="round"
-                    opacity=".65"
-                    markerEnd={`url(#${boardId}-arrowhead-${index})`}
-                  />
-                ) : (
-                  <circle
-                    key={`${shape.orig}-${shape.brush}-${shape.by}-${index}`}
-                    data-owner={shape.by}
-                    cx={start.x}
-                    cy={start.y}
-                    r="5.1"
-                    fill="none"
-                    stroke={color}
-                    strokeWidth="1.5"
-                    opacity=".72"
-                  />
-                );
-              })}
-            </svg>
-          )}
           {showCoordinates && (
             <div className="chess-board-coordinates" aria-hidden="true">
               {fileCoordinates}

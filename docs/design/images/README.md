@@ -6,44 +6,46 @@ How to export: open the canvas, select a screen, and export it as PNG. Use the C
 
 **Roles:** coach screens are `coach`; screens starting with "Student:" are for students; sign in, forgot password, settings, about, the states and the 404 page are shared. The accept-invite screen is a student screen. Do not guess the role from an image: use this table or the specs in `docs/screens/`.
 
-| Canvas title                       | File name                      | Route                              |
-| ---------------------------------- | ------------------------------ | ---------------------------------- |
-| Sign in                            | `login.png`                    | /login                             |
-| Forgot password                    | `forgot-password.png`          | /forgot-password                   |
-| Student: accept invite             | `student-accept-invite.png`    | /accept-invite/[token]             |
-| Coach: dashboard                   | `dashboard.png`                | /dashboard                         |
-| Coach: studies                     | `studies.png`                  | /studies                           |
-| Coach: studies (empty)             | `studies-empty.png`            | /studies (no studies)              |
-| Dialog: new study                  | `new-study.png`                | dialog on /studies                 |
-| Dialog: manage categories          | `manage-categories.png`        | dialog on /studies                 |
-| Dialog: share study                | `share-study.png`              | dialog on /studies/[id]            |
-| Dialog: invite student             | `invite-student.png`           | dialog on /students                |
-| Coach: study page (chapters)       | `study-page.png`               | /studies/[id]                      |
-| Coach: study editor                | `study-editor.png`             | /studies/[id]/edit                 |
-| Coach: study editor, engine on     | `study-editor-engine-on.png`   | /studies/[id]/edit                 |
-| Coach: session mode                | `session-mode.png`             | /session/[studyId]                 |
-| Coach: game session                | `session-game.png`             | /session/game/[gameId]             |
-| Coach: games database              | `games.png`                    | /games                             |
-| Coach: games (empty)               | `game-empty.png`               | /games (no games)                  |
-| Dialog: import PGN                 | `import-pgn.png`               | dialog on /games and /studies/[id] |
-| Coach: game detail                 | `game-detail.png`              | /games/[id]                        |
-| Coach: students                    | `students.png`                 | /students                          |
-| Coach: comments                    | `comments.png`                 | /comments                          |
-| Settings                           | `settings.png`                 | /settings                          |
-| About and licenses                 | `about.png`                    | /about                             |
-| Student: my studies (desktop)      | `my-studies-desktop.png`       | /my-studies                        |
-| Student: my studies (phone)        | `my-studies-phone.png`         | /my-studies                        |
-| Student: my studies (empty, phone) | `my-studies-empty.png`         | /my-studies (no studies)           |
-| Student: chapters of a study       | `student-chapters-desktop.png` | /my-studies/[id]/chapters          |
-| Student: chapters (phone)          | `student-chapters-phone.png`   | /my-studies/[id]/chapters          |
-| Student: study viewer (desktop)    | `student-viewer-desktop.png`   | /my-studies/[id]                   |
-| Student: study viewer (phone)      | `student-viewer-phone.png`     | /my-studies/[id]                   |
-| Student: live session invitation   | student-live-banner.png        | banner on every student page       |
-| Student: live session              | student-live.png               | /live/[sessionId]                  |
-| Student: live session (phone)      | student-live-phone.png         | /live/[sessionId]                  |
-| Coach: live session mode           | coach-session-live.png         | /session/[studyId]?live=...        |
-| States: loading and error          | `states-loading-error.png`     | loading and error states           |
-| Not found (404)                    | `not-found.png`                | 404 page                           |
+| Canvas title                               | File name                      | Route                              |
+| ------------------------------------------ | ------------------------------ | ---------------------------------- |
+| Sign in                                    | `login.png`                    | /login                             |
+| Forgot password                            | `forgot-password.png`          | /forgot-password                   |
+| Student: accept invite                     | `student-accept-invite.png`    | /accept-invite/[token]             |
+| Coach: dashboard                           | `dashboard.png`                | /dashboard                         |
+| Coach: studies                             | `studies.png`                  | /studies                           |
+| Coach: studies (empty)                     | `studies-empty.png`            | /studies (no studies)              |
+| Dialog: new study                          | `new-study.png`                | dialog on /studies                 |
+| Dialog: manage categories                  | `manage-categories.png`        | dialog on /studies                 |
+| Dialog: share study                        | `share-study.png`              | dialog on /studies/[id]            |
+| Dialog: invite student                     | `invite-student.png`           | dialog on /students                |
+| Coach: study page (chapters)               | `study-page.png`               | /studies/[id]                      |
+| Coach: study editor                        | `study-editor.png`             | /studies/[id]/edit                 |
+| Coach: study editor, engine on             | `study-editor-engine-on.png`   | /studies/[id]/edit                 |
+| Coach: session mode                        | `session-mode.png`             | /session/[studyId]                 |
+| Coach: game session                        | `session-game.png`             | /session/game/[gameId]             |
+| Coach: games database                      | `games.png`                    | /games                             |
+| Coach: games (empty)                       | `game-empty.png`               | /games (no games)                  |
+| Dialog: import PGN                         | `import-pgn.png`               | dialog on /games and /studies/[id] |
+| Coach: game detail                         | `game-detail.png`              | /games/[id]                        |
+| Coach: students                            | `students.png`                 | /students                          |
+| Coach: comments                            | `comments.png`                 | /comments                          |
+| Settings                                   | `settings.png`                 | /settings                          |
+| About and licenses                         | `about.png`                    | /about                             |
+| Student: my studies (desktop)              | `my-studies-desktop.png`       | /my-studies                        |
+| Student: my studies (phone)                | `my-studies-phone.png`         | /my-studies                        |
+| Student: my studies (empty, phone)         | `my-studies-empty.png`         | /my-studies (no studies)           |
+| Student: chapters of a study               | `student-chapters-desktop.png` | /my-studies/[id]/chapters          |
+| Student: chapters (phone)                  | `student-chapters-phone.png`   | /my-studies/[id]/chapters          |
+| Student: study viewer (desktop)            | `student-viewer-desktop.png`   | /my-studies/[id]                   |
+| Student: study viewer (phone)              | `student-viewer-phone.png`     | /my-studies/[id]                   |
+| Student: live session invitation           | student-live-banner.png        | banner on every student page       |
+| Student: live session                      | student-live.png               | /live/[sessionId]                  |
+| Student: live session (phone)              | student-live-phone.png         | /live/[sessionId]                  |
+| Coach: live session mode                   | coach-session-live.png         | /session/[studyId]?live=...        |
+| Student: live session (can move and draw)  | student-live-control.png       | /live/[sessionId]                  |
+| Coach: live session (student asks to move) | coach-session-live-request.png | /session/[studyId]?live=...        |
+| States: loading and error                  | `states-loading-error.png`     | loading and error states           |
+| Not found (404)                            | `not-found.png`                | 404 page                           |
 
 Notes
 

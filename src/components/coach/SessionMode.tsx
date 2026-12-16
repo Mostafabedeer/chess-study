@@ -22,6 +22,7 @@ import {
   getLiveSessionShapes,
   getPgnAnnotationsFromShapes,
   getPgnNodeShapes,
+  getPgnRootShapes,
 } from "@/src/components/board/annotation-shapes";
 
 import { saveChapterEditorAction } from "@/src/lib/data/study-actions";
@@ -467,7 +468,9 @@ function SessionBoardContent({
       })(),
     }),
   );
-  const [rootShapes, setRootShapes] = useState<BoardShape[]>([]);
+  const [rootShapes, setRootShapes] = useState<BoardShape[]>(() =>
+    getPgnRootShapes(initialTree),
+  );
   const tree = state.tree;
   const currentPath = state.currentPath;
   const [orientation, setOrientation] = useState<"white" | "black">(
@@ -839,6 +842,13 @@ function SessionBoardContent({
           <ChessBoard
             fen={temporaryLiveState?.fen ?? displayNode?.fen ?? tree.initialFen}
             orientation={orientation}
+            bestMove={
+              engineEnabled &&
+              (temporaryLiveState?.fen ?? displayNode?.fen ?? tree.initialFen) ===
+                (temporaryLiveState?.fen ?? currentNode?.fen ?? tree.initialFen)
+                ? evaluation?.bestMove
+                : null
+            }
             lastMove={temporaryLiveState
               ? temporaryLiveState.lastMove as [Square, Square] | null
               : displayNode ? [displayNode.from, displayNode.to] : null}

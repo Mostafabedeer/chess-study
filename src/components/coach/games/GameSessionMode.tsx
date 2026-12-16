@@ -8,7 +8,10 @@ import EnginePanel from "@/src/components/board/EnginePanel";
 
 import BoardStage from "@/src/components/board/BoardStage";
 import MoveList from "@/src/components/board/MoveList";
-import { getPgnNodeShapes } from "@/src/components/board/annotation-shapes";
+import {
+  getPgnNodeShapes,
+  getPgnRootShapes,
+} from "@/src/components/board/annotation-shapes";
 
 import GamePlayerLabel from "@/src/components/coach/games/GamePlayerLabel";
 import {
@@ -227,12 +230,19 @@ export default function GameSessionMode({
               <ChessBoard
                 fen={currentNode?.fen ?? tree.initialFen}
                 orientation={orientation}
+                bestMove={engineEnabled ? evaluation?.bestMove : null}
                 lastMove={
                   currentNode ? [currentNode.from, currentNode.to] : null
                 }
                 annotationSquare={currentNode?.to}
                 moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
-                shapes={getPgnNodeShapes(currentNode)}
+                shapes={
+                  currentNode
+                    ? getPgnNodeShapes(currentNode)
+                    : tree
+                      ? getPgnRootShapes(tree)
+                      : []
+                }
                 drawing='temporary'
                 positionKey={currentPath?.join(".") ?? "start"}
                 symbolsHostId='board-symbol-tools'
