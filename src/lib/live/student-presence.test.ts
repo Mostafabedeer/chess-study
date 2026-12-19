@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 // @ts-expect-error Node's native type-stripping test runner imports source TypeScript directly.
-import { hasStudentPresence } from "./student-presence.ts";
+import * as studentPresence from "./student-presence.ts";
 
 const presenceMigration = readFileSync(
   new URL("../../../supabase/migrations/0018_student_presence.sql", import.meta.url),
@@ -11,19 +11,31 @@ const presenceMigration = readFileSync(
 
 test("recognizes a student tracked in realtime presence", () => {
   assert.equal(
-    hasStudentPresence({ studentId: [{ role: "student" }] }),
+    studentPresence.hasStudentPresence({ studentId: [{ role: "student" }] }),
     true,
   );
 });
 
+test("enables presence publishing on the student's private channel", () => {
+  assert.deepEqual(
+    studentPresence.getStudentPresenceChannelOptions("student-123"),
+    {
+      config: {
+        private: true,
+        presence: { key: "student-123", enabled: true },
+      },
+    },
+  );
+});
+
 test("does not report coaches or empty presence state as online students", () => {
-  assert.equal(hasStudentPresence({ coachId: [{ role: "coach" }] }), false);
-  assert.equal(hasStudentPresence({}), false);
+  assert.equal(studentPresence.hasStudentPresence({ coachId: [{ role: "coach" }] }), false);
+  assert.equal(studentPresence.hasStudentPresence({}), false);
 });
 
 test("handles malformed realtime presence safely", () => {
-  assert.equal(hasStudentPresence(null), false);
-  assert.equal(hasStudentPresence({ studentId: [null, "invalid"] }), false);
+  assert.equal(studentPresence.hasStudentPresence(null), false);
+  assert.equal(studentPresence.hasStudentPresence({ studentId: [null, "invalid"] }), false);
 });
 
 test("scopes presence reads to coaches and students to their own topic", () => {

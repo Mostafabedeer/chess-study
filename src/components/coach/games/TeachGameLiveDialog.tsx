@@ -36,6 +36,7 @@ export default function TeachGameLiveDialog({
 }) {
   const router = useRouter();
   const checkboxId = useId();
+  const studentRadioGroupId = useId();
   const [open, setOpen] = useState(false);
   const [studentId, setStudentId] = useState(students[0]?.id ?? "");
   const [keepInLessons, setKeepInLessons] = useState(true);
@@ -191,13 +192,26 @@ export default function TeachGameLiveDialog({
                 >
                   <input
                     type="radio"
-                    name={`teach-live-student-${game.id}`}
+                    name={`teach-live-student-${studentRadioGroupId}`}
                     value={student.id}
                     checked={studentId === student.id}
                     onChange={() => setStudentId(student.id)}
                     className="peer sr-only"
                   />
-                  <span className="relative flex size-5 shrink-0 items-center justify-center rounded-full border border-text-muted after:size-2.5 after:rounded-full after:bg-accent after:opacity-0 peer-checked:border-accent peer-checked:after:opacity-100 peer-focus-visible:ring-2 peer-focus-visible:ring-accent" />
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      studentId === student.id
+                        ? "border-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent"
+                        : "border-text-muted"
+                    }`}
+                  >
+                    <span
+                      className={`size-2.5 rounded-full bg-accent transition-opacity ${
+                        studentId === student.id ? "opacity-100" : "opacity-0"
+                      }`}
+                    />
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium text-text">
                       {student.full_name?.trim() || "Student"}

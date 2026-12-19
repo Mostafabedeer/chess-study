@@ -13,3 +13,12 @@ export function hasStudentPresence(state: unknown): boolean {
       ),
   );
 }
+
+export function getStudentPresenceChannelOptions(key: string) {
+  return {
+    config: {
+      private: true,
+      presence: { key, enabled: true },
+    },
+  } as const;
+}
