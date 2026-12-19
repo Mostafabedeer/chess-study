@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import AppNav from "@/src/components/navigation/AppNav";
 import StudentLiveBanner from "@/src/components/student/StudentLiveBanner";
+import { createClient } from "@/supabase/client";
 import { shouldShowStudentLiveBanner } from "@/src/lib/live/routes";
 import { useActiveLiveSession } from "@/src/lib/live/useActiveLiveSession";
 
@@ -24,6 +25,33 @@ export default function StudentNavigation({
     notificationMessage,
     enableNotifications,
   } = useActiveLiveSession(studentId);
+
+  useEffect(() => {
+    if (!studentId) return;
+
+    let active = true;
+    const supabase = createClient();
+    const channel = supabase.channel(`student-presence:${studentId}`, {
+      config: { private: true, presence: { key: studentId } },
+    });
+
+    void supabase.realtime
+      .setAuth()
+      .then(() => {
+        if (!active) return;
+        channel.subscribe((status) => {
+          if (active && status === "SUBSCRIBED") {
+            void channel.track({ role: "student" });
+          }
+        });
+      })
+      .catch(() => console.error("Could not connect student presence."));
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [studentId]);
 
   useEffect(() => {
     if (!studentId) return;

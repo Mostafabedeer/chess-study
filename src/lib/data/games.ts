@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Tables } from "@/src/types/database.types";
 import { isUuid, requireCoach } from "@/src/lib/data/studies";
+import { getCoachActiveLiveSession } from "@/src/lib/data/live-sessions";
 
 type Game = Tables<"games">;
 
@@ -11,6 +12,50 @@ export interface GameFilters {
   opening: string;
   year: number | null;
   page: number;
+}
+
+export interface TeachLiveStudent {
+  id: string;
+  full_name: string | null;
+  lastSessionAt: string | null;
+}
+
+export async function getTeachLiveOptionsData() {
+  const { supabase, user } = await requireCoach();
+  const [studentsResult, sessionsResult, activeSession] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id,full_name")
+      .eq("role", "student")
+      .order("full_name"),
+    supabase
+      .from("live_sessions")
+      .select("student_id,started_at")
+      .eq("coach_id", user.id)
+      .order("started_at", { ascending: false }),
+    getCoachActiveLiveSession(),
+  ]);
+  if (studentsResult.error) {
+    throw new Error(`Could not load students: ${studentsResult.error.message}`);
+  }
+  if (sessionsResult.error) {
+    throw new Error(`Could not load student session history: ${sessionsResult.error.message}`);
+  }
+
+  const lastSessionByStudent = new Map<string, string>();
+  for (const session of sessionsResult.data) {
+    if (!lastSessionByStudent.has(session.student_id)) {
+      lastSessionByStudent.set(session.student_id, session.started_at);
+    }
+  }
+
+  return {
+    students: studentsResult.data.map((student) => ({
+      ...student,
+      lastSessionAt: lastSessionByStudent.get(student.id) ?? null,
+    })),
+    activeSession,
+  };
 }
 
 export async function getGamesPageData(filters: GameFilters) {
