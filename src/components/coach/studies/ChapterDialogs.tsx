@@ -78,10 +78,12 @@ export function RenameChapterDialog({
   studyId,
   chapterId,
   title,
+  onClose,
 }: {
   studyId: string;
   chapterId: string;
   title: string;
+  onClose?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const action = renameChapterAction.bind(null, studyId, chapterId);
@@ -89,10 +91,21 @@ export function RenameChapterDialog({
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={menuButton}>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={menuButton}
+      >
         Rename
       </button>
-      <Dialog open={open} onOpenChange={setOpen} title="Rename chapter">
+      <Dialog
+        open={open}
+        onOpenChange={(isOpen) => {
+          setOpen(isOpen);
+          if (!isOpen) onClose?.();
+        }}
+        title="Rename chapter"
+      >
         <form action={formAction} className="flex flex-col gap-4">
           {state?.error && <InlineError>{state.error}</InlineError>}
           {state?.message && (

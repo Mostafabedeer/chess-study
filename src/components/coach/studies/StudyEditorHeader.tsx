@@ -32,8 +32,10 @@ export default function StudyEditorHeader({
   activeSession: CoachLiveSessionSummary | null;
 }) {
   const categoryName =
-    categories.find((category) => category.id === study.category_id)?.name ??
-    "Uncategorized";
+    study.kind === "lessons"
+      ? "Live lessons"
+      : categories.find((category) => category.id === study.category_id)?.name ??
+        "Uncategorized";
   const categoryStyle = getCategoryStyle(categoryName);
 
   return (
@@ -73,13 +75,15 @@ export default function StudyEditorHeader({
             triggerLabel="Session mode"
             activeSession={activeSession}
           />
-          <ShareStudyDialog
-            studyId={study.id}
-            studyTitle={study.title}
-            students={students}
-            assignedStudentIds={assignedStudentIds}
-            demoMode={demoMode}
-          />
+          {study.kind !== "lessons" && (
+            <ShareStudyDialog
+              studyId={study.id}
+              studyTitle={study.title}
+              students={students}
+              assignedStudentIds={assignedStudentIds}
+              demoMode={demoMode}
+            />
+          )}
         </div>
       </div>
     </header>

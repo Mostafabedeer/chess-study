@@ -44,6 +44,17 @@ How to export: open the canvas, select a screen, and export it as PNG. Use the C
 | Coach: live session mode                   | coach-session-live.png         | /session/[studyId]?live=...        |
 | Student: live session (can move and draw)  | student-live-control.png       | /live/[sessionId]                  |
 | Coach: live session (student asks to move) | coach-session-live-request.png | /session/[studyId]?live=...        |
+| Dialog: teach a game live                  | teach-game-live.png            | dialog on /games and /games/[id]   |
+| Coach: homework                            | homework.png                   | /homework                          |
+| Coach: new homework                        | homework-new.png               | /homework/new                      |
+| Coach: homework progress                   | homework-progress.png          | /homework/[id]                     |
+| Coach: exercise library                    | exercises.png                  | /exercises                         |
+| Coach: exercise editor                     | exercise-editor.png            | /exercises/new                     |
+| Student: homework                          | student-homework.png           | /homework (student)                |
+| Student: exercise (wrong answer)           | exercise-wrong.png             | /homework/[id]/play                |
+| Student: exercise (correct)                | exercise-correct.png           | /homework/[id]/play                |
+| Student: exercise (phone)                  | exercise-phone.png             | /homework/[id]/play                |
+| Student: homework result                   | homework-result.png            | /homework/[id]/results             |
 | States: loading and error                  | `states-loading-error.png`     | loading and error states           |
 | Not found (404)                            | `not-found.png`                | 404 page                           |
 

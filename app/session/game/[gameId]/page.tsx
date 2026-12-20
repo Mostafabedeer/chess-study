@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import GameSessionMode from "@/src/components/coach/games/GameSessionMode";
-import { getGameDetailData } from "@/src/lib/data/games";
+import {
+  getGameDetailData,
+  getTeachLiveOptionsData,
+} from "@/src/lib/data/games";
 import { isUuid } from "@/src/lib/data/studies";
 
 export const instant = false;
@@ -27,7 +30,10 @@ async function GameSessionContent({
   await connection();
   const { gameId } = await params;
   if (!isUuid(gameId)) notFound();
-  const game = await getGameDetailData(gameId);
+  const [game, teachLiveOptions] = await Promise.all([
+    getGameDetailData(gameId),
+    getTeachLiveOptionsData(),
+  ]);
   if (!game) notFound();
 
   return (
@@ -43,6 +49,8 @@ async function GameSessionContent({
       eco={game.eco}
       date={game.date}
       result={game.result}
+      students={teachLiveOptions.students}
+      activeSession={teachLiveOptions.activeSession}
     />
   );
 }

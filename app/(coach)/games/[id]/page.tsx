@@ -6,9 +6,11 @@ import {
   AddGameToStudyDialog,
   DeleteGameButton,
 } from "@/src/components/coach/games/GameActions";
+import TeachGameLiveDialog from "@/src/components/coach/games/TeachGameLiveDialog";
 import {
   getGameDetailData,
   getGameStudyDestinations,
+  getTeachLiveOptionsData,
 } from "@/src/lib/data/games";
 import { isUuid } from "@/src/lib/data/studies";
 
@@ -23,9 +25,10 @@ export default async function GameDetailPage({
 }) {
   const [{ id }, search] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
-  const [game, destinations] = await Promise.all([
+  const [game, destinations, teachLiveOptions] = await Promise.all([
     getGameDetailData(id),
     getGameStudyDestinations(),
+    getTeachLiveOptionsData(),
   ]);
   if (!game) notFound();
   const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
@@ -58,6 +61,11 @@ export default async function GameDetailPage({
                 ].join(" · ")}
               </p>
               <div className="game-detail-actions">
+                <TeachGameLiveDialog
+                  game={game}
+                  students={teachLiveOptions.students}
+                  activeSession={teachLiveOptions.activeSession}
+                />
                 <AddGameToStudyDialog
                   gameId={game.id}
                   studies={destinations.studies}
@@ -68,7 +76,7 @@ export default async function GameDetailPage({
                   href={`/session/game/${game.id}`}
                   className={actionButton}
                 >
-                  Open in session
+                  Analyze privately
                 </Link>
                 <a
                   href={`/games/${game.id}/pgn`}

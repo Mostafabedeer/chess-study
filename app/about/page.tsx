@@ -81,15 +81,15 @@ export default async function AboutPage() {
               ).
             </li>
             <li>
-              <strong className='text-text'>Merida piece set:</strong> by
-              Armando Hernandez Marroquin, from Lichess, GPLv2+ (see{" "}
+              <strong className='text-text'>Cburnett chess-piece artwork:</strong>{" "}
+              by Colin M.L. Burnett, used under BSD 3-Clause (see{" "}
               <a
-                href='https://github.com/lichess-org/lila/blob/master/COPYING.md'
+                href='https://commons.wikimedia.org/wiki/File:Chess_klt45.svg'
                 target='_blank'
                 rel='noreferrer'
                 className='text-accent underline-offset-2 hover:underline'
               >
-                Lichess COPYING.md
+                Wikimedia Commons file page
               </a>
               ).
             </li>
@@ -109,7 +109,18 @@ export default async function AboutPage() {
               <strong className='text-text'>Next.js:</strong> web framework,
               MIT.
             </li>
+            <li>
+              <strong className='text-text'>React:</strong> UI library, MIT.
+            </li>
           </ul>
+          <p className='mt-4 text-sm text-muted'>
+            <a
+              href='/THIRD_PARTY_NOTICES.md'
+              className='text-accent underline-offset-2 hover:underline'
+            >
+              View third-party notices (MIT, BSD and other production dependencies)
+            </a>
+          </p>
         </Card>
       </PageContainer>
       <SiteFooter />

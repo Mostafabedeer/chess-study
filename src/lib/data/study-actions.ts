@@ -32,12 +32,12 @@ export async function createStudyAction(
     2000,
     false,
   );
-  const categoryId = String(formData.get("categoryId") ?? "");
 
   if (title.error) return { error: title.error };
   if (description.error) return { error: description.error };
-  if (!isUuid(categoryId)) return { error: "Choose a valid category." };
 
+  const categoryId = String(formData.get("categoryId") ?? "");
+  if (!isUuid(categoryId)) return { error: "Choose a valid category." };
   const categoryError = await checkCategory(supabase, categoryId);
   if (categoryError) return { error: categoryError };
 
@@ -73,14 +73,32 @@ export async function updateStudyDetailsAction(
     2000,
     false,
   );
-  const categoryId = String(formData.get("categoryId") ?? "");
 
   if (title.error) return { error: title.error };
   if (description.error) return { error: description.error };
-  if (!isUuid(categoryId)) return { error: "Choose a valid category." };
 
-  const categoryError = await checkCategory(supabase, categoryId);
-  if (categoryError) return { error: categoryError };
+  const { data: currentStudy, error: lookupError } = await supabase
+    .from("studies")
+    .select("kind")
+    .eq("id", studyId)
+    .maybeSingle();
+  if (lookupError) {
+    return { error: `Could not load study details: ${lookupError.message}` };
+  }
+  if (!currentStudy) {
+    return { error: "Study not found or you do not have access." };
+  }
+
+  let categoryId: string | null = null;
+  if (currentStudy.kind !== "lessons") {
+    const requestedCategoryId = String(formData.get("categoryId") ?? "");
+    if (!isUuid(requestedCategoryId)) {
+      return { error: "Choose a valid category." };
+    }
+    const categoryError = await checkCategory(supabase, requestedCategoryId);
+    if (categoryError) return { error: categoryError };
+    categoryId = requestedCategoryId;
+  }
 
   const { data: study, error } = await supabase
     .from("studies")
@@ -184,11 +202,14 @@ export async function renameCategoryAction(
   return { message: "Category renamed." };
 }
 
-export async function moveCategoryAction(
-  categoryId: string,
-  direction: "up" | "down",
+export async function reorderCategoriesAction(
+  categoryIds: string[],
 ): Promise<ActionState> {
-  if (!isUuid(categoryId) || !["up", "down"].includes(direction)) {
+  if (
+    !Array.isArray(categoryIds) ||
+    categoryIds.some((categoryId) => !isUuid(categoryId)) ||
+    new Set(categoryIds).size !== categoryIds.length
+  ) {
     return { error: "Invalid category reorder request." };
   }
   const { supabase } = await requireCoach();
@@ -200,17 +221,22 @@ export async function moveCategoryAction(
 
   if (error) return { error: `Could not load categories: ${error.message}` };
 
-  const index = categories.findIndex((category) => category.id === categoryId);
-  const targetIndex = index + (direction === "up" ? -1 : 1);
-  if (index < 0 || targetIndex < 0 || targetIndex >= categories.length) {
+  const existingIds = new Set(categories.map((category) => category.id));
+  if (
+    categoryIds.length !== categories.length ||
+    categoryIds.some((categoryId) => !existingIds.has(categoryId))
+  ) {
+    return { error: "Category list changed. Reload and try again." };
+  }
+
+  if (categoryIds.every((categoryId, index) => categoryId === categories[index]?.id)) {
     return { message: "Category order unchanged." };
   }
 
-  const reordered = [...categories];
-  [reordered[index], reordered[targetIndex]] = [
-    reordered[targetIndex],
-    reordered[index],
-  ];
+  const categoriesById = new Map(
+    categories.map((category) => [category.id, category]),
+  );
+  const reordered = categoryIds.map((categoryId) => categoriesById.get(categoryId)!);
   const normalizationError = await normalizeCategoryPositions(
     supabase,
     reordered,
@@ -352,15 +378,15 @@ export async function renameChapterAction(
   return { message: "Chapter renamed." };
 }
 
-export async function moveChapterAction(
+export async function reorderChaptersAction(
   studyId: string,
-  chapterId: string,
-  direction: "up" | "down",
+  chapterIds: string[],
 ): Promise<ActionState> {
   if (
     !isUuid(studyId) ||
-    !isUuid(chapterId) ||
-    !["up", "down"].includes(direction)
+    !Array.isArray(chapterIds) ||
+    chapterIds.some((chapterId) => !isUuid(chapterId)) ||
+    new Set(chapterIds).size !== chapterIds.length
   ) {
     return { error: "Invalid chapter reorder request." };
   }
@@ -374,17 +400,20 @@ export async function moveChapterAction(
 
   if (error) return { error: `Could not load chapters: ${error.message}` };
 
-  const index = chapters.findIndex((chapter) => chapter.id === chapterId);
-  const targetIndex = index + (direction === "up" ? -1 : 1);
-  if (index < 0 || targetIndex < 0 || targetIndex >= chapters.length) {
+  const existingIds = new Set(chapters.map((chapter) => chapter.id));
+  if (
+    chapterIds.length !== chapters.length ||
+    chapterIds.some((chapterId) => !existingIds.has(chapterId))
+  ) {
+    return { error: "Chapter list changed. Reload and try again." };
+  }
+
+  if (chapterIds.every((chapterId, index) => chapterId === chapters[index]?.id)) {
     return { message: "Chapter order unchanged." };
   }
 
-  const reordered = [...chapters];
-  [reordered[index], reordered[targetIndex]] = [
-    reordered[targetIndex],
-    reordered[index],
-  ];
+  const chaptersById = new Map(chapters.map((chapter) => [chapter.id, chapter]));
+  const reordered = chapterIds.map((chapterId) => chaptersById.get(chapterId)!);
   const normalizationError = await normalizeChapterPositions(
     supabase,
     reordered,

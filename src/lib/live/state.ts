@@ -19,6 +19,19 @@ export function buildLiveStatePayload(
     })),
     badge: state.badge ? { ...state.badge } : null,
     tempLine: [...state.tempLine],
+    ...(state.annotationVisibility
+      ? {
+          annotationVisibility: {
+            ...state.annotationVisibility,
+            path: state.annotationVisibility.path
+              ? [...state.annotationVisibility.path]
+              : null,
+            visibleShapes: state.annotationVisibility.visibleShapes?.map((shape) => ({
+              ...shape,
+            })) ?? null,
+          },
+        }
+      : {}),
     studentControl: state.studentControl ?? false,
     sharing: true,
   };

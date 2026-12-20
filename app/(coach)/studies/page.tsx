@@ -36,9 +36,11 @@ export default async function StudiesPage({
     data.categories.some((category) => category.id === requestedCategory)
       ? requestedCategory
       : null;
+  const liveLessons = data.studies.filter((study) => study.kind === "lessons");
+  const libraryStudies = data.studies.filter((study) => study.kind !== "lessons");
   const studies = selectedCategory
-    ? data.studies.filter((study) => study.category_id === selectedCategory)
-    : data.studies;
+    ? libraryStudies.filter((study) => study.category_id === selectedCategory)
+    : libraryStudies;
   const categoryOptions = [
     { label: "All", href: "/studies", active: !selectedCategory },
     ...data.categories.map((category) => ({
@@ -63,7 +65,7 @@ export default async function StudiesPage({
 
       <ActiveSessionBanner session={activeSession} />
 
-      {studies.length > 0 ? (
+      {studies.length > 0 || (!selectedCategory && liveLessons.length > 0) ? (
         <Card className="coach-studies-card">
           <div className="coach-studies-card__heading">
             <h2>Your studies</h2>
@@ -72,38 +74,42 @@ export default async function StudiesPage({
               <NewStudyDialog categories={data.categories} />
             </div>
           </div>
-          <ul className="coach-study-list">
-            {studies.map((study) => (
-              <li key={study.id}>
-                <Link href={`/studies/${study.id}`} className="coach-study-row">
-                  <span className="coach-study-board" aria-hidden="true">
-                    {Array.from({ length: 16 }, (_, index) => (
-                      <span
-                        key={index}
-                        className={
-                          (Math.floor(index / 4) + index) % 2 === 0
-                            ? "coach-study-board__light"
-                            : "coach-study-board__dark"
-                        }
-                      />
-                    ))}
-                  </span>
-                  <span className="coach-study-row__content">
-                    <span className="coach-study-row__category">
-                      {study.categoryName ?? "Uncategorized"}
+          {studies.length > 0 ? (
+            <ul className="coach-study-list">
+              {studies.map((study) => (
+                <li key={study.id}>
+                  <Link href={`/studies/${study.id}`} className="coach-study-row">
+                    <span className="coach-study-board" aria-hidden="true">
+                      {Array.from({ length: 16 }, (_, index) => (
+                        <span
+                          key={index}
+                          className={
+                            (Math.floor(index / 4) + index) % 2 === 0
+                              ? "coach-study-board__light"
+                              : "coach-study-board__dark"
+                          }
+                        />
+                      ))}
                     </span>
-                    <strong className="coach-study-row__title">{study.title}</strong>
-                    <span className="coach-study-row__meta">
-                      {study.chapterCount} {study.chapterCount === 1 ? "chapter" : "chapters"}
-                      <span aria-hidden="true"> · </span>
-                      {study.studentCount} {study.studentCount === 1 ? "student" : "students"}
+                    <span className="coach-study-row__content">
+                      <span className="coach-study-row__category">
+                        {study.categoryName ?? "Uncategorized"}
+                      </span>
+                      <strong className="coach-study-row__title">{study.title}</strong>
+                      <span className="coach-study-row__meta">
+                        {study.chapterCount} {study.chapterCount === 1 ? "chapter" : "chapters"}
+                        <span aria-hidden="true"> · </span>
+                        {study.studentCount} {study.studentCount === 1 ? "student" : "students"}
+                      </span>
                     </span>
-                  </span>
-                  <span className="coach-study-row__chevron" aria-hidden="true">›</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <span className="coach-study-row__chevron" aria-hidden="true">›</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-5 pb-5 text-sm text-text-muted">No regular studies yet.</p>
+          )}
         </Card>
       ) : (
         <EmptyState
@@ -124,6 +130,50 @@ export default async function StudiesPage({
             )
           }
         />
+      )}
+
+      {liveLessons.length > 0 && (
+        <Card className="coach-studies-card">
+          <div className="coach-studies-card__heading">
+            <h2>Live lessons</h2>
+          </div>
+          <ul className="coach-study-list">
+            {liveLessons.map((study) => (
+              <li key={study.id}>
+                <Link href={`/studies/${study.id}`} className="coach-study-row">
+                  <span className="coach-study-board" aria-hidden="true">
+                    {Array.from({ length: 16 }, (_, index) => (
+                      <span
+                        key={index}
+                        className={
+                          (Math.floor(index / 4) + index) % 2 === 0
+                            ? "coach-study-board__light"
+                            : "coach-study-board__dark"
+                        }
+                      />
+                    ))}
+                  </span>
+                  <span className="coach-study-row__content">
+                    <span className="coach-study-row__category">Lessons</span>
+                    <strong className="coach-study-row__title">
+                      {study.studentName || "Student"}
+                    </strong>
+                    <span className="coach-study-row__meta">
+                      {study.chapterCount} {study.chapterCount === 1 ? "chapter" : "chapters"}
+                      {activeSession?.studyId === study.id && (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          Live now
+                        </>
+                      )}
+                    </span>
+                  </span>
+                  <span className="coach-study-row__chevron" aria-hidden="true">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </PageContainer>
   );

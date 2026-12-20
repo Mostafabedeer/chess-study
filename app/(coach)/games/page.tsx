@@ -1,6 +1,7 @@
 import Link from "next/link";
 import PgnImportDialog from "@/src/components/coach/PgnImportDialog";
 import { AddToStudyButton } from "@/src/components/coach/games/GameActions";
+import TeachGameLiveDialog from "@/src/components/coach/games/TeachGameLiveDialog";
 import {
   Button,
   ButtonLink,
@@ -13,6 +14,7 @@ import {
 import {
   getGameStudyDestinations,
   getGamesPageData,
+  getTeachLiveOptionsData,
 } from "@/src/lib/data/games";
 
 export const instant = false;
@@ -32,9 +34,14 @@ export default async function GamesPage({
     year: validYear(firstParam(search.year)),
     page: validPage(firstParam(search.page)),
   };
-  const [{ games, total, page, pageCount }, destinations] = await Promise.all([
+  const [
+    { games, total, page, pageCount },
+    destinations,
+    teachLiveOptions,
+  ] = await Promise.all([
     getGamesPageData(filters),
     getGameStudyDestinations(),
+    getTeachLiveOptionsData(),
   ]);
   const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
@@ -162,28 +169,57 @@ export default async function GamesPage({
                       <td>
                         <Link href={`/games/${game.id}`}>
                           {game.white || "Unknown"}
+                          {game.white_elo && (
+                            <span className="coach-game-player-elo">
+                              {` (${game.white_elo})`}
+                            </span>
+                          )}
                         </Link>
-                        {game.white_elo && <span> ({game.white_elo})</span>}
                       </td>
                       <td>
                         <Link href={`/games/${game.id}`}>
                           {game.black || "Unknown"}
+                          {game.black_elo && (
+                            <span className="coach-game-player-elo">
+                              {` (${game.black_elo})`}
+                            </span>
+                          )}
                         </Link>
-                        {game.black_elo && <span> ({game.black_elo})</span>}
                       </td>
                       <td>
-                        <span className="coach-game-result">
-                          {formatResult(game.result)}
-                        </span>
+                        <Link href={`/games/${game.id}`}>
+                          <span className="coach-game-result">
+                            {formatResult(game.result)}
+                          </span>
+                        </Link>
                       </td>
                       <td title={game.opening ?? game.eco ?? ""}>
-                        {game.opening || game.eco || "—"}
-                        {game.opening && game.eco && <span> {game.eco}</span>}
+                        <Link href={`/games/${game.id}`}>
+                          {game.opening || game.eco || "—"}
+                          {game.opening && game.eco && <span> {game.eco}</span>}
+                        </Link>
                       </td>
-                      <td title={game.event ?? ""}>{game.event || "—"}</td>
-                      <td>{game.date || (game.year ? String(game.year) : "—")}</td>
-                      <td>Coach</td>
-                      <td><AddToStudyButton gameId={game.id} /></td>
+                      <td title={game.event ?? ""}>
+                        <Link href={`/games/${game.id}`}>{game.event || "—"}</Link>
+                      </td>
+                      <td>
+                        <Link href={`/games/${game.id}`}>
+                          {game.date || (game.year ? String(game.year) : "—")}
+                        </Link>
+                      </td>
+                      <td>
+                        <Link href={`/games/${game.id}`}>Coach</Link>
+                      </td>
+                      <td>
+                        <div className="flex flex-wrap gap-2">
+                          <TeachGameLiveDialog
+                            game={game}
+                            students={teachLiveOptions.students}
+                            activeSession={teachLiveOptions.activeSession}
+                          />
+                          <AddToStudyButton gameId={game.id} />
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -194,20 +230,27 @@ export default async function GamesPage({
           <div className="coach-games-mobile-list">
             {games.map((game) => (
               <Card as="article" className="coach-game-mobile-card" key={game.id}>
+                <Link
+                  href={`/games/${game.id}`}
+                  aria-label={`View game: ${game.white || "Unknown"} vs ${game.black || "Unknown"}`}
+                  className="coach-game-mobile-card__view-link"
+                >
+                  View game
+                </Link>
                 <div className="coach-game-mobile-card__players">
                   <div>
                     <span>White</span>
-                    <Link href={`/games/${game.id}`}>
+                    <span className="coach-game-mobile-card__player-name">
                       {game.white || "Unknown"}
                       {game.white_elo && <small> ({game.white_elo})</small>}
-                    </Link>
+                    </span>
                   </div>
                   <div>
                     <span>Black</span>
-                    <Link href={`/games/${game.id}`}>
+                    <span className="coach-game-mobile-card__player-name">
                       {game.black || "Unknown"}
                       {game.black_elo && <small> ({game.black_elo})</small>}
-                    </Link>
+                    </span>
                   </div>
                   <strong className="coach-game-mobile-card__result coach-game-result">
                     {formatResult(game.result)}
@@ -222,7 +265,14 @@ export default async function GamesPage({
                   <div><dt>Date</dt><dd>{game.date || (game.year ? String(game.year) : "—")}</dd></div>
                   <div><dt>Source</dt><dd>Coach</dd></div>
                 </dl>
-                <AddToStudyButton gameId={game.id} />
+                <div className="coach-game-mobile-card__actions flex flex-wrap gap-2">
+                  <TeachGameLiveDialog
+                    game={game}
+                    students={teachLiveOptions.students}
+                    activeSession={teachLiveOptions.activeSession}
+                  />
+                  <AddToStudyButton gameId={game.id} />
+                </div>
               </Card>
             ))}
           </div>

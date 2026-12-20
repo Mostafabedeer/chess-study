@@ -13,7 +13,7 @@ Goal: during a lesson the student sees, in real time, the board the coach is sho
 ## Rules
 
 - The coach leads. By default the student's board is read-only and follows. The coach can turn on "Student can move" (see "Student control" below), and then the student can also move pieces and draw arrows and circles. The student can tap "Look around by yourself" to explore the chapter alone (the coach sees "student is looking around"), and "Back to coach" to follow again.
-- Study sessions only for now. Game sessions (`/session/game/[gameId]`) stay private to the coach, because students cannot read the games table.
+- Live sessions always run on a chapter of a study, because students cannot read the games table. To teach a game from the games database live, the coach uses **Teach live** on the game: the app puts the game into an automatic "Live lessons" study for that student (one study per student, created on first use, assigned to them), and starts the live session on that chapter. The student can open the game again later under Lessons, and the existing comments, sync and student control all work. `/session/game/[gameId]` stays as the coach's **private** analysis board and is renamed "Analyze privately".
 - One active session per coach at a time; starting a new one ends the old one. A student can be in one active session at a time.
 - Never sent to the student: engine lines or evaluation, the evaluation bar, private session notes, anything the coach has not chosen to show. The engine code and files never load on student routes.
 - Arrows and circles the coach draws in a session stay temporary (as built), but are now also shown live to the student.

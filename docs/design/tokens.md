@@ -49,7 +49,7 @@ Contrast: text and text-2 on card are 7:1 or more; muted on card is about 5.5:1;
 
 ## Board, pieces and move quality (unchanged by the redesign)
 - Squares: Lichess blue. Light #dee3e6, dark #8ca2ad. Square colors follow the real board (a1 dark, h1 light, a8 light, h8 dark). Coordinates, last-move highlight rgba(155,199,0,.41), and the blue frame around the board stay as built.
-- Pieces: Lichess "merida" set (Armando Hernandez Marroquin), in `public/pieces/merida/`.
+- Pieces: built-in Cburnett set supplied by `react-chessboard`; credit Colin M.L. Burnett and BSD license notice are in `THIRD_PARTY_NOTICES.md`.
 - Arrows and circles: drawn with the Lichess brushes (green #15781B, red #882020, blue #003088, yellow #e68f00). The drawing mechanism is unchanged.
 - Move quality: `??` #db3031 (white text), `?` #f2b01e, `?!` #56b4e9, `!?` #b48ae6, `!` #81b64c, `!!` #26a69a; dark text (#14171c) on all but red. Badge on the board and colored chip in the move list, as built.
 

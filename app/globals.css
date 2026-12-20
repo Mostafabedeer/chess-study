@@ -176,7 +176,7 @@ textarea {
 }
 
 * {
-  scrollbar-color: var(--color-border) var(--color-page);
+  scrollbar-color: var(--color-muted) var(--color-page);
   scrollbar-width: thin;
 }
 
@@ -192,7 +192,7 @@ textarea {
 *::-webkit-scrollbar-thumb {
   border: 2px solid var(--color-page);
   border-radius: 999px;
-  background: var(--color-card-3);
+  background: var(--color-muted);
 }
 
 *::-webkit-scrollbar-thumb:hover {

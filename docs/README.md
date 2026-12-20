@@ -8,6 +8,7 @@ docs/
     roadmap.md             build order
     demo-mode.md           public demo (second deployment, fake data)
     live-sessions.md       live board sync between coach and student
+    homework.md            homework and exercises
   screens/
     README.md              index of screens and routes
     auth.md  coach-home.md  coach-studies.md  coach-session.md

@@ -8,6 +8,7 @@ export type MobileNavigationLink = {
   label: string;
   href: string;
   badgeCount?: number;
+  group?: string;
 };
 
 export default function MobileNavigationMenu({
@@ -102,12 +103,15 @@ export default function MobileNavigationMenu({
         </div>
         <nav aria-label={`${role} navigation`}>
           <ul className="mobile-nav__list">
-            {links.map((link) => {
+            {links.map((link, index) => {
               const active =
                 pathname === link.href ||
                 pathname.startsWith(`${link.href}/`);
               return (
                 <li key={link.href}>
+                  {link.group && links[index - 1]?.group !== link.group && (
+                    <p className="mobile-nav__group-label">{link.group}</p>
+                  )}
                   <Link
                     href={link.href}
                     aria-current={active ? "page" : undefined}
@@ -117,7 +121,7 @@ export default function MobileNavigationMenu({
                         : undefined
                     }
                     onClick={() => setOpen(false)}
-                    className="mobile-nav__link"
+                    className={`mobile-nav__link${link.group ? " mobile-nav__link--sub" : ""}`}
                   >
                     <span>{link.label}</span>
                     {!!link.badgeCount && (

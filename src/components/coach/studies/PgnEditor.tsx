@@ -1,6 +1,7 @@
 "use client";
 
 import type { PieceSymbol, Square } from "chess.js";
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -27,6 +28,7 @@ import SessionStartDialog, {
 } from "@/src/components/coach/SessionStartDialog";
 import {
   getNextPath,
+  getLineForPath,
   getNodeForPath,
   getPathForPosition,
   getPreviousPath,
@@ -47,15 +49,6 @@ import type { ChapterRow } from "@/src/lib/data/studies";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
 import type { CoachLiveSessionSummary } from "@/src/lib/data/live-sessions";
-
-const PROMOTION_LABELS: Record<PieceSymbol, string> = {
-  q: "Queen",
-  r: "Rook",
-  b: "Bishop",
-  n: "Knight",
-  p: "Pawn",
-  k: "King",
-};
 
 interface PgnEditorProps {
   studyId: string;
@@ -127,11 +120,6 @@ function EditorContent({
   const [downloadError, setDownloadError] = useState("");
   const [engineEnabled, setEngineEnabled] = useState(false);
   const [evaluation, setEvaluation] = useState<EngineLine | null>(null);
-  const [promotion, setPromotion] = useState<{
-    from: Square;
-    to: Square;
-    choices: PieceSymbol[];
-  } | null>(null);
   const commentRef = useRef<HTMLTextAreaElement>(null);
   const stateRef = useRef(state);
   const updatedAtRef = useRef(chapter.updated_at);
@@ -373,27 +361,23 @@ function EditorContent({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [keyboardOpen, lastPath, moveNext, movePrevious, moveVariation, selectFirst]);
 
-  function onBoardMove(from: Square, to: Square): boolean {
-    const result = playEditorMove(state.tree, state.currentPath, from, to);
-    if (result.kind === "promotion") {
-      setPromotion({ from, to, choices: result.choices });
-      return false;
-    }
+  function onBoardMove(from: Square, to: Square, promotion?: PieceSymbol): boolean {
+    const result = playEditorMove(
+      state.tree,
+      state.currentPath,
+      from,
+      to,
+      promotion,
+    );
+    if (result.kind === "promotion") return false;
     if (result.kind === "unchanged") return false;
-    setPromotion(null);
-    dispatch({ type: "play", from, to });
-    return true;
-  }
-
-  function choosePromotion(piece: PieceSymbol) {
-    if (!promotion) return;
     dispatch({
       type: "play",
-      from: promotion.from,
-      to: promotion.to,
-      promotion: piece,
+      from,
+      to,
+      ...(promotion ? { promotion } : {}),
     });
-    setPromotion(null);
+    return true;
   }
 
   function saveDrawings(shapes: BoardShape[]) {
@@ -440,6 +424,23 @@ function EditorContent({
   const displayedShapes = currentNode
     ? getPgnNodeShapes(currentNode)
     : getPgnRootShapes(state.tree);
+  const selectedLine =
+    getLineForPath(state.tree, state.currentPath?.slice(0, -1) ?? []) ??
+    state.tree.moves;
+  const selectedMoveIndex = state.currentPath?.at(-1) ?? -1;
+  const exerciseMoves = selectedLine
+    .slice(selectedMoveIndex + 1, selectedMoveIndex + 241)
+    .map((node) => {
+      const promotion = node.san.match(/=([QRBN])/i)?.[1]?.toLowerCase() ?? "";
+      return `${node.from}${node.to}${promotion}`;
+    });
+  const exerciseParams = new URLSearchParams({
+    fen: currentNode?.fen ?? state.tree.initialFen,
+    moves: exerciseMoves.join("."),
+    study: studyId,
+    chapter: chapter.id,
+  });
+  const exerciseHref = `/exercises/new?${exerciseParams.toString()}`;
   const navigationControls = (
     <>
       <button
@@ -525,6 +526,12 @@ function EditorContent({
           </nav>
         </div>
         <div className='flex flex-wrap items-center gap-2'>
+          <Link href={`/studies/${studyId}`} className={toolbarButton}>
+            Manage chapters
+          </Link>
+          <Link href={exerciseHref} className={toolbarButton}>
+            Make exercise from this position
+          </Link>
           <SessionStartDialog
             studies={[
               { id: studyId, title: studyTitle, chapterId: chapter.id },
@@ -629,25 +636,6 @@ function EditorContent({
                 viewOnly={false}
               />
             </BoardStage>
-            {promotion && (
-              <div
-                role='group'
-                aria-label='Choose promotion piece'
-                className='mt-3 flex justify-center gap-2'
-              >
-                {promotion.choices.map((piece) => (
-                  <button
-                    key={piece}
-                    type='button'
-                    aria-label={`Promote to ${PROMOTION_LABELS[piece]}`}
-                    onClick={() => choosePromotion(piece)}
-                    className={toolbarButton}
-                  >
-                    {piece.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-            )}
             <nav
               aria-label='Move navigation'
               className='pgn-viewer-navigation pgn-editor-bottom-navigation mt-4 flex items-center justify-center gap-3'

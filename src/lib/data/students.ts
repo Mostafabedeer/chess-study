@@ -57,12 +57,13 @@ export interface CoachStudyAssignment {
 }
 
 export async function getCoachStudentsPageData(studentId?: string | null) {
-  const { supabase } = await requireCoach();
+  const { supabase, user } = await requireCoach();
   const [
     { data: students, error: studentsError },
     { data: invites, error: invitesError },
     { data: studies, error: studiesError },
     { data: categories, error: categoriesError },
+    { data: sessions, error: sessionsError },
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -80,6 +81,11 @@ export async function getCoachStudentsPageData(studentId?: string | null) {
       .select("id,title,category_id,updated_at")
       .order("updated_at", { ascending: false }),
     supabase.from("categories").select("id,name"),
+    supabase
+      .from("live_sessions")
+      .select("student_id,started_at")
+      .eq("coach_id", user.id)
+      .order("started_at", { ascending: false }),
   ]);
 
   if (studentsError) {
@@ -94,9 +100,24 @@ export async function getCoachStudentsPageData(studentId?: string | null) {
   if (categoriesError) {
     throw new Error(`Could not load categories: ${categoriesError.message}`);
   }
+  if (sessionsError) {
+    throw new Error(`Could not load student session history: ${sessionsError.message}`);
+  }
 
+  const lastSessionByStudent = new Map<string, string>();
+  for (const session of sessions) {
+    if (!lastSessionByStudent.has(session.student_id)) {
+      lastSessionByStudent.set(session.student_id, session.started_at);
+    }
+  }
+  const studentsWithLastSession = students.map((student) => ({
+    ...student,
+    lastSessionAt: lastSessionByStudent.get(student.id) ?? null,
+  }));
   const selectedStudent =
-    students.find((student) => student.id === studentId) ?? students[0] ?? null;
+    studentsWithLastSession.find((student) => student.id === studentId) ??
+    studentsWithLastSession[0] ??
+    null;
   let assignments: { study_id: string; last_viewed_at: string | null }[] = [];
 
   if (selectedStudent) {
@@ -151,7 +172,7 @@ export async function getCoachStudentsPageData(studentId?: string | null) {
   });
 
   return {
-    students,
+    students: studentsWithLastSession,
     invites: invites as Pick<
       Invite,
       "id" | "email" | "full_name" | "token" | "created_at" | "expires_at"
@@ -164,6 +185,7 @@ export async function getCoachStudentsPageData(studentId?: string | null) {
 export interface StudentStudyCard {
   id: string;
   title: string;
+  kind: string;
   categoryId: string | null;
   categoryName: string | null;
   updatedAt: string;
@@ -199,7 +221,7 @@ export async function getStudentStudiesPageData() {
   ] = await Promise.all([
     supabase
       .from("studies")
-      .select("id,title,category_id,updated_at")
+      .select("id,title,category_id,updated_at,kind")
       .in("id", studyIds)
       .order("updated_at", { ascending: false }),
     supabase.from("chapters").select("study_id").in("study_id", studyIds),
@@ -239,9 +261,10 @@ export async function getStudentStudiesPageData() {
       : undefined;
     return {
       id: study.id,
-      title: study.title,
-      categoryId: study.category_id,
-      categoryName: category?.name ?? null,
+      title: study.kind === "lessons" ? "Lessons" : study.title,
+      kind: study.kind,
+      categoryId: study.kind === "lessons" ? null : study.category_id,
+      categoryName: study.kind === "lessons" ? null : category?.name ?? null,
       updatedAt: study.updated_at,
       chapterCount: chapterCounts.get(study.id) ?? 0,
       lastViewedAt: assignmentByStudy.get(study.id) ?? null,
@@ -250,6 +273,7 @@ export async function getStudentStudiesPageData() {
 
   const usedCategoryIds = new Set(
     studentStudies
+      .filter((study) => study.kind !== "lessons")
       .map((study) => study.categoryId)
       .filter((categoryId): categoryId is string => categoryId !== null),
   );
@@ -257,8 +281,10 @@ export async function getStudentStudiesPageData() {
   return {
     studentName: profile.full_name?.trim() || "Student",
     studies: studentStudies,
-    categories: categories.filter((category) =>
-      usedCategoryIds.has(category.id),
+    categories: categories.filter(
+      (category) =>
+        usedCategoryIds.has(category.id) &&
+        category.name.trim().toLowerCase() !== "lessons",
     ),
   };
 }
@@ -274,7 +300,7 @@ export async function getStudentStudyData(studyId: string): Promise<{
   const { supabase, user } = await requireStudent();
   const { data: study, error: studyError } = await supabase
     .from("studies")
-    .select("id,title")
+    .select("id,title,kind")
     .eq("id", studyId)
     .maybeSingle();
 
@@ -301,7 +327,14 @@ export async function getStudentStudyData(studyId: string): Promise<{
     throw new Error(`Could not load study chapters: ${chaptersError.message}`);
   }
 
-  return { studentId: user.id, study, chapters };
+  return {
+    studentId: user.id,
+    study: {
+      id: study.id,
+      title: study.kind === "lessons" ? "Lessons" : study.title,
+    },
+    chapters,
+  };
 }
 
 export async function getStudentStudyChapterSelectionData(
@@ -313,7 +346,7 @@ export async function getStudentStudyChapterSelectionData(
   const { supabase } = await requireStudent();
   const { data: study, error: studyError } = await supabase
     .from("studies")
-    .select("id,title")
+    .select("id,title,kind")
     .eq("id", studyId)
     .maybeSingle();
 
@@ -333,5 +366,11 @@ export async function getStudentStudyChapterSelectionData(
     throw new Error(`Could not load study chapters: ${chaptersError.message}`);
   }
 
-  return { study, chapters };
+  return {
+    study: {
+      id: study.id,
+      title: study.kind === "lessons" ? "Lessons" : study.title,
+    },
+    chapters,
+  };
 }

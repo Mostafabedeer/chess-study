@@ -718,6 +718,10 @@ textarea.ui-field__control {
 }
 
 .student-study-chapters-card {
+  box-sizing: border-box;
+  max-height: 350px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px;
 }
 
@@ -1113,6 +1117,42 @@ textarea.ui-field__control {
   font-weight: 600;
 }
 
+.app-nav__group {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: center;
+}
+
+.app-nav__group > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.app-nav__group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-nav__submenu {
+  position: absolute;
+  z-index: 90;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 150px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  padding: 6px;
+}
+
+.app-nav__group:not([open]) .app-nav__submenu {
+  display: none;
+}
+
+.app-nav__submenu .app-nav__link {
+  width: 100%;
+}
+
 .app-nav__badge {
   display: inline-flex;
   min-width: 20px;
@@ -1274,6 +1314,15 @@ textarea.ui-field__control {
   list-style: none;
 }
 
+.mobile-nav__group-label {
+  margin: 12px 10px 4px;
+  color: var(--color-muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .mobile-nav__link {
   display: flex;
   min-height: var(--spacing-button-44);
@@ -1290,6 +1339,10 @@ textarea.ui-field__control {
 .mobile-nav__link[aria-current="page"] {
   background: var(--color-card-2);
   color: var(--color-text);
+}
+
+.mobile-nav__link--sub {
+  padding-left: 22px;
 }
 
 .mobile-nav__extra {
@@ -1402,6 +1455,14 @@ textarea.ui-field__control {
 .coach-games-page,
 .coach-comments-page {
   padding-block: 36px 56px;
+}
+
+.coach-app-shell.coach-app-shell:has(.coach-studies-page):not(:has(.study-editor-page)),
+.coach-app-shell.coach-app-shell:has(.coach-games-page):not(:has(.game-detail-page)) {
+  display: block;
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
 }
 
 .coach-dashboard-page .ui-page-header {
@@ -1615,6 +1676,7 @@ textarea.ui-field__control {
 
 .coach-studies-card__controls .ui-segmented {
   max-width: 100%;
+  min-width: 0;
   flex-wrap: nowrap;
   overflow-x: auto;
 }
@@ -1891,8 +1953,14 @@ textarea.ui-field__control {
 
 .coach-chapter-list-card,
 .coach-chapter-empty-card {
-  overflow: hidden;
   padding: 0;
+}
+
+.coach-chapter-list-card {
+  box-sizing: border-box;
+  max-height: 350px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .coach-chapter-list {
@@ -1905,10 +1973,19 @@ textarea.ui-field__control {
   border-top: 1px solid var(--color-border);
 }
 
+.coach-chapter-list__item {
+  position: relative;
+}
+
+.coach-chapter-list__item--dragging {
+  z-index: 1;
+  opacity: 0.85;
+}
+
 .coach-chapter-item {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 52px;
+  grid-template-columns: 44px minmax(0, 1fr) 52px;
   align-items: center;
   gap: 8px;
   padding: 12px 18px;
@@ -1957,6 +2034,41 @@ textarea.ui-field__control {
   font-size: var(--text-secondary);
 }
 
+.coach-chapter-item__drag-handle {
+  display: inline-flex;
+  width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: grab;
+  font-size: 20px;
+  touch-action: none;
+}
+
+.coach-chapter-item__drag-handle:hover:not(:disabled) {
+  border-color: var(--color-border);
+  background: var(--color-card-3);
+  color: var(--color-text);
+}
+
+.coach-chapter-item__drag-handle:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.coach-chapter-item__drag-handle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.coach-chapter-item__drag-handle:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
 .coach-chapter-item__menu-trigger {
   display: inline-flex;
   width: 44px;
@@ -1976,20 +2088,37 @@ textarea.ui-field__control {
 }
 
 .coach-chapter-item__menu {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% - 8px);
-  right: 18px;
+  position: fixed;
+  z-index: 60;
   display: flex;
-  width: 192px;
+  width: 216px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
   flex-direction: column;
+  overflow-y: auto;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: 16px;
   background: var(--color-card);
-  padding: 6px;
+  padding: 8px;
 }
 
-.coach-chapter-item__menu button {
+.coach-chapter-item__menu-heading {
+  margin: 3px 10px 7px;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.coach-chapter-item__menu-divider {
+  height: 1px;
+  flex: 0 0 1px;
+  margin: 6px 8px;
+  background: var(--color-border);
+}
+
+.coach-chapter-item__menu > button {
   display: flex;
   min-height: 44px;
   align-items: center;
@@ -1999,9 +2128,22 @@ textarea.ui-field__control {
   text-align: left;
 }
 
-.coach-chapter-item__menu button:hover {
+.coach-chapter-item__menu > button:hover:not(:disabled) {
   background: var(--color-card-2);
   color: var(--color-text);
+}
+
+.coach-chapter-item__menu > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.coach-chapter-item__menu > .coach-chapter-item__menu-button--danger {
+  color: var(--color-danger-text);
+}
+
+.coach-chapter-item__menu > .coach-chapter-item__menu-button--danger:hover:not(:disabled) {
+  background: var(--color-error-bg);
 }
 
 .coach-chapter-empty-card {
@@ -2088,7 +2230,46 @@ textarea.ui-field__control {
 }
 
 .coach-games-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  max-height: 320px;
   overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.coach-studies-card__controls .ui-segmented,
+.coach-games-table-scroll,
+.coach-games-mobile-list {
+  scrollbar-color: var(--color-muted) var(--color-card-2);
+  scrollbar-width: auto;
+}
+
+.coach-studies-card__controls .ui-segmented::-webkit-scrollbar,
+.coach-games-table-scroll::-webkit-scrollbar,
+.coach-games-mobile-list::-webkit-scrollbar {
+  height: 12px;
+  width: 12px;
+}
+
+.coach-studies-card__controls .ui-segmented::-webkit-scrollbar-track,
+.coach-games-table-scroll::-webkit-scrollbar-track,
+.coach-games-mobile-list::-webkit-scrollbar-track {
+  background: var(--color-card-2);
+}
+
+.coach-studies-card__controls .ui-segmented::-webkit-scrollbar-thumb,
+.coach-games-table-scroll::-webkit-scrollbar-thumb,
+.coach-games-mobile-list::-webkit-scrollbar-thumb {
+  border: 2px solid var(--color-card-2);
+  border-radius: 999px;
+  background: var(--color-muted);
+}
+
+.coach-studies-card__controls .ui-segmented::-webkit-scrollbar-thumb:hover,
+.coach-games-table-scroll::-webkit-scrollbar-thumb:hover,
+.coach-games-mobile-list::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent);
 }
 
 .coach-games-table {
@@ -2099,6 +2280,9 @@ textarea.ui-field__control {
 }
 
 .coach-games-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
   background: var(--color-card-2);
   padding: 13px 12px;
   color: var(--color-muted);
@@ -2120,6 +2304,9 @@ textarea.ui-field__control {
 }
 
 .coach-games-table td a {
+  display: block;
+  margin: -13px -12px;
+  padding: 13px 12px;
   color: var(--color-text);
   font-weight: 500;
   text-decoration: none;
@@ -2132,6 +2319,11 @@ textarea.ui-field__control {
 }
 
 .coach-games-table td > span {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+}
+
+.coach-games-table .coach-game-player-elo {
   color: var(--color-muted);
   font-size: var(--text-caption);
 }
@@ -2405,13 +2597,43 @@ textarea.ui-field__control {
 
   .coach-games-mobile-list {
     display: grid;
+    max-height: min(75dvh, 720px);
     gap: 12px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
   }
 
   .coach-game-mobile-card {
+    position: relative;
     display: grid;
     gap: 14px;
     padding: 16px;
+    cursor: pointer;
+  }
+
+  .coach-game-mobile-card__view-link {
+    position: static;
+    color: var(--color-accent);
+    font-size: var(--text-secondary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .coach-game-mobile-card__view-link::after {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+    content: "";
+  }
+
+  .coach-game-mobile-card__view-link:focus-visible::after {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .coach-game-mobile-card__actions {
+    position: relative;
+    z-index: 1;
   }
 
   .coach-game-mobile-card__players {
@@ -2434,12 +2656,12 @@ textarea.ui-field__control {
     text-transform: uppercase;
   }
 
-  .coach-game-mobile-card__players a {
+  .coach-game-mobile-card__player-name {
+    display: block;
     overflow: hidden;
     color: var(--color-text);
     font-weight: 600;
     text-overflow: ellipsis;
-    text-decoration: none;
     white-space: nowrap;
   }
 
@@ -2676,9 +2898,15 @@ textarea.ui-field__control {
   gap: 10px;
 }
 
-.category-move-button {
+.category-drag-handle {
   width: var(--spacing-button-44);
   padding-inline: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.category-drag-handle:active:not(:disabled) {
+  cursor: grabbing;
 }
 
 .coach-game-result {

@@ -42,9 +42,14 @@ export async function getCoachDashboardPageData() {
   }
 
   let latestChapter: { id: string; title: string } | null = null;
-  let sessionStudents: { id: string; full_name: string | null }[] = [];
+  let sessionStudents: {
+    id: string;
+    full_name: string | null;
+    lastSessionAt: string | null;
+    assigned: boolean;
+  }[] = [];
   if (latestStudy) {
-    const [chapterResult, assignmentsResult] = await Promise.all([
+    const [chapterResult, assignmentsResult, studentsResult, sessionsResult] = await Promise.all([
       supabase
         .from("chapters")
         .select("id,title")
@@ -56,6 +61,16 @@ export async function getCoachDashboardPageData() {
         .from("assignments")
         .select("student_id")
         .eq("study_id", latestStudy.id),
+      supabase
+        .from("profiles")
+        .select("id,full_name")
+        .eq("role", "student")
+        .order("full_name"),
+      supabase
+        .from("live_sessions")
+        .select("student_id,started_at")
+        .eq("coach_id", user.id)
+        .order("started_at", { ascending: false }),
     ]);
     if (chapterResult.error) {
       throw new Error(`Could not load the most recently updated chapter: ${chapterResult.error.message}`);
@@ -63,19 +78,27 @@ export async function getCoachDashboardPageData() {
     if (assignmentsResult.error) {
       throw new Error(`Could not load the latest study's students: ${assignmentsResult.error.message}`);
     }
-    latestChapter = chapterResult.data;
-    if (assignmentsResult.data.length > 0) {
-      const { data: assignedStudents, error: assignedStudentsError } = await supabase
-        .from("profiles")
-        .select("id,full_name")
-        .eq("role", "student")
-        .in("id", assignmentsResult.data.map((assignment) => assignment.student_id))
-        .order("full_name");
-      if (assignedStudentsError) {
-        throw new Error(`Could not load assigned students: ${assignedStudentsError.message}`);
-      }
-      sessionStudents = assignedStudents;
+    if (studentsResult.error) {
+      throw new Error(`Could not load students: ${studentsResult.error.message}`);
     }
+    if (sessionsResult.error) {
+      throw new Error(`Could not load student session history: ${sessionsResult.error.message}`);
+    }
+    latestChapter = chapterResult.data;
+    const assignedStudentIds = new Set(
+      assignmentsResult.data.map((assignment) => assignment.student_id),
+    );
+    const lastSessionByStudent = new Map<string, string>();
+    for (const session of sessionsResult.data) {
+      if (!lastSessionByStudent.has(session.student_id)) {
+        lastSessionByStudent.set(session.student_id, session.started_at);
+      }
+    }
+    sessionStudents = studentsResult.data.map((student) => ({
+      ...student,
+      lastSessionAt: lastSessionByStudent.get(student.id) ?? null,
+      assigned: assignedStudentIds.has(student.id),
+    }));
   }
 
   return {

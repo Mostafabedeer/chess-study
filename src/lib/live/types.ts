@@ -10,6 +10,14 @@ export interface LiveBadge {
   symbol: string;
 }
 
+export interface LiveAnnotationVisibility {
+  chapterId: string;
+  path: number[] | null;
+  fen: string;
+  hidden: boolean;
+  visibleShapes: LiveShape[] | null;
+}
+
 export interface LiveStateInput {
   chapterId: string;
   path: number[] | null;
@@ -19,6 +27,7 @@ export interface LiveStateInput {
   shapes: LiveShape[];
   badge: LiveBadge | null;
   tempLine: string[];
+  annotationVisibility?: LiveAnnotationVisibility;
   studentControl?: boolean;
 }
 

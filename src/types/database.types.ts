@@ -102,6 +102,7 @@ export type Database = {
           orientation: string
           pgn: string
           position: number
+          source_game_id: string | null
           start_fen: string | null
           study_id: string
           title: string
@@ -114,6 +115,7 @@ export type Database = {
           orientation?: string
           pgn?: string
           position?: number
+          source_game_id?: string | null
           start_fen?: string | null
           study_id: string
           title: string
@@ -125,12 +127,20 @@ export type Database = {
           orientation?: string
           pgn?: string
           position?: number
+          source_game_id?: string | null
           start_fen?: string | null
           study_id?: string
           title?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "chapters_source_game_id_fkey"
+            columns: ["source_game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "chapters_study_id_fkey"
             columns: ["study_id"]
@@ -195,6 +205,157 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exercise_attempts: {
+        Row: {
+          accepted_moves: NonNullable<Json>
+          completed_at: string | null
+          hints_used: number
+          homework_id: string
+          id: string
+          item_id: string
+          moves_played: NonNullable<Json>
+          started_at: string
+          status: string
+          student_id: string
+          time_spent_seconds: number
+          updated_at: string
+          wrong_moves: number
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_moves?: NonNullable<Json>
+          completed_at?: string | null
+          hints_used?: number
+          homework_id: string
+          id?: string
+          item_id: string
+          moves_played?: NonNullable<Json>
+          started_at?: string
+          status?: string
+          student_id: string
+          time_spent_seconds?: number
+          updated_at?: string
+          wrong_moves?: number
+        }
+        Update: {
+          accepted_moves?: NonNullable<Json>
+          completed_at?: string | null
+          hints_used?: number
+          homework_id?: string
+          id?: string
+          item_id?: string
+          moves_played?: NonNullable<Json>
+          started_at?: string
+          status?: string
+          student_id?: string
+          time_spent_seconds?: number
+          updated_at?: string
+          wrong_moves?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_attempts_homework_id_item_id_fkey"
+            columns: ["homework_id", "item_id"]
+            isOneToOne: false
+            referencedRelation: "homework_items"
+            referencedColumns: ["homework_id", "id"]
+          },
+          {
+            foreignKeyName: "exercise_attempts_homework_id_student_id_fkey"
+            columns: ["homework_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "homework_assignees"
+            referencedColumns: ["homework_id", "student_id"]
+          },
+        ]
+      }
+      exercise_solutions: {
+        Row: {
+          accept_any_checkmate: boolean
+          checkmate_moves: NonNullable<Json>
+          exercise_id: string
+          explanation: string | null
+          hint: string | null
+          lines: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accept_any_checkmate?: boolean
+          checkmate_moves?: NonNullable<Json>
+          exercise_id: string
+          explanation?: string | null
+          hint?: string | null
+          lines: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          accept_any_checkmate?: boolean
+          checkmate_moves?: NonNullable<Json>
+          exercise_id?: string
+          explanation?: string | null
+          hint?: string | null
+          lines?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_solutions_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: true
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exercises: {
+        Row: {
+          coach_id: string
+          created_at: string
+          difficulty: number
+          fen: string
+          id: string
+          question: string
+          source: NonNullable<Json>
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id: string
+          created_at?: string
+          difficulty?: number
+          fen: string
+          id?: string
+          question: string
+          source?: NonNullable<Json>
+          tags?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          coach_id?: string
+          created_at?: string
+          difficulty?: number
+          fen?: string
+          id?: string
+          question?: string
+          source?: NonNullable<Json>
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercises_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -266,6 +427,190 @@ export type Database = {
           {
             foreignKeyName: "games_student_id_fkey"
             columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homework_assignees: {
+        Row: {
+          coach_feedback: string | null
+          completed_at: string | null
+          created_at: string
+          homework_id: string
+          reviewed_at: string | null
+          started_at: string | null
+          status: string
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_feedback?: string | null
+          completed_at?: string | null
+          created_at?: string
+          homework_id: string
+          reviewed_at?: string | null
+          started_at?: string | null
+          status?: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          coach_feedback?: string | null
+          completed_at?: string | null
+          created_at?: string
+          homework_id?: string
+          reviewed_at?: string | null
+          started_at?: string | null
+          status?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_assignees_homework_id_fkey"
+            columns: ["homework_id"]
+            isOneToOne: false
+            referencedRelation: "homeworks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_assignees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homework_chapter_progress: {
+        Row: {
+          homework_id: string
+          item_id: string
+          reviewed_at: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          homework_id: string
+          item_id: string
+          reviewed_at?: string
+          student_id: string
+        }
+        Update: {
+          homework_id?: string
+          item_id?: string
+          reviewed_at?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_chapter_progress_homework_id_item_id_fkey"
+            columns: ["homework_id", "item_id"]
+            isOneToOne: false
+            referencedRelation: "homework_items"
+            referencedColumns: ["homework_id", "id"]
+          },
+          {
+            foreignKeyName: "homework_chapter_progress_homework_id_student_id_fkey"
+            columns: ["homework_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "homework_assignees"
+            referencedColumns: ["homework_id", "student_id"]
+          },
+        ]
+      }
+      homework_items: {
+        Row: {
+          chapter_id: string | null
+          created_at: string
+          exercise_id: string | null
+          homework_id: string
+          id: string
+          item_type: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          chapter_id?: string | null
+          created_at?: string
+          exercise_id?: string | null
+          homework_id: string
+          id?: string
+          item_type: string
+          position?: number
+        }
+        Update: {
+          chapter_id?: string | null
+          created_at?: string
+          exercise_id?: string | null
+          homework_id?: string
+          id?: string
+          item_type?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_items_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_items_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_items_homework_id_fkey"
+            columns: ["homework_id"]
+            isOneToOne: false
+            referencedRelation: "homeworks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homeworks: {
+        Row: {
+          archived: boolean
+          coach_id: string
+          created_at: string
+          due_at: string | null
+          id: string
+          instructions: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived?: boolean
+          coach_id: string
+          created_at?: string
+          due_at?: string | null
+          id?: string
+          instructions?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          archived?: boolean
+          coach_id?: string
+          created_at?: string
+          due_at?: string | null
+          id?: string
+          instructions?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homeworks_coach_id_fkey"
+            columns: ["coach_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -474,6 +819,8 @@ export type Database = {
           description: string | null
           id: string
           is_published: boolean
+          kind: string
+          lesson_student_id: string | null
           owner_id: string
           title: string
           updated_at: string
@@ -485,6 +832,8 @@ export type Database = {
           description?: string | null
           id?: string
           is_published?: boolean
+          kind?: string
+          lesson_student_id?: string | null
           owner_id: string
           title: string
           updated_at?: string
@@ -495,6 +844,8 @@ export type Database = {
           description?: string | null
           id?: string
           is_published?: boolean
+          kind?: string
+          lesson_student_id?: string | null
           owner_id?: string
           title?: string
           updated_at?: string
@@ -505,6 +856,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "studies_lesson_student_id_fkey"
+            columns: ["lesson_student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -526,6 +884,11 @@ export type Database = {
         Args: { p_chapter: string; p_parent: string }
         Returns: boolean
       }
+      finish_homework: { Args: { p_homework_id: string }; Returns: Json }
+      give_up_exercise: {
+        Args: { p_homework_id: string; p_item_id: string }
+        Returns: Json
+      }
       invite_email_has_account: { Args: { p_email: string }; Returns: boolean }
       is_assigned: { Args: { p_study: string }; Returns: boolean }
       is_coach: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -535,13 +898,25 @@ export type Database = {
         Args: { p_comment: string }
         Returns: boolean
       }
+      mark_chapter_reviewed: {
+        Args: { p_homework_id: string; p_item_id: string }
+        Returns: Json
+      }
       mark_study_viewed: { Args: { p_study: string }; Returns: undefined }
+      request_exercise_hint: {
+        Args: { p_homework_id: string; p_item_id: string }
+        Returns: Json
+      }
       set_study_assignments: {
         Args: { p_student_ids: string[]; p_study: string }
         Returns: undefined
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      submit_exercise_move: {
+        Args: { p_homework_id: string; p_item_id: string; p_move: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

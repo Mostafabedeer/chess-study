@@ -34,6 +34,8 @@ export function validateLiveState(
     (value.orientation !== "white" && value.orientation !== "black") ||
     (value.studentControl !== undefined && typeof value.studentControl !== "boolean") ||
     !isValidShapes(value.shapes) ||
+    (value.annotationVisibility !== undefined &&
+      !isValidAnnotationVisibility(value.annotationVisibility, chapterIds)) ||
     !isValidBadge(value.badge) ||
     !isValidTempLine(value.tempLine)
   ) {
@@ -55,6 +57,26 @@ export function validateLiveState(
     })),
     badge: value.badge ? { ...value.badge } : null,
     tempLine: [...value.tempLine],
+    ...(value.annotationVisibility
+      ? {
+          annotationVisibility: {
+            chapterId: value.annotationVisibility.chapterId,
+            path: value.annotationVisibility.path === null
+              ? null
+              : [...value.annotationVisibility.path],
+            fen: value.annotationVisibility.fen,
+            hidden: value.annotationVisibility.hidden,
+            visibleShapes: value.annotationVisibility.visibleShapes === null
+              ? null
+              : value.annotationVisibility.visibleShapes.map((shape) => ({
+                  orig: shape.orig,
+                  ...(shape.dest ? { dest: shape.dest } : {}),
+                  brush: shape.brush,
+                  by: shape.by === "student" ? "student" : "coach",
+                })),
+          },
+        }
+      : {}),
     studentControl: value.studentControl === true,
     sharing: true,
   };
@@ -145,6 +167,29 @@ function isValidShapes(value: unknown): value is LiveShape[] {
         BRUSHES.has(shape.brush) &&
         (shape.by === undefined || shape.by === "coach" || shape.by === "student"),
     )
+  );
+}
+
+function isValidAnnotationVisibility(
+  value: unknown,
+  chapterIds: ReadonlySet<string>,
+): value is {
+  chapterId: string;
+  path: number[] | null;
+  fen: string;
+  hidden: boolean;
+  visibleShapes: LiveShape[] | null;
+} {
+  return (
+    isRecord(value) &&
+    typeof value.chapterId === "string" &&
+    chapterIds.has(value.chapterId) &&
+    isValidPath(value.path) &&
+    typeof value.fen === "string" &&
+    value.fen.length <= 128 &&
+    isValidFen(value.fen) &&
+    typeof value.hidden === "boolean" &&
+    (value.visibleShapes === null || isValidShapes(value.visibleShapes))
   );
 }
 

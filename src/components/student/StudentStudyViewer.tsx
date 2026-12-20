@@ -59,6 +59,7 @@ export default function StudentStudyViewer({
     <PgnViewer
       pgn={pgn}
       orientation={orientation}
+      navigationMobileOnly
       selectFirstMove
       onMoveSelected={setSelectedPosition}
       commentPanel={commentPanel}

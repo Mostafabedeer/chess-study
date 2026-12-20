@@ -93,6 +93,22 @@ test("accepts a legal student move and rejects illegal or disabled actions", () 
   );
 });
 
+test("a move clears visibility scoped to the previous position", () => {
+  const state = makeState();
+  state.annotationVisibility = {
+    chapterId: state.chapterId,
+    path: state.path,
+    fen: state.fen,
+    hidden: true,
+    visibleShapes: null,
+  };
+
+  const result = processStudentAction(state, move(), context());
+
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.state.annotationVisibility, undefined);
+});
+
 test("rejects an action based on a stale board position", () => {
   assert.deepEqual(
     processStudentAction(makeState(AFTER_E4), move(), context()),

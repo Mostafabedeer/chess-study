@@ -85,7 +85,7 @@ export async function getGamesPageData(filters: GameFilters) {
     return query;
   };
 
-  const pageSize = 50;
+  const pageSize = 10;
   const requestedPage = Math.max(1, filters.page);
   const firstResult = await makeQuery().range(
     (requestedPage - 1) * pageSize,

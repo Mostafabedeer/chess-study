@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const { error } = await createAdminClient().rpc("reset_demo_data");
+    const { error } = await createAdminClient().rpc("reset_demo_data" as never);
     if (error) {
       console.error("Demo data reset failed.", error);
       return Response.json(

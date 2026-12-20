@@ -1,6 +1,7 @@
 import "server-only";
 import { requireStudent } from "@/src/lib/data/students";
 import { LIVE_SESSION_IDLE_MS } from "@/src/lib/live/types";
+import { hideLessonCleanupPreference } from "@/src/lib/live/lesson-cleanup";
 
 export async function getStudentLiveSessionPageData(sessionId: string) {
   const { supabase, user, profile } = await requireStudent();
@@ -18,15 +19,16 @@ export async function getStudentLiveSessionPageData(sessionId: string) {
   }
   if (!session?.study_id) return null;
 
+  const visibleState = hideLessonCleanupPreference(session.state);
   const state =
-    session.state && typeof session.state === "object" && !Array.isArray(session.state)
-      ? { ...session.state, studentControl: session.student_control && session.sharing }
-      : session.state;
+    visibleState && typeof visibleState === "object" && !Array.isArray(visibleState)
+      ? { ...visibleState, studentControl: session.student_control && session.sharing }
+      : visibleState;
 
   const [studyResult, chaptersResult] = await Promise.all([
     supabase
       .from("studies")
-      .select("id,title")
+      .select("id,title,kind")
       .eq("id", session.study_id)
       .maybeSingle(),
     supabase
@@ -101,7 +103,13 @@ export async function getStudentLiveSessionPageData(sessionId: string) {
       ended,
     },
     coachName,
-    study: studyResult.data,
+    study: {
+      id: studyResult.data.id,
+      title:
+        studyResult.data.kind === "lessons"
+          ? "Lessons"
+          : studyResult.data.title,
+    },
     chapters: chaptersResult.data,
     comments: comments.map((comment) => ({
       id: comment.id,

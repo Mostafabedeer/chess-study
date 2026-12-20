@@ -3,12 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import SignOutForm from "@/src/components/auth/SignOutForm";
-import MobileNavigationMenu from "@/src/components/navigation/MobileNavigationMenu";
+import MobileNavigationMenu, {
+  type MobileNavigationLink,
+} from "@/src/components/navigation/MobileNavigationMenu";
 
-const coachLinks = [
+type CoachNavigationLink =
+  | { label: string; href: string }
+  | { label: string; children: { label: string; href: string }[] };
+
+const coachLinks: CoachNavigationLink[] = [
   { label: "Studies", href: "/studies" },
   { label: "Games", href: "/games" },
   { label: "Students", href: "/students" },
+  { label: "Homework", children: [{ label: "Exercises", href: "/exercises" }] },
   { label: "Comments", href: "/comments" },
 ];
 
@@ -30,15 +37,20 @@ export default function AppNav({
   onEnableNotifications?: () => void;
 }) {
   const pathname = usePathname();
-  const mobileLinks =
+  const mobileLinks: MobileNavigationLink[] =
     role === "coach"
       ? [
           { label: "Dashboard", href: "/dashboard" },
-          ...coachLinks.map((link) => ({
-            ...link,
-            badgeCount:
-              link.href === "/comments" ? newCommentCount : undefined,
-          })),
+          ...coachLinks.flatMap((link): MobileNavigationLink[] => {
+            if ("children" in link) {
+              return link.children.map((child) => ({ ...child, group: link.label }));
+            }
+            return [{
+                  ...link,
+                  badgeCount:
+                    link.href === "/comments" ? newCommentCount : undefined,
+                }];
+          }),
           { label: "Settings", href: "/settings" },
         ]
       : [
@@ -71,15 +83,22 @@ export default function AppNav({
       <nav className="app-nav__links" aria-label={`${role} navigation`}>
         {role === "coach" ? (
           coachLinks.map((link) => (
-            <NavigationLink
-              key={link.href}
-              href={link.href}
-              label={link.label}
-              pathname={pathname}
-              badgeCount={
-                link.href === "/comments" ? newCommentCount : undefined
-              }
-            />
+            "children" in link ? (
+              <NavigationGroup
+                key={link.label}
+                label={link.label}
+                items={link.children}
+                pathname={pathname}
+              />
+            ) : (
+              <NavigationLink
+                key={link.href}
+                href={link.href}
+                label={link.label}
+                pathname={pathname}
+                badgeCount={link.href === "/comments" ? newCommentCount : undefined}
+              />
+            )
           ))
         ) : (
           <NavigationLink
@@ -127,6 +146,41 @@ export default function AppNav({
         )}
       </MobileNavigationMenu>
     </header>
+  );
+}
+
+function NavigationGroup({
+  label,
+  items,
+  pathname,
+}: {
+  label: string;
+  items: { label: string; href: string }[];
+  pathname: string;
+}) {
+  const active = items.some(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+  );
+
+  return (
+    <details className="app-nav__group">
+      <summary
+        className="app-nav__link"
+        aria-current={active ? "page" : undefined}
+      >
+        {label}
+      </summary>
+      <div className="app-nav__submenu">
+        {items.map((item) => (
+          <NavigationLink
+            key={item.href}
+            href={item.href}
+            label={item.label}
+            pathname={pathname}
+          />
+        ))}
+      </div>
+    </details>
   );
 }
 

@@ -27,18 +27,32 @@ export default async function MyStudiesPage({
   const rawCategory = Array.isArray(search.category)
     ? search.category[0]
     : search.category;
+  const hasLessons = data.studies.some((study) => study.kind === "lessons");
   const selectedCategory =
-    rawCategory &&
-    isUuid(rawCategory) &&
-    data.categories.some((category) => category.id === rawCategory)
-      ? rawCategory
-      : null;
-  const studies = selectedCategory
+    rawCategory === "lessons" && hasLessons
+      ? "lessons"
+      : rawCategory &&
+          isUuid(rawCategory) &&
+          data.categories.some((category) => category.id === rawCategory)
+        ? rawCategory
+        : null;
+  const studies = selectedCategory === "lessons"
+    ? data.studies.filter((study) => study.kind === "lessons")
+    : selectedCategory
     ? data.studies.filter((study) => study.categoryId === selectedCategory)
     : data.studies;
 
   const filters = [
     { label: "All", href: "/my-studies", active: !selectedCategory },
+    ...(hasLessons
+      ? [
+          {
+            label: "Lessons",
+            href: "/my-studies?category=lessons",
+            active: selectedCategory === "lessons",
+          },
+        ]
+      : []),
     ...data.categories.map((category) => ({
       label: category.name,
       href: `/my-studies?category=${category.id}`,
@@ -61,7 +75,7 @@ export default async function MyStudiesPage({
         }
         subtitle="Pick up where you left off."
         actions={
-          data.categories.length > 0 ? (
+          data.categories.length > 0 || hasLessons ? (
             <SegmentedLinks label="Filter by category" options={filters} />
           ) : undefined
         }
@@ -82,7 +96,9 @@ export default async function MyStudiesPage({
                       category={getPillCategory(study.categoryName)}
                       className="student-study-card__category"
                     >
-                      {study.categoryName ?? "Uncategorized"}
+                      {study.kind === "lessons"
+                        ? "Lessons"
+                        : study.categoryName ?? "Uncategorized"}
                     </Pill>
                     {!study.lastViewedAt && (
                       <Pill className="student-study-card__new">New</Pill>
@@ -97,7 +113,9 @@ export default async function MyStudiesPage({
                       : "new"}
                   </p>
                   <p className="student-study-card__mobile-meta">
-                    {study.categoryName ?? "Uncategorized"} · {study.chapterCount}{" "}
+                    {study.kind === "lessons"
+                      ? "Lessons"
+                      : study.categoryName ?? "Uncategorized"} · {study.chapterCount}{" "}
                     {study.chapterCount === 1 ? "chapter" : "chapters"}
                   </p>
                 </Link>

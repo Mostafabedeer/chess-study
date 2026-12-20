@@ -138,6 +138,7 @@ export default function TeachGameLiveDialog({
   }
 
   const gameTitle = `${game.white || "Unknown"} vs ${game.black || "Unknown"}`;
+  const selectedStudentIsOnline = presenceStatuses[studentId] === "online";
   const opening = game.opening
     ? `${game.opening}${game.eco ? ` (${game.eco})` : ""}`
     : game.eco || "Opening not listed";
@@ -177,56 +178,58 @@ export default function TeachGameLiveDialog({
           )}
 
           {students.length > 0 ? (
-            <fieldset className="flex flex-col gap-2">
+            <fieldset className="flex min-h-0 flex-col gap-2">
               <legend className="mb-2 text-sm font-medium text-text-soft">
                 Select a student
               </legend>
-              {students.map((student) => (
-                <label
-                  key={student.id}
-                  className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm transition-colors hover:bg-panel-2 ${
-                    studentId === student.id
-                      ? "border-accent bg-panel"
-                      : "border-border bg-background"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`teach-live-student-${studentRadioGroupId}`}
-                    value={student.id}
-                    checked={studentId === student.id}
-                    onChange={() => setStudentId(student.id)}
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={`flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+              <div className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
+                {students.map((student) => (
+                  <label
+                    key={student.id}
+                    className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm transition-colors hover:bg-panel-2 ${
                       studentId === student.id
-                        ? "border-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent"
-                        : "border-text-muted"
+                        ? "border-accent bg-panel"
+                        : "border-border bg-background"
                     }`}
                   >
-                    <span
-                      className={`size-2.5 rounded-full bg-accent transition-opacity ${
-                        studentId === student.id ? "opacity-100" : "opacity-0"
-                      }`}
+                    <input
+                      type="radio"
+                      name={`teach-live-student-${studentRadioGroupId}`}
+                      value={student.id}
+                      checked={studentId === student.id}
+                      onChange={() => setStudentId(student.id)}
+                      className="peer sr-only"
                     />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium text-text">
-                      {student.full_name?.trim() || "Student"}
+                    <span
+                      aria-hidden="true"
+                      className={`flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                        studentId === student.id
+                          ? "border-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent"
+                          : "border-text-muted"
+                      }`}
+                    >
+                      <span
+                        className={`size-2.5 rounded-full bg-accent transition-opacity ${
+                          studentId === student.id ? "opacity-100" : "opacity-0"
+                        }`}
+                      />
                     </span>
-                    <span className="block text-xs text-text-muted">
-                      {student.lastSessionAt
-                        ? `Last session ${formatRelativeTime(student.lastSessionAt)}`
-                        : "No session yet"}
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium text-text">
+                        {student.full_name?.trim() || "Student"}
+                      </span>
+                      <span className="block text-xs text-text-muted">
+                        {student.lastSessionAt
+                          ? `Last session ${formatRelativeTime(student.lastSessionAt)}`
+                          : "No session yet"}
+                      </span>
                     </span>
-                  </span>
-                  <StudentPresenceLabel
-                    status={presenceStatuses[student.id] ?? "checking"}
-                  />
-                </label>
-              ))}
+                    <StudentPresenceLabel
+                      status={presenceStatuses[student.id] ?? "checking"}
+                    />
+                  </label>
+                ))}
+              </div>
             </fieldset>
           ) : (
             <p className="text-sm text-text-muted">
@@ -250,6 +253,12 @@ export default function TeachGameLiveDialog({
 
           {error && <InlineError>{error}</InlineError>}
 
+          {studentId && !selectedStudentIsOnline && (
+            <p className="text-right text-xs text-text-muted">
+              The selected student must be online to start a live session.
+            </p>
+          )}
+
           <div className="flex flex-wrap justify-end gap-3 pt-1">
             <Button
               variant="secondary"
@@ -263,7 +272,7 @@ export default function TeachGameLiveDialog({
               variant="primary"
               size="44"
               onClick={start}
-              disabled={!studentId || pending}
+              disabled={!studentId || pending || !selectedStudentIsOnline}
             >
               {pending
                 ? "Starting…"

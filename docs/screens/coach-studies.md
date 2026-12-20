@@ -17,7 +17,7 @@ Open from the studies screen. List of categories with drag to reorder (`position
 ### Coach: study editor: `/studies/[id]/edit`
 ![Coach: study editor](../design/images/study-editor.png)
 Top bar: breadcrumb "Studies / title", "Session mode" button, "Share with students" button.
-Left (240px): chapters list (`chapters` by `position`), "+ Add chapter", "Import PGN".
+Left (240px): chapters list (`chapters` by `position`) with drag-to-reorder handles, "+ Add chapter", "Import PGN".
 Center: board (560px) with move navigation buttons (first, previous, next, last) and keyboard arrows (left and right for moves, up and down for variations).
 Right (360px): annotation tools (arrow, highlight, symbol), move list with variations, comment box for the selected move, engine row "Hidden from students".
 

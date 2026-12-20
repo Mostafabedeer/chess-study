@@ -1,5 +1,22 @@
 "use client";
 
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Dialog from "@/src/components/ui/Dialog";
@@ -8,7 +25,7 @@ import {
   createCategoryAction,
   createStudyAction,
   deleteCategoryAction,
-  moveCategoryAction,
+  reorderCategoriesAction,
   renameCategoryAction,
 } from "@/src/lib/data/study-actions";
 import type { CategoryRow } from "@/src/lib/data/studies";
@@ -96,11 +113,70 @@ export function ManageCategoriesDialog({
   categories: CategoryRow[];
   demoMode: boolean;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     createCategoryAction,
     initialState,
   );
+  const [optimisticOrder, setOptimisticOrder] = useState<{
+    base: CategoryRow[];
+    order: CategoryRow[];
+  } | null>(null);
+  const orderedCategories =
+    optimisticOrder?.base === categories ? optimisticOrder.order : categories;
+  const [reorderError, setReorderError] = useState("");
+  const [reorderPending, startReorderTransition] = useTransition();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  function handleDragEnd(event: DragEndEvent) {
+    if (!event.over || event.active.id === event.over.id || reorderPending) return;
+
+    const oldIndex = orderedCategories.findIndex(
+      (category) => category.id === event.active.id,
+    );
+    const newIndex = orderedCategories.findIndex(
+      (category) => category.id === event.over?.id,
+    );
+    if (oldIndex < 0 || newIndex < 0) return;
+
+    const nextOrder = arrayMove(orderedCategories, oldIndex, newIndex);
+    setOptimisticOrder({ base: categories, order: nextOrder });
+    setReorderError("");
+
+    startReorderTransition(async () => {
+      try {
+        const result = await reorderCategoriesAction(
+          nextOrder.map((category) => category.id),
+        );
+        if (result.error) {
+          setOptimisticOrder(null);
+          setReorderError(result.error);
+          return;
+        }
+        router.refresh();
+      } catch {
+        setOptimisticOrder(null);
+        setReorderError("Could not save category order. Please try again.");
+      }
+    });
+  }
+
+  function getCategoryName(id: string | number): string {
+    return (
+      orderedCategories.find((category) => category.id === String(id))?.name ??
+      "category"
+    );
+  }
+
+  function getCategoryPosition(id: string | number): number {
+    return (
+      orderedCategories.findIndex((category) => category.id === String(id)) + 1
+    );
+  }
 
   return (
     <>
@@ -114,19 +190,54 @@ export function ManageCategoriesDialog({
         className="w-[min(94vw,720px)]"
       >
         <p className="mb-5 text-sm text-text-muted">
-          Use the arrow buttons to reorder categories.
+          Drag the handles to reorder categories, or focus a handle and press
+          Space, then use the arrow keys.
         </p>
-        <div className="flex flex-col gap-3">
-          {categories.map((category, index) => (
-            <CategoryRow
-              key={category.id}
-              category={category}
-              index={index}
-              count={categories.length}
-              demoMode={demoMode}
-            />
-          ))}
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+          accessibility={{
+            screenReaderInstructions: {
+              draggable:
+                "To pick up a category, press Space. Use the up and down arrow keys to move it, then press Space to drop it, or press Escape to cancel.",
+            },
+            announcements: {
+              onDragStart({ active }) {
+                return `Picked up ${getCategoryName(active.id)}, position ${getCategoryPosition(active.id)} of ${orderedCategories.length}.`;
+              },
+              onDragOver({ active, over }) {
+                if (!over) return;
+                return `Moving ${getCategoryName(active.id)} to position ${getCategoryPosition(over.id)} of ${orderedCategories.length}.`;
+              },
+              onDragEnd({ active, over }) {
+                if (!over) return `Reordering ${getCategoryName(active.id)} was cancelled.`;
+                return `Dropped ${getCategoryName(active.id)} at position ${getCategoryPosition(over.id)} of ${orderedCategories.length}.`;
+              },
+              onDragCancel({ active }) {
+                return `Reordering ${getCategoryName(active.id)} was cancelled.`;
+              },
+            },
+          }}
+        >
+          <SortableContext
+            items={orderedCategories.map((category) => category.id)}
+            strategy={verticalListSortingStrategy}
+            disabled={reorderPending}
+          >
+            <ol className="flex flex-col gap-3" aria-label="Categories">
+              {orderedCategories.map((category) => (
+                <CategoryRow
+                  key={category.id}
+                  category={category}
+                  demoMode={demoMode}
+                  reordering={reorderPending}
+                />
+              ))}
+            </ol>
+          </SortableContext>
+        </DndContext>
+        {reorderError && <InlineError className="mt-3">{reorderError}</InlineError>}
         <form action={formAction} className="mt-5 flex flex-col gap-2 sm:flex-row">
           <label className="sr-only" htmlFor="new-category-name">
             New category
@@ -156,20 +267,24 @@ export function ManageCategoriesDialog({
 
 function CategoryRow({
   category,
-  index,
-  count,
   demoMode,
+  reordering,
 }: {
   category: CategoryRow;
-  index: number;
-  count: number;
   demoMode: boolean;
+  reordering: boolean;
 }) {
-  const router = useRouter();
+  const {
+    attributes,
+    listeners,
+    setActivatorNodeRef,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: category.id, disabled: reordering });
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(category.name);
-  const [error, setError] = useState("");
-  const [pending, startTransition] = useTransition();
   const renameAction = renameCategoryAction.bind(null, category.id);
   const [renameState, submitRename, renamePending] = useActionState(
     renameAction,
@@ -181,42 +296,29 @@ function CategoryRow({
     initialState,
   );
 
-  function move(direction: "up" | "down") {
-    setError("");
-    startTransition(async () => {
-      const result = await moveCategoryAction(category.id, direction);
-      if (result.error) setError(result.error);
-      else router.refresh();
-    });
-  }
-
   return (
-    <div className="rounded-xl border border-border bg-background p-3">
+    <li
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.6 : undefined,
+      }}
+      className="list-none rounded-xl border border-border bg-background p-3"
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="44"
-            aria-label={`Move ${category.name} up`}
-            disabled={index === 0 || pending}
-            onClick={() => move("up")}
-            className="category-move-button"
-          >
-            ↑
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="44"
-            aria-label={`Move ${category.name} down`}
-            disabled={index === count - 1 || pending}
-            onClick={() => move("down")}
-            className="category-move-button"
-          >
-            ↓
-          </Button>
-        </div>
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          aria-label={`Reorder ${category.name}`}
+          title="Drag or press Space, then use arrow keys to move"
+          className="ui-button ui-button--ghost ui-button--44 category-drag-handle"
+          disabled={reordering}
+          {...attributes}
+          {...listeners}
+        >
+          <span aria-hidden="true">⠿</span>
+        </button>
         {editing ? (
           <form action={submitRename} className="flex min-w-[180px] flex-1 gap-2">
             <label className="sr-only" htmlFor={`category-${category.id}`}>
@@ -281,9 +383,9 @@ function CategoryRow({
           </>
         )}
       </div>
-      {(error || renameState?.error || deleteState?.error) && (
+      {(renameState?.error || deleteState?.error) && (
         <InlineError className="mt-2">
-          {error || renameState?.error || deleteState?.error}
+          {renameState?.error || deleteState?.error}
         </InlineError>
       )}
       {(renameState?.message || deleteState?.message) && (
@@ -291,7 +393,7 @@ function CategoryRow({
           {renameState?.message || deleteState?.message}
         </p>
       )}
-    </div>
+    </li>
   );
 }
 

@@ -15,9 +15,10 @@ import type {
   ReactNode,
 } from "react";
 import { Chess } from "chess.js";
-import type { Square } from "chess.js";
+import type { PieceSymbol, Square } from "chess.js";
 import {
   Chessboard,
+  defaultPieces,
   defaultArrowOptions,
   type Arrow,
   type ChessboardOptions,
@@ -30,11 +31,13 @@ import {
   getBrushColor,
   getCheckedSquare,
   getLegalDestinations,
+  getPromotionChoices,
   getVisibleBoardShapes,
   isLightSquare,
   toggleBoardShape,
 } from "@/src/lib/board/board-logic";
-import { meridaPieces } from "@/src/lib/board/pieces";
+import { getClearedShapesAfterClick } from "@/src/components/board/annotation-shapes";
+import Dialog from "@/src/components/ui/Dialog";
 import {
   MOVE_QUALITY_ANNOTATIONS,
   MOVE_QUALITY_COLOR_TOKENS,
@@ -71,6 +74,27 @@ const POSITION_NAGS = new Set<number>(POSITION_ANNOTATIONS.map(({ nag }) => nag)
 type DrawingMode = "save" | "temporary" | "off";
 type TouchDrawingTool = "arrow" | "highlight" | null;
 type TemporaryNagSelection = { positionKey: string; nags: number[] } | null;
+type PendingPromotion = {
+  from: Square;
+  to: Square;
+  choices: PieceSymbol[];
+  color: "w" | "b";
+  fen: string;
+} | null;
+
+const PROMOTION_LABELS: Record<PieceSymbol, string> = {
+  q: "Queen",
+  r: "Rook",
+  b: "Bishop",
+  n: "Knight",
+  p: "Pawn",
+  k: "King",
+};
+
+export interface BoardAnnotationVisibility {
+  hidden: boolean;
+  visibleShapes: BoardShape[] | null;
+}
 
 export interface ChessBoardProps {
   fen: string;
@@ -86,11 +110,13 @@ export interface ChessBoardProps {
   positionKey?: string;
   symbolsHostId: string;
   showSymbols?: boolean;
+  annotationVisibility?: BoardAnnotationVisibility;
   viewOnly?: boolean;
   legalDests?: Map<Square, Square[]>;
-  onMove?: (from: Square, to: Square) => boolean | void;
+  onMove?: (from: Square, to: Square, promotion?: PieceSymbol) => boolean | void;
   moveNags?: number[];
   onShapesChange?: (shapes: BoardShape[]) => void;
+  onAnnotationVisibilityChange?: (visibility: BoardAnnotationVisibility) => void;
   onToggleSymbol?: (nag: number) => void;
 }
 
@@ -108,24 +134,31 @@ export default function ChessBoard({
   positionKey,
   symbolsHostId,
   showSymbols = false,
+  annotationVisibility,
   viewOnly = true,
   legalDests,
   onMove,
   moveNags,
   onShapesChange,
+  onAnnotationVisibilityChange,
   onToggleSymbol,
 }: ChessBoardProps) {
   const activePositionKey = positionKey ?? fen;
   const [annotationVisibilityState, setAnnotationVisibilityState] = useState({
     positionKey: activePositionKey,
-    hidden: false,
-    visibleShapes: null as BoardShape[] | null,
+    hidden: annotationVisibility?.hidden ?? false,
+    visibleShapes: annotationVisibility?.visibleShapes ?? null,
+    externalVisibility: annotationVisibility,
   });
-  if (annotationVisibilityState.positionKey !== activePositionKey) {
+  if (
+    annotationVisibilityState.positionKey !== activePositionKey ||
+    annotationVisibilityState.externalVisibility !== annotationVisibility
+  ) {
     setAnnotationVisibilityState({
       positionKey: activePositionKey,
-      hidden: false,
-      visibleShapes: null,
+      hidden: annotationVisibility?.hidden ?? false,
+      visibleShapes: annotationVisibility?.visibleShapes ?? null,
+      externalVisibility: annotationVisibility,
     });
   }
   const nativeArrowState = useRef<{
@@ -158,6 +191,7 @@ export default function ChessBoard({
     positionKey: string;
     square: Square | null;
   }>({ positionKey: activePositionKey, square: null });
+  const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion>(null);
   const subscribeToSymbolsHost = useCallback(() => () => {}, []);
   const getSymbolsHostSnapshot = useCallback(
     () => document.getElementById(symbolsHostId),
@@ -172,6 +206,9 @@ export default function ChessBoard({
 
   const selectedSquare = selectedSquareState.positionKey === activePositionKey
     ? selectedSquareState.square
+    : null;
+  const activePendingPromotion = pendingPromotion?.fen === fen
+    ? pendingPromotion
     : null;
   const annotationsHidden =
     annotationVisibilityState.positionKey === activePositionKey &&
@@ -208,12 +245,17 @@ export default function ChessBoard({
     [activePositionKey],
   );
   const setAnnotationsHidden = useCallback(
-    (hidden: boolean) => setAnnotationVisibilityState({
-      positionKey: activePositionKey,
-      hidden,
-      visibleShapes: null,
-    }),
-    [activePositionKey],
+    (hidden: boolean) => {
+      const nextVisibility = {
+        positionKey: activePositionKey,
+        hidden,
+        visibleShapes: null,
+        externalVisibility: annotationVisibility,
+      };
+      setAnnotationVisibilityState(nextVisibility);
+      onAnnotationVisibilityChange?.({ hidden, visibleShapes: null });
+    },
+    [activePositionKey, annotationVisibility, onAnnotationVisibilityChange],
   );
   const drawingOwner: "coach" | "student" = symbolsHostId === "student-live-board-symbols"
     ? "student"
@@ -279,20 +321,17 @@ export default function ChessBoard({
       if (drawing === "off") return;
       const nextShapes = toggleBoardShape(editableShapes, shape);
       const shapeAdded = nextShapes.length > editableShapes.length;
-      setAnnotationVisibilityState((current) => {
-        const visibility = current.positionKey === activePositionKey
-          ? current
-          : {
-              positionKey: activePositionKey,
-              hidden: false,
-              visibleShapes: null,
-            };
-        if (!visibility.hidden && visibility.visibleShapes === null) {
-          return visibility;
-        }
-
+      const visibility = annotationVisibilityState.positionKey === activePositionKey
+        ? annotationVisibilityState
+        : {
+            positionKey: activePositionKey,
+            hidden: annotationVisibility?.hidden ?? false,
+            visibleShapes: annotationVisibility?.visibleShapes ?? null,
+            externalVisibility: annotationVisibility,
+          };
+      if (visibility.hidden || visibility.visibleShapes !== null) {
         const visibleShapes = visibility.visibleShapes ?? [];
-        return {
+        const nextVisibility = {
           ...visibility,
           visibleShapes: shapeAdded
             ? toggleBoardShape(visibleShapes, shape)
@@ -302,7 +341,12 @@ export default function ChessBoard({
                 (visibleShape.brush ?? "green") !== (shape.brush ?? "green"),
               ),
         };
-      });
+        setAnnotationVisibilityState(nextVisibility);
+        onAnnotationVisibilityChange?.({
+          hidden: nextVisibility.hidden,
+          visibleShapes: nextVisibility.visibleShapes,
+        });
+      }
       if (drawing === "save") {
         onShapesChange?.(nextShapes);
       } else {
@@ -313,6 +357,9 @@ export default function ChessBoard({
       activePositionKey,
       drawing,
       editableShapes,
+      annotationVisibility,
+      annotationVisibilityState,
+      onAnnotationVisibilityChange,
       onShapesChange,
       setTemporaryShapes,
     ],
@@ -434,25 +481,55 @@ export default function ChessBoard({
   );
 
   const movePiece = useCallback(
-    (from: Square, to: Square): boolean => {
+    (from: Square, to: Square, promotion?: PieceSymbol): boolean => {
       if (viewOnly || !availableDestinations.get(from)?.includes(to)) {
         return false;
       }
+      const promotionChoices = getPromotionChoices(fen, from, to);
+      if (promotionChoices.length > 0) {
+        if (!promotion || !promotionChoices.includes(promotion)) {
+          setPendingPromotion({
+            from,
+            to,
+            choices: promotionChoices,
+            color: new Chess(fen).turn(),
+            fen,
+          });
+          return false;
+        }
+      } else if (promotion) {
+        return false;
+      }
+
       setAnnotationsHidden(true);
       setSelectedSquare(null);
       setTouchArrowStart(null);
       if (drawing === "temporary") setTemporaryShapes([]);
-      return activeMove.current?.(from, to) !== false;
+      return activeMove.current?.(from, to, promotion) !== false;
     },
     [
       availableDestinations,
       drawing,
+      fen,
       setAnnotationsHidden,
       setSelectedSquare,
       setTemporaryShapes,
       setTouchArrowStart,
       viewOnly,
     ],
+  );
+
+  const choosePromotion = useCallback(
+    (piece: PieceSymbol) => {
+      if (!pendingPromotion) return;
+      const selectedPromotion = pendingPromotion;
+      setPendingPromotion(null);
+      if (selectedPromotion.fen !== fen || !selectedPromotion.choices.includes(piece)) {
+        return;
+      }
+      movePiece(selectedPromotion.from, selectedPromotion.to, piece);
+    },
+    [fen, movePiece, pendingPromotion],
   );
 
   const handleSquareClick = useCallback(({
@@ -483,7 +560,20 @@ export default function ChessBoard({
       return;
     }
 
-    setAnnotationsHidden(true);
+    const clearedShapes = drawing === "save" && !onAnnotationVisibilityChange
+      ? getClearedShapesAfterClick(editableShapes, 0, false)
+      : null;
+    if (clearedShapes) {
+      onShapesChange?.(clearedShapes);
+      setAnnotationVisibilityState({
+        positionKey: activePositionKey,
+        hidden: false,
+        visibleShapes: null,
+        externalVisibility: annotationVisibility,
+      });
+    } else {
+      setAnnotationsHidden(true);
+    }
     if (drawing === "temporary") setTemporaryShapes([]);
     if (viewOnly) return;
 
@@ -500,11 +590,16 @@ export default function ChessBoard({
     }
   }, [
     addShape,
+    activePositionKey,
+    annotationVisibility,
     availableDestinations,
     drawing,
     drawingOwner,
+    editableShapes,
     fen,
     movePiece,
+    onAnnotationVisibilityChange,
+    onShapesChange,
     selectedSquare,
     setSelectedSquare,
     setAnnotationsHidden,
@@ -597,7 +692,6 @@ export default function ChessBoard({
       id: boardId,
       position: fen,
       boardOrientation: orientation,
-      pieces: meridaPieces,
       boardStyle: {
         width: "100%",
         height: "100%",
@@ -839,6 +933,36 @@ export default function ChessBoard({
           </div>
         )}
       </div>
+      <Dialog
+        open={activePendingPromotion !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingPromotion(null);
+        }}
+        title="Choose promotion piece"
+        className="w-[min(24rem,calc(100vw-2rem))]"
+      >
+        <div className="grid grid-cols-4 gap-2 p-4" role="group" aria-label="Promotion pieces">
+          {activePendingPromotion?.choices.map((piece) => {
+            const pieceKey = `${activePendingPromotion.color}${piece.toUpperCase()}` as keyof typeof defaultPieces;
+            const PromotionPiece = defaultPieces[pieceKey];
+
+            return (
+              <button
+                key={piece}
+                type="button"
+                aria-label={`Promote to ${PROMOTION_LABELS[piece]}`}
+                onClick={() => choosePromotion(piece)}
+                className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-panel-2 px-2 py-2 text-sm font-medium text-text outline-none hover:bg-border focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span className="h-10 w-10">
+                  <PromotionPiece />
+                </span>
+                {PROMOTION_LABELS[piece]}
+              </button>
+            );
+          })}
+        </div>
+      </Dialog>
       {showSymbols && symbolsHost && createPortal(symbolControls, symbolsHost)}
     </>
   );

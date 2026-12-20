@@ -1,46 +1,39 @@
 # Third-party licenses (private, commercial product)
 
-Decision: the source code is private and the product is sold as a subscription. Not legal advice; a lawyer must review this before the first payment.
+Decision: the source code is private and the product is sold as a subscription. This inventory is not legal advice; counsel must review it before the first payment.
 
-## The rule
+## Current inventory and decisions
 
-GPL components require that the app's source be available to its users under the GPL. That is not compatible with a private commercial app, so every GPL component must be replaced or isolated. Permissive licenses (MIT, BSD) allow commercial use with a copyright notice.
+| Component | Purpose | License / evidence | Status |
+| --- | --- | --- | --- |
+| `react-chessboard` 5.12.4 | Board implementation | MIT in package metadata and README; its built-in default piece paths match the Cburnett SVG artwork | Used behind `src/lib/board/board.ts` |
+| Cburnett chess-piece artwork | Built-in board pieces | Wikimedia Commons file pages list BSD among the offered licenses; author Colin M.L. Burnett | Used under BSD 3-Clause; exact Commons wording is a marked placeholder in `THIRD_PARTY_NOTICES.md` pending owner paste |
+| `chess.js` 1.4.0 | Chess rules and PGN move validation | BSD-2-Clause in package metadata | Used |
+| `@mliebelt/pgn-parser` | PGN parsing | Not present in `package.json`, `package-lock.json`, or application imports | Not used; `src/lib/chess/pgn.ts` is the project-owned parser |
+| `stockfish` 19.0.1 | Coach-only analysis worker | GPL-3.0 in package metadata | Sole allowlist entry; legal/owner decision pending |
+| `@img/sharp-win32-x64` 0.35.6 (optional) | Next.js image optimization platform package | `Apache-2.0 AND LGPL-3.0-or-later` in package metadata | Safe image mode avoids using Sharp; trace exclusions remove Sharp and `@img` package files from Next's server and route traces. The packages remain visible in the dependency inventory and need review after Next upgrades |
+| `caniuse-lite` 1.0.30001830 | Browser compatibility data | CC-BY-4.0 in package metadata | Attribution notice and package license text are included in `THIRD_PARTY_NOTICES.md` |
+| Next.js, React, Supabase client and other production packages | Framework and application runtime | Generated package-by-package from `package-lock.json` and installed package metadata | See `docs/product/dependency-licenses.md` and `THIRD_PARTY_NOTICES.md` |
+| Inter and Newsreader | UI fonts | SIL Open Font License (OFL) as documented by the font sources | Keep existing font credit; the fonts are not npm dependencies |
 
-## Inventory and plan
+Release constraint: no GPL, AGPL, or LGPL component may ship in the distributed app. The generated inventory includes all production dependency entries, marks optional packages, and reports packages with missing or unusual license metadata. It embeds each installed package's top-level `LICENSE`, `LICENCE`, `COPYING`, or `NOTICE` file when present. `npm run licenses:check` gates required (non-optional) GPL-family packages against the allowlist; optional packages remain visible and require review before use or deployment. Current exceptions/findings are Stockfish (GPL-3.0), optional Sharp metadata (LGPL-3.0-or-later; excluded from generated Next traces by config), and `caniuse-lite` (CC-BY-4.0 attribution). The Stockfish allowlist entry is pending an owner/legal decision, not a release approval.
 
-The generated production dependency inventory is `docs/product/dependency-licenses.md` (`npm run licenses`). `npm run licenses:check` fails when an installed GPL-family production dependency is not in `docs/product/license-allowlist.json`. The allowlist is temporary and should be empty after the planned replacements and legal decisions.
+## Cburnett evidence and notice
 
-Add an exception only deliberately: use the exact package name and include why it is accepted temporarily plus the prompt or owner/legal decision that will remove it. Then run `npm run licenses:check`; do not use broad wildcard entries.
+`react-chessboard` 5.12.4's `dist/index.esm.js` defines `defaultPieces` and uses it when no `pieces` option is passed. The bundled white pawn path starts `m 22.5,9 c -2.21,0 -4,1.79 -4,4 0,0.89 0.29,1.71 0.78,2.38`, matching the user-supplied Cburnett path after SVG punctuation/spacing normalization; the white king renderer has the crown and cross paths at `dist/index.esm.js:4628`. No Cburnett attribution comment was found adjacent to `defaultPieces`. The package README and LICENSE identify the library as MIT © Ryan Gregory but do not credit the artwork. Commons pages for `Chess_plt45.svg` and `Chess_klt45.svg` identify Cburnett and display a BSD license option. The exact BSD text could not be retrieved intact from the Commons response; `THIRD_PARTY_NOTICES.md` therefore has a conspicuous placeholder, not reconstructed legal wording. Replace it with the exact text from the linked Commons page before release.
 
-| Component                                          | Used for                            | License                                                                                                                | Plan                                                                                                                                                                                                                                                        |
-| -------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| react-chessboard 5.12.4                            | board rendering and drag/drop       | MIT (confirmed in installed package metadata)                                                                          | Used behind the owned board wrapper; custom pieces and overlays are provided by the app. Audit its dependencies with `npm run licenses`.                                                                                                                    |
-| merida pieces                                      | piece images                        | GPL-2.0-or-later as listed by Lichess                                                                                  | Replace (prompt 27).                                                                                                                                                                                                                                        |
-| cburnett pieces                                    | candidate replacement               | triple-licensed GFDL, BSD and GPL by the author (confirmed); the BSD option is permissive and needs a copyright notice | Use under the BSD license, with the notice (prompt 27). Download the originals from Wikimedia Commons, do not redraw them.                                                                                                                                  |
-| cm-chessboard                                      | alternative board                   | code MIT, but its Staunty pieces are CC BY-NC-SA (non-commercial)                                                      | Avoid the bundled pieces.                                                                                                                                                                                                                                   |
-| Stockfish (browser worker)                         | analysis                            | GPL-3.0 (confirmed by installed package metadata)                                                                      | Decision needed with a lawyer (below); worker remains coach-only and isolated behind `src/lib/chess/engine.ts`.                                                                                                                                             |
-| Next.js `sharp` platform packages                  | image optimization                  | `sharp` is Apache-2.0; installed Windows binary is Apache-2.0 AND LGPL-3.0-or-later                                   | Temporary exception: review with a lawyer or replace/disable the Sharp image optimizer before launch. Optional platform variants are in the allowlist.                                                                                                      |
-| chess.js                                           | rules, PGN                          | BSD-2-Clause                                                                                                           | Keep.                                                                                                                                                                                                                                                       |
-| @mliebelt/pgn-parser                               | PGN parsing                         | Not installed (not in `package-lock.json`)                                                                              | No third-party parser package is currently used; PGN parsing is implemented in `src/lib/chess/pgn.ts`.                                                                                                                                                       |
-| Next.js, React, Supabase client, Inter, Newsreader | framework, fonts                    | MIT or OFL                                                                                                             | Keep.                                                                                                                                                                                                                                                       |
+## Stockfish decision
 
-## GPL package imports and runtime paths
+1. Run it on our server instead of in the browser: GPLv3 (unlike AGPL) applies when a program is distributed, and a server-side program is not handed to users. This is my understanding; confirm with a lawyer. Cost: CPU on our side per analysis.
+2. Keep it in the browser as a clearly separate program (a Web Worker with its own license notice and a link to the exact source we build from), talking to the app only through messages. Whether that is sufficient is a legal question.
+3. Use a different engine or a cloud evaluation service with a commercial license.
 
-- `src/lib/board/board.ts` is the board adapter, re-exports `react-chessboard`, and loads only the app-owned board stylesheet; the package is used only through the owned board component.
-- `src/lib/board/pieces.tsx` maps the retained Merida SVG assets under `public/pieces/merida/` to the board's custom piece-renderer option.
-- Stockfish has no JavaScript package import: `scripts/copy-stockfish.mjs` copies its worker and WASM from `node_modules/stockfish/bin/` into `public/engine/`, and `src/lib/chess/engine.ts` is the only runtime module that constructs the worker. `EnginePanel` is used only by coach screens; student screens do not load it or the engine runtime. Type-only `EngineLine` imports do not add a runtime dependency.
-- `sharp` is reached transitively through `next` and includes optional LGPL-licensed native/libvips platform packages. The generated report reflects the installed platform; the lockfile includes variants for other operating systems, which are also recorded in the allowlist pending the decision above.
+Until decided, keep the engine behind `src/lib/chess/engine.ts` and coach-only.
 
-## Stockfish options
+## Rules
 
-1. **Run it on our server** instead of in the browser: GPLv3 (unlike AGPL) applies when a program is distributed, and a server-side program is not handed to users. This is my understanding; confirm with a lawyer. Cost: CPU on our side per analysis.
-2. **Keep it in the browser as a clearly separate program** (a Web Worker with its own license notice and a link to the exact source we build from), talking to the app only through messages. Many sites do this, but whether it is enough is a legal question.
-3. **Use a different engine or a cloud evaluation service** with a commercial license.
-   Until decided, keep the engine behind `src/lib/chess/engine.ts` and coach-only (already true).
-
-## Rules from now on
-
-- `npm run licenses:check` must pass (empty allowlist when the replacements are done).
-- Keep a notices page (`/about`) and a THIRD_PARTY_NOTICES file with the MIT and BSD notices.
+- `npm run licenses` regenerates `docs/product/dependency-licenses.md`, `THIRD_PARTY_NOTICES.md`, and the public copy at `public/THIRD_PARTY_NOTICES.md` from package metadata and license files.
+- `npm run licenses:check` must pass; only Stockfish may appear in the allowlist. Do not treat optional GPL-family packages as approved: they remain reported for review.
+- The About screen links to the published notices. Keep third-party artwork and dependency credits there.
 - Do not accept outside code contributions without a contributor agreement.
-- If the repository was ever public under the GPL, those older versions stay available to those who received them; new private code can be licensed as you choose only if you own it and it no longer depends on GPL parts. Ask the lawyer.
+- If the repository was ever public under the GPL, those older versions stay available to those who received them; ask counsel about future licensing.

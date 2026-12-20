@@ -55,6 +55,7 @@ import {
   normalizeLiveSnapshotPath,
   shouldResyncLiveState,
 } from "@/src/lib/live/state-sync";
+import { getPromotionChoices } from "@/src/lib/board/board-logic";
 
 interface LiveChapter {
   id: string;
@@ -165,11 +166,6 @@ export default function StudentLiveSessionPage({
   const requestSent = requestCooldownUntil > controlNow;
   const [actionFeedback, setActionFeedback] = useState("");
   const [controlHintDismissed, setControlHintDismissed] = useState(false);
-  const [studentPromotion, setStudentPromotion] = useState<{
-    from: Square;
-    to: Square;
-    choices: PieceSymbol[];
-  } | null>(null);
   const channelRef = useRef<
     ReturnType<typeof createStudentLiveSessionChannel> | null
   >(null);
@@ -179,7 +175,6 @@ export default function StudentLiveSessionPage({
     setSharing(false);
     pendingActionsRef.current.clear();
     writeControlRequestCooldown(sessionId, 0);
-    setStudentPromotion(null);
     if (authoritativeStateRef.current) {
       liveStateRef.current = {
         ...authoritativeStateRef.current,
@@ -207,7 +202,6 @@ export default function StudentLiveSessionPage({
           setSharing(false);
           writeControlRequestCooldown(sessionId, 0);
           pendingActionsRef.current.clear();
-          setStudentPromotion(null);
           if (authoritativeStateRef.current) {
             liveStateRef.current = {
               ...authoritativeStateRef.current,
@@ -244,7 +238,6 @@ export default function StudentLiveSessionPage({
         if (accepted.studentControl) {
           writeControlRequestCooldown(sessionId, 0);
         }
-        else setStudentPromotion(null);
         lastStateSyncAtRef.current = Date.now();
         if (!detachedRef.current) {
           setLocalChapterId(accepted.chapterId);
@@ -313,7 +306,6 @@ export default function StudentLiveSessionPage({
               pendingActionsRef.current.clear();
               writeControlRequestCooldown(sessionId, 0);
             }
-            if (!enabled) setStudentPromotion(null);
             if (pendingActionsRef.current.size > 0) {
               liveStateRef.current = {
                 ...[...pendingActionsRef.current.values()].at(-1)!,
@@ -501,6 +493,21 @@ export default function StudentLiveSessionPage({
           })),
         ]
       : [];
+  const liveAnnotationVisibility = followingState &&
+      liveState.annotationVisibility &&
+      liveState.annotationVisibility?.chapterId === liveState.chapterId &&
+      sameLivePath(liveState.annotationVisibility.path, liveState.path) &&
+      liveState.annotationVisibility.fen === boardFen
+    ? {
+        hidden: liveState.annotationVisibility.hidden,
+        visibleShapes: liveState.annotationVisibility.visibleShapes?.map((shape) => ({
+          orig: shape.orig as BoardShape["orig"],
+          ...(shape.dest ? { dest: shape.dest as BoardShape["dest"] } : {}),
+          brush: shape.brush,
+          by: shape.by,
+        })) ?? null,
+      }
+    : undefined;
   const moveSymbol = followingState
     ? liveState.badge?.symbol ?? null
     : getMoveQualitySymbol(currentNode?.nags);
@@ -633,19 +640,21 @@ export default function StudentLiveSessionPage({
   );
 
   const onStudentMove = useCallback(
-    (from: Square, to: Square) => {
+    (from: Square, to: Square, promotion?: PieceSymbol) => {
       const current = liveStateRef.current;
       if (!current || !canControl) return false;
-      const game = new Chess(current.fen);
-      const promotionChoices = game
-        .moves({ square: from, verbose: true })
-        .filter((move) => move.to === to && move.promotion)
-        .map((move) => move.promotion as PieceSymbol);
+      const promotionChoices = getPromotionChoices(current.fen, from, to);
       if (promotionChoices.length > 0) {
-        setStudentPromotion({ from, to, choices: promotionChoices });
+        if (!promotion || !promotionChoices.includes(promotion)) return false;
+      } else if (promotion) {
         return false;
       }
-      sendLiveAction({ kind: "move", from, to });
+      sendLiveAction({
+        kind: "move",
+        from,
+        to,
+        ...(promotion ? { promotion: promotion as "q" | "r" | "b" | "n" } : {}),
+      });
       return false;
     },
     [canControl, sendLiveAction],
@@ -904,6 +913,7 @@ export default function StudentLiveSessionPage({
                 }
                 moveAnnotation={isMoveQualitySymbol(moveSymbol) ? moveSymbol : null}
                 shapes={visibleShapes}
+                annotationVisibility={liveAnnotationVisibility}
                 drawing={canControl ? "save" : "temporary"}
                 positionKey={`${currentChapter?.id ?? ""}:${currentPath?.join(".") ?? "start"}:${followingState ? liveState?.fen : boardFen}`}
                 symbolsHostId="student-live-board-symbols"
@@ -914,32 +924,6 @@ export default function StudentLiveSessionPage({
                 showSymbols={false}
               />
             </div>
-            {studentPromotion && canControl && (
-              <div className="student-live-promotion" role="group" aria-label="Choose promotion piece">
-                <span>Promote pawn to</span>
-                {studentPromotion.choices.map((piece) => (
-                  <button
-                    key={piece}
-                    type="button"
-                    aria-label={`Promote to ${piece.toUpperCase()}`}
-                    onClick={() => {
-                      sendLiveAction({
-                        kind: "move",
-                        from: studentPromotion.from,
-                        to: studentPromotion.to,
-                        promotion: piece as "q" | "r" | "b" | "n",
-                      });
-                      setStudentPromotion(null);
-                    }}
-                  >
-                    {piece.toUpperCase()}
-                  </button>
-                ))}
-                <button type="button" onClick={() => setStudentPromotion(null)}>
-                  Cancel
-                </button>
-              </div>
-            )}
             {!sharing && (
               <div className="student-live-paused-overlay" role="status">
                 <p>Your coach paused sharing</p>
@@ -948,7 +932,7 @@ export default function StudentLiveSessionPage({
             )}
           </div>
           {tree && (
-            <nav className="student-live-board-navigation" aria-label="Move navigation">
+            <nav className="student-live-board-navigation lg:hidden" aria-label="Move navigation">
               <button
                 type="button"
                 aria-label="First move"
@@ -1190,6 +1174,7 @@ function getOptimisticStudentState(
       lastMove: node ? [node.from, node.to] : null,
       shapes: [],
       badge: null,
+      annotationVisibility: undefined,
       tempLine: [],
     };
   }
@@ -1207,6 +1192,7 @@ function getOptimisticStudentState(
       lastMove: [move.from, move.to],
       shapes: [],
       badge: null,
+      annotationVisibility: undefined,
       tempLine: [...state.tempLine, move.san],
     };
   } catch {
@@ -1268,4 +1254,10 @@ function subscribeToControlRequestCooldown(
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function sameLivePath(left: number[] | null, right: number[] | null): boolean {
+  return left === null || right === null
+    ? left === right
+    : left.length === right.length && left.every((part, index) => part === right[index]);
 }

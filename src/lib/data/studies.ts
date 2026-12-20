@@ -11,11 +11,12 @@ type Chapter = Tables<"chapters">;
 
 export interface StudyCard extends Pick<
   Study,
-  "id" | "title" | "category_id" | "updated_at"
+  "id" | "title" | "category_id" | "updated_at" | "kind" | "lesson_student_id"
 > {
   categoryName: string | null;
   chapterCount: number;
   studentCount: number;
+  studentName: string | null;
 }
 
 export interface StudyEditorData {
@@ -72,7 +73,7 @@ export async function getStudiesPageData(categoryId?: string | null) {
 
   let studiesQuery = supabase
     .from("studies")
-    .select("id,title,category_id,updated_at")
+    .select("id,title,category_id,updated_at,kind,lesson_student_id")
     .order("updated_at", { ascending: false });
 
   if (categoryId) studiesQuery = studiesQuery.eq("category_id", categoryId);
@@ -80,6 +81,24 @@ export async function getStudiesPageData(categoryId?: string | null) {
   const { data: studies, error: studiesError } = await studiesQuery;
   if (studiesError) {
     throw new Error(`Could not load studies: ${studiesError.message}`);
+  }
+
+  const lessonStudentIds = [
+    ...new Set(
+      studies
+        .filter((study) => study.kind === "lessons" && study.lesson_student_id)
+        .map((study) => study.lesson_student_id as string),
+    ),
+  ];
+  let lessonStudents: { id: string; full_name: string | null }[] = [];
+  if (lessonStudentIds.length > 0) {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id,full_name")
+      .in("id", lessonStudentIds)
+      .eq("role", "student");
+    if (error) throw new Error(`Could not load Lessons students: ${error.message}`);
+    lessonStudents = data;
   }
 
   const chapterCounts = new Map<string, number>();
@@ -120,6 +139,9 @@ export async function getStudiesPageData(categoryId?: string | null) {
   const categoriesById = new Map(
     categories.map((item) => [item.id, item.name]),
   );
+  const studentsById = new Map(
+    lessonStudents.map((student) => [student.id, student.full_name]),
+  );
   const cards: StudyCard[] = studies.map((study) => ({
     ...study,
     categoryName: study.category_id
@@ -127,6 +149,9 @@ export async function getStudiesPageData(categoryId?: string | null) {
       : null,
     chapterCount: chapterCounts.get(study.id) ?? 0,
     studentCount: assignmentCounts.get(study.id) ?? 0,
+    studentName: study.lesson_student_id
+      ? studentsById.get(study.lesson_student_id) ?? null
+      : null,
   }));
 
   return { categories, studies: cards };

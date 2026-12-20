@@ -7,6 +7,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useTransition,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,7 +28,10 @@ import {
 
 import { saveChapterEditorAction } from "@/src/lib/data/study-actions";
 import { saveSessionNoteAction } from "@/src/lib/data/session-actions";
-import { endLiveSession } from "@/src/lib/data/live-session-actions";
+import {
+  endLiveSession,
+  removeTaughtGameFromLessons,
+} from "@/src/lib/data/live-session-actions";
 import {
   useCoachLiveSession,
   type LiveSessionClientInfo,
@@ -58,8 +62,14 @@ import {
   mergeLiveShapesByOwner,
   sameLiveShape,
 } from "@/src/lib/live/student-control";
-import type { LiveStateInput, LiveStatePayload } from "@/src/lib/live/types";
+import type {
+  LiveAnnotationVisibility,
+  LiveStateInput,
+  LiveStatePayload,
+} from "@/src/lib/live/types";
 import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
+import Button from "@/src/components/ui/Button";
+import Dialog from "@/src/components/ui/Dialog";
 import type { Tables } from "@/src/types/database.types";
 import "./session-mode.css";
 
@@ -98,6 +108,10 @@ export default function SessionMode({
   const preserveInitialLiveStateRef = useRef(temporaryLiveState !== null);
   const temporaryLiveStateRef = useRef(temporaryLiveState);
   const [timerNow, setTimerNow] = useState(0);
+  const [lessonRemoval, setLessonRemoval] = useState<{ studentName: string } | null>(null);
+  const [lessonRemovalError, setLessonRemovalError] = useState("");
+  const [removalPending, startRemovalTransition] = useTransition();
+  const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
   const activeIndex = chapters.findIndex(
     (chapter) => chapter.id === activeChapterId,
   );
@@ -143,20 +157,27 @@ export default function SessionMode({
   const publishTemporaryLiveState = useCallback(
     (state: LiveStateInput) => {
       const current = temporaryLiveStateRef.current;
-      const nextState = current && current.fen === state.fen && state.shapes.length > 0
+      const nextState = current && current.fen === state.fen
         ? {
             ...state,
-            shapes: mergeLiveShapesByOwner(
-              current.shapes,
-              "coach",
-              state.shapes
-                .filter((shape) => shape.by === "coach")
-                .map(({ orig, dest, brush }) => ({
-                  orig,
-                  ...(dest ? { dest } : {}),
-                  brush,
-                })),
-            ),
+            ...(state.annotationVisibility === undefined && current.annotationVisibility
+              ? { annotationVisibility: current.annotationVisibility }
+              : {}),
+            ...(state.shapes.length > 0
+              ? {
+                  shapes: mergeLiveShapesByOwner(
+                    current.shapes,
+                    "coach",
+                    state.shapes
+                      .filter((shape) => shape.by === "coach")
+                      .map(({ orig, dest, brush }) => ({
+                        orig,
+                        ...(dest ? { dest } : {}),
+                        brush,
+                      })),
+                  ),
+                }
+              : {}),
           }
         : state;
       temporaryLiveStateRef.current = nextState;
@@ -188,7 +209,39 @@ export default function SessionMode({
       live.setError(result.error);
       return;
     }
+    if (result.lessonRemoval) {
+      setLessonRemovalError("");
+      setLessonRemoval(result.lessonRemoval);
+      return;
+    }
     router.push(`/studies/${studyId}`);
+  }
+
+  function keepGameInLessons() {
+    setLessonRemoval(null);
+    router.push(`/studies/${studyId}`);
+  }
+
+  function removeGameFromLessons() {
+    if (!liveSession) return;
+    setLessonRemovalError("");
+    startRemovalTransition(async () => {
+      try {
+        const result = await removeTaughtGameFromLessons(liveSession.id);
+        if (result.error) {
+          setLessonRemovalError(result.error);
+          return;
+        }
+        setLessonRemoval(null);
+        router.push(`/studies/${studyId}`);
+      } catch (cause) {
+        setLessonRemovalError(
+          cause instanceof Error
+            ? cause.message
+            : "Could not remove the game from Lessons.",
+        );
+      }
+    });
   }
 
   const studentPresence = live.presence.find((item) => item.role === "student");
@@ -381,6 +434,52 @@ export default function SessionMode({
           />
         </div>
       )}
+      <Dialog
+        open={lessonRemoval !== null}
+        onOpenChange={(open) => {
+          if (!open && lessonRemoval) keepGameInLessons();
+        }}
+        title="Update Lessons"
+        className="w-[min(94vw,480px)]"
+      >
+        {lessonRemoval && (
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-text-soft">
+              Remove this game from {lessonRemoval.studentName}&apos;s Lessons?
+            </p>
+            {demoMode && (
+              <p className="text-sm text-text-muted">
+                Removing games is disabled in demo mode.
+              </p>
+            )}
+            {lessonRemovalError && (
+              <p role="alert" className="text-sm text-text">
+                {lessonRemovalError}
+              </p>
+            )}
+            <div className="flex justify-end gap-3">
+              {!demoMode && (
+                <Button
+                  variant="danger"
+                  size="44"
+                  onClick={removeGameFromLessons}
+                  disabled={removalPending}
+                >
+                  {removalPending ? "Removing…" : "Remove"}
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="44"
+                onClick={keepGameInLessons}
+                disabled={removalPending}
+              >
+                Keep
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
     </main>
   );
 }
@@ -471,6 +570,10 @@ function SessionBoardContent({
   const [rootShapes, setRootShapes] = useState<BoardShape[]>(() =>
     getPgnRootShapes(initialTree),
   );
+  const [boardAnnotationVisibility, setBoardAnnotationVisibility] = useState<{
+    positionKey: string;
+    visibility: LiveAnnotationVisibility;
+  } | null>(null);
   const tree = state.tree;
   const currentPath = state.currentPath;
   const [orientation, setOrientation] = useState<"white" | "black">(
@@ -478,11 +581,6 @@ function SessionBoardContent({
   );
   const [engineEnabled, setEngineEnabled] = useState(false);
   const [evaluation, setEvaluation] = useState<EngineLine | null>(null);
-  const [promotion, setPromotion] = useState<{
-    from: Square;
-    to: Square;
-    choices: PieceSymbol[];
-  } | null>(null);
   const [savedRevision, setSavedRevision] = useState(0);
   const [saveState, setSaveState] = useState<
     "saved" | "saving" | "error" | "conflict"
@@ -492,6 +590,16 @@ function SessionBoardContent({
     currentPath === null ? null : getNodeForPath(tree, currentPath);
   const displayPath = temporaryLiveState ? temporaryLiveState.path : currentPath;
   const displayNode = displayPath === null ? null : getNodeForPath(tree, displayPath);
+  const staticBoardPositionKey = currentPath?.join(".") ?? "start";
+  const boardPositionKey = temporaryLiveState
+    ? `live:${temporaryLiveState.fen}`
+    : staticBoardPositionKey;
+  if (
+    boardAnnotationVisibility &&
+    boardAnnotationVisibility.positionKey !== staticBoardPositionKey
+  ) {
+    setBoardAnnotationVisibility(null);
+  }
   const liveState = useMemo<LiveStateInput>(() => {
     const quality = getMoveQualitySymbol(currentNode?.nags);
     const livePath = getLivePath(initialTree, tree, currentPath);
@@ -510,8 +618,21 @@ function SessionBoardContent({
           ? { square: currentNode.to, symbol: quality }
           : null,
       tempLine: livePath.tempLine,
+      ...(boardAnnotationVisibility?.positionKey === staticBoardPositionKey
+        ? { annotationVisibility: boardAnnotationVisibility.visibility }
+        : {}),
     };
-  }, [chapter.id, currentNode, currentPath, initialTree, orientation, rootShapes, tree]);
+  }, [
+    boardAnnotationVisibility,
+    chapter.id,
+    currentNode,
+    currentPath,
+    initialTree,
+    orientation,
+    rootShapes,
+    staticBoardPositionKey,
+    tree,
+  ]);
   const firstPath = useMemo<PgnPath | null>(
     () => (tree.moves.length > 0 ? [0] : null),
     [tree.moves.length],
@@ -537,6 +658,31 @@ function SessionBoardContent({
     }
     return destinations;
   }, [legalDests, temporaryLiveState]);
+  const handleAnnotationVisibilityChange = useCallback(
+    (visibility: { hidden: boolean; visibleShapes: BoardShape[] | null }) => {
+      const currentState = temporaryLiveState ?? liveState;
+      const annotationVisibility: LiveAnnotationVisibility = {
+        chapterId: currentState.chapterId,
+        path: currentState.path ? [...currentState.path] : null,
+        fen: currentState.fen,
+        hidden: visibility.hidden,
+        visibleShapes: visibility.visibleShapes?.map((shape) => ({
+          orig: shape.orig,
+          ...(shape.dest ? { dest: shape.dest } : {}),
+          brush: shape.brush ?? "green",
+          by: shape.by ?? "coach",
+        })) ?? null,
+      };
+      if (temporaryLiveState) {
+        if (onTemporaryLiveState) {
+          onTemporaryLiveState({ ...temporaryLiveState, annotationVisibility });
+        }
+        return;
+      }
+      setBoardAnnotationVisibility({ positionKey: boardPositionKey, visibility: annotationVisibility });
+    },
+    [boardPositionKey, liveState, onTemporaryLiveState, temporaryLiveState],
+  );
   const isDirty = state.revision !== savedRevision;
   const stateRef = useRef(state);
   const savedRevisionRef = useRef(0);
@@ -723,10 +869,10 @@ function SessionBoardContent({
           .moves({ square: from, verbose: true })
           .filter((move) => move.to === to && move.promotion)
           .map((move) => move.promotion as PieceSymbol);
-        if (promotionChoices.length > 0 && !promotionPiece) {
-          setPromotion({ from, to, choices: promotionChoices });
-          return false;
-        }
+        if (
+          promotionChoices.length > 0 &&
+          (!promotionPiece || !promotionChoices.includes(promotionPiece))
+        ) return false;
         try {
           const move = game.move({
             from,
@@ -739,9 +885,9 @@ function SessionBoardContent({
             lastMove: [move.from, move.to],
             shapes: [],
             badge: null,
+            annotationVisibility: undefined,
             tempLine: [...temporaryLiveState.tempLine, move.san],
           });
-          setPromotion(null);
           return true;
         } catch {
           return false;
@@ -754,10 +900,7 @@ function SessionBoardContent({
         to,
         promotionPiece,
       );
-      if (result.kind === "promotion") {
-        setPromotion({ from, to, choices: result.choices });
-        return false;
-      }
+      if (result.kind === "promotion") return false;
       if (result.kind === "unchanged") return false;
       dispatch({
         type: "play",
@@ -765,7 +908,6 @@ function SessionBoardContent({
         to,
         ...(promotionPiece ? { promotion: promotionPiece } : {}),
       });
-      setPromotion(null);
       setSaveError("");
       return true;
     },
@@ -872,12 +1014,13 @@ function SessionBoardContent({
               : !temporaryLiveState && saveState !== 'conflict' && (currentNode || onLiveState)
                 ? 'save'
                 : 'off'}
-            positionKey={temporaryLiveState ? `live:${temporaryLiveState.fen}` : currentPath?.join('.') ?? 'start'}
+            positionKey={boardPositionKey}
             symbolsHostId='board-symbol-tools'
             showSymbols={!temporaryLiveState && saveState !== 'conflict'}
             moveNags={displayNode?.nags ?? []}
             legalDests={boardLegalDests}
             onMove={applyMove}
+            onAnnotationVisibilityChange={onLiveState ? handleAnnotationVisibilityChange : undefined}
             onShapesChange={(shapes) => {
               if (temporaryLiveState && onTemporaryLiveState) {
                 const studentShapes = temporaryLiveState.shapes.filter(
@@ -912,25 +1055,6 @@ function SessionBoardContent({
             viewOnly={saveState === 'conflict'}
           />
         </BoardStage>
-        {promotion && (
-          <div
-            role='group'
-            aria-label='Choose promotion piece'
-            className='mt-3 flex justify-center gap-2'
-          >
-            {promotion.choices.map((piece) => (
-              <button
-                key={piece}
-                type='button'
-                aria-label={`Promote to ${piece.toUpperCase()}`}
-                onClick={() => applyMove(promotion.from, promotion.to, piece)}
-                className={sessionButton}
-              >
-                {piece.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        )}
         <div className='session-board-controls'>
           <div className='flex flex-wrap justify-center gap-3'>
             <nav

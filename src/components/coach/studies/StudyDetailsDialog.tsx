@@ -57,24 +57,26 @@ export function StudyDetailsDialog({
               className={`${inputClass} resize-y py-3`}
             />
           </label>
-          <label className="flex flex-col gap-2 text-[15px] text-text-soft">
-            Category
-            <select
-              required
-              name="categoryId"
-              defaultValue={study.category_id ?? ""}
-              className={inputClass}
-            >
-              <option value="" disabled>
-                Choose a category
-              </option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
+          {study.kind !== "lessons" && (
+            <label className="flex flex-col gap-2 text-[15px] text-text-soft">
+              Category
+              <select
+                required
+                name="categoryId"
+                defaultValue={study.category_id ?? ""}
+                className={inputClass}
+              >
+                <option value="" disabled>
+                  Choose a category
                 </option>
-              ))}
-            </select>
-          </label>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="flex justify-end gap-3">
             <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
               Cancel

@@ -30,6 +30,28 @@ test("validates and whitelists a coach board state", () => {
   assert.equal(result && "privateNotes" in result, false);
 });
 
+test("validates and preserves coach annotation visibility for the current position", () => {
+  const visibility = {
+    chapterId,
+    path: [0],
+    fen: state.fen,
+    hidden: true,
+    visibleShapes: [{ orig: "d2", dest: "d4", brush: "blue", by: "coach" }],
+  };
+
+  assert.deepEqual(
+    validateLiveState({ ...state, annotationVisibility: visibility }, chapterIds),
+    { ...state, annotationVisibility: visibility },
+  );
+  assert.equal(
+    validateLiveState({
+      ...state,
+      annotationVisibility: { ...visibility, visibleShapes: [{ orig: "e9", brush: "red" }] },
+    }, chapterIds),
+    null,
+  );
+});
+
 test("rejects malformed, oversized, and unknown-chapter states", () => {
   assert.equal(validateLiveState({ ...state, fen: "not a fen" }, chapterIds), null);
   assert.equal(validateLiveState({ ...state, shapes: [{ orig: "e2", brush: "script" }] }, chapterIds), null);

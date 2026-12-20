@@ -14,6 +14,11 @@ import {
 } from "@/src/components/board/annotation-shapes";
 
 import GamePlayerLabel from "@/src/components/coach/games/GamePlayerLabel";
+import TeachGameLiveDialog, {
+  type TeachLiveGame,
+} from "@/src/components/coach/games/TeachGameLiveDialog";
+import type { TeachLiveStudent } from "@/src/lib/data/games";
+import type { CoachLiveSessionSummary } from "@/src/lib/data/live-sessions";
 import {
   formatPgnClock,
   getClockSnapshotAtPath,
@@ -41,6 +46,8 @@ export default function GameSessionMode({
   eco,
   date,
   result,
+  students,
+  activeSession,
 }: {
   gameId: string;
   pgn: string;
@@ -53,6 +60,8 @@ export default function GameSessionMode({
   eco: string | null;
   date: string | null;
   result: string | null;
+  students: TeachLiveStudent[];
+  activeSession: CoachLiveSessionSummary | null;
 }) {
   const parsed = useMemo(() => parsePgn(pgn), [pgn]);
 
@@ -61,12 +70,6 @@ export default function GameSessionMode({
   const [orientation, setOrientation] = useState<"white" | "black">("white");
   const [engineEnabled, setEngineEnabled] = useState(false);
   const [evaluation, setEvaluation] = useState<EngineLine | null>(null);
-  const [promotion, setPromotion] = useState<{
-    from: Square;
-    to: Square;
-    choices: PieceSymbol[];
-  } | null>(null);
-
   const currentNode =
     currentPath && tree ? getNodeForPath(tree, currentPath) : null;
   const nextPath = useMemo(
@@ -109,16 +112,12 @@ export default function GameSessionMode({
         to,
         promotionPiece,
       );
-      if (result.kind === "promotion") {
-        setPromotion({ from, to, choices: result.choices });
-        return false;
-      }
+      if (result.kind === "promotion") return false;
       if (result.kind === "unchanged") return false;
       if (result.tree !== tree) {
         setTree(result.tree);
       }
       setCurrentPath(result.path);
-      setPromotion(null);
       return true;
     },
     [currentPath, tree],
@@ -189,6 +188,18 @@ export default function GameSessionMode({
           />
         </div>
         <div className='flex shrink-0 items-center gap-2'>
+          <TeachGameLiveDialog
+            game={{
+              id: gameId,
+              white,
+              black,
+              opening,
+              eco,
+              date,
+            } satisfies TeachLiveGame}
+            students={students}
+            activeSession={activeSession}
+          />
           <button
             type='button'
             aria-label={`Flip board. Current orientation: ${orientation}`}
@@ -261,27 +272,6 @@ export default function GameSessionMode({
                 clock={formatPgnClock(clocks.white)}
               />
             </div>
-            {promotion && (
-              <div
-                role='group'
-                aria-label='Choose promotion piece'
-                className='mt-3 flex justify-center gap-2'
-              >
-                {promotion.choices.map((piece) => (
-                  <button
-                    key={piece}
-                    type='button'
-                    aria-label={`Promote to ${piece.toUpperCase()}`}
-                    onClick={() =>
-                      applyMove(promotion.from, promotion.to, piece)
-                    }
-                    className={sessionButton}
-                  >
-                    {piece.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-            )}
             <div className='session-board-controls flex flex-wrap justify-center gap-3 lg:hidden'>
               <nav
                 aria-label='Move navigation'

@@ -197,6 +197,7 @@ export function processStudentAction(
         lastMove: position.lastMove,
         shapes: [],
         badge: null,
+        annotationVisibility: undefined,
         tempLine: [],
       },
     };
@@ -217,6 +218,7 @@ export function processStudentAction(
         lastMove: [move.from, move.to],
         shapes: [],
         badge: null,
+        annotationVisibility: undefined,
         tempLine: [...state.tempLine, move.san],
       },
     };

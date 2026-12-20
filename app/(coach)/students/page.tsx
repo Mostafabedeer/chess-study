@@ -92,6 +92,7 @@ export default async function StudentsPage({
                     title: study.title,
                     chapterId: study.chapterId,
                   }))}
+                students={data.students}
                 fixedStudentId={data.selectedStudent.id}
                 fixedStudentName={data.selectedStudent.full_name ?? undefined}
                 triggerLabel="Start session"
