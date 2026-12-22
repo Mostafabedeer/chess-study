@@ -50,6 +50,20 @@ export async function proxy(request: NextRequest) {
       .eq("id", user.id)
       .maybeSingle();
 
+    if (profile?.role === "student" && pathname === "/homework") {
+      const destination = request.nextUrl.clone();
+      destination.pathname = "/student-homework";
+      const rewrite = NextResponse.rewrite(destination, { request });
+      response.cookies.getAll().forEach((cookie) => rewrite.cookies.set(cookie));
+      return rewrite;
+    }
+
+    if (profile?.role === "student" && pathname === "/student-homework") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/homework";
+      return NextResponse.redirect(url);
+    }
+
     if (profile?.role === "student" && isCoachRoute(pathname)) {
       const url = request.nextUrl.clone();
       url.pathname = "/my-studies";

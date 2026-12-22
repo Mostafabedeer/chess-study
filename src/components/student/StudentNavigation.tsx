@@ -13,10 +13,12 @@ export default function StudentNavigation({
   name,
   studentId,
   demoMode,
+  homeworkCount = 0,
 }: {
   name: string;
   studentId: string;
   demoMode: boolean;
+  homeworkCount?: number;
 }) {
   const pathname = usePathname();
   const {
@@ -77,6 +79,7 @@ export default function StudentNavigation({
         role="student"
         name={name}
         demoMode={demoMode}
+        studentHomeworkCount={homeworkCount}
         liveActive={Boolean(session)}
         notificationsEnabled={notificationsEnabled}
         onEnableNotifications={enableNotifications}

@@ -35,6 +35,7 @@ export default async function NewExercisePage({
     <main className="exercise-editor-page">
       <Breadcrumbs items={[{ label: "Exercises", href: "/exercises" }, { label: "New exercise" }]} />
       <ExerciseEditor
+        key={JSON.stringify([fen, initialLines, source])}
         initialFen={fen}
         initialLines={initialLines}
         initialSource={source}

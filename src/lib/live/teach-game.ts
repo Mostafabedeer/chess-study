@@ -41,6 +41,25 @@ export interface TeachGameRepository {
   ): Promise<{ id?: string; error?: string }>;
 }
 
+export interface LessonPositionChapterInput {
+  studyId: string;
+  title: string;
+  pgn: string;
+  startFen: string;
+  orientation: "white" | "black";
+}
+
+export type TeachPositionRepository = Pick<
+  TeachGameRepository,
+  | "isStudent"
+  | "findLessonsStudy"
+  | "createLessonsStudy"
+  | "ensureAssignment"
+  | "startSession"
+> & {
+  createPositionChapter(input: LessonPositionChapterInput): Promise<LessonChapterRef>;
+};
+
 export async function startLiveFromGameWorkflow(
   input: {
     gameId: string;
@@ -106,8 +125,63 @@ export async function startLiveFromGameWorkflow(
   };
 }
 
+export async function startLiveFromPositionWorkflow(
+  input: {
+    coachId: string;
+    studentId: string;
+    title: string;
+    fen: string;
+    pgn: string;
+    orientation: "white" | "black";
+  },
+  repository: TeachPositionRepository,
+): Promise<{
+  sessionId?: string;
+  studyId?: string;
+  chapterId?: string;
+  error?: string;
+}> {
+  if (!input.title.trim()) return { error: "Enter a title for this position." };
+  if (input.orientation !== "white" && input.orientation !== "black") {
+    return { error: "Choose a valid board orientation." };
+  }
+  if (!(await repository.isStudent(input.studentId))) {
+    return { error: "Choose a valid student." };
+  }
+
+  const parsed = parsePgn(input.pgn);
+  if (!parsed.ok) return { error: `This position has invalid PGN: ${parsed.error}` };
+  if (parsed.tree.initialFen !== input.fen || parsed.tree.moves.length > 0) {
+    return { error: "The position chapter must start from this FEN and contain no moves." };
+  }
+
+  const study = await findOrCreateLessonsStudy(
+    repository,
+    input.coachId,
+    input.studentId,
+  );
+  await repository.ensureAssignment(study.id, input.studentId);
+  const chapter = await repository.createPositionChapter({
+    studyId: study.id,
+    title: input.title.trim(),
+    pgn: input.pgn,
+    startFen: input.fen,
+    orientation: input.orientation,
+  });
+  const session = await repository.startSession(
+    study.id,
+    input.studentId,
+    chapter.id,
+    true,
+  );
+  if (session.error) return { error: session.error };
+  if (!session.id) return { error: "Could not start the live session." };
+
+  return { sessionId: session.id, studyId: study.id, chapterId: chapter.id };
+}
+
 async function findOrCreateLessonsStudy(
-  repository: TeachGameRepository,
+  repository: Pick<TeachGameRepository, "findLessonsStudy" | "createLessonsStudy">,
   coachId: string,
   studentId: string,
 ): Promise<LessonsStudyRef> {

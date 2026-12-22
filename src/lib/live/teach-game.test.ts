@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 // @ts-expect-error Node's native type-stripping test runner imports source TypeScript directly.
-import { startLiveFromGameWorkflow, type LessonChapterInput, type TeachGameRepository } from "./teach-game.ts";
+import { startLiveFromGameWorkflow, startLiveFromPositionWorkflow, type LessonChapterInput, type LessonPositionChapterInput, type TeachGameRepository, type TeachPositionRepository } from "./teach-game.ts";
 
 const game = {
   white: "White Player",
@@ -50,6 +50,24 @@ function makeRepository(overrides: Partial<TeachGameRepository> = {}) {
   };
 
   return { repository, createdChapters, createdStudies, assignments, sessions };
+}
+
+function makePositionRepository(overrides: Partial<TeachPositionRepository> = {}) {
+  const fake = makeRepository();
+  const createdPositionChapters: LessonPositionChapterInput[] = [];
+  const repository: TeachPositionRepository = {
+    isStudent: fake.repository.isStudent,
+    findLessonsStudy: fake.repository.findLessonsStudy,
+    createLessonsStudy: fake.repository.createLessonsStudy,
+    ensureAssignment: fake.repository.ensureAssignment,
+    startSession: fake.repository.startSession,
+    createPositionChapter: async (chapter) => {
+      createdPositionChapters.push(chapter);
+      return { id: `position-chapter-${createdPositionChapters.length}` };
+    },
+    ...overrides,
+  };
+  return { ...fake, positionRepository: repository, createdPositionChapters };
 }
 
 const input = {
@@ -158,4 +176,69 @@ test("recovers from concurrent creation of a lessons study or source-game chapte
   assert.equal(result.chapterId, "chapter-1");
   assert.equal(fake.createdStudies.length, 1);
   assert.equal(fake.createdChapters.length, 1);
+});
+
+const positionFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const positionPgn = `[SetUp "1"]\n[FEN "${positionFen}"]\n\n*`;
+const positionInput = {
+  coachId: "coach-1",
+  studentId: "student-1",
+  title: "Custom position",
+  fen: positionFen,
+  pgn: positionPgn,
+  orientation: "black" as const,
+};
+
+test("starts a live position from a new Lessons chapter and keeps the chapter", async () => {
+  const fake = makePositionRepository();
+
+  const result = await startLiveFromPositionWorkflow(positionInput, fake.positionRepository);
+
+  assert.deepEqual(result, {
+    sessionId: "session-1",
+    studyId: "study-1",
+    chapterId: "position-chapter-1",
+  });
+  assert.equal(fake.createdStudies.length, 1);
+  assert.deepEqual(fake.assignments, ["study-1:student-1"]);
+  assert.deepEqual(fake.sessions, [{
+    studyId: "study-1",
+    studentId: "student-1",
+    chapterId: "position-chapter-1",
+    keep: true,
+  }]);
+  assert.deepEqual(fake.createdPositionChapters[0], {
+    studyId: "study-1",
+    title: "Custom position",
+    pgn: positionPgn,
+    startFen: positionFen,
+    orientation: "black",
+  });
+});
+
+test("rejects position PGN that starts from another FEN or contains moves", async () => {
+  const fake = makePositionRepository();
+
+  const mismatched = await startLiveFromPositionWorkflow(
+    { ...positionInput, fen: "8/8/8/8/8/8/8/8 w - - 0 1" },
+    fake.positionRepository,
+  );
+  const withMoves = await startLiveFromPositionWorkflow(
+    { ...positionInput, pgn: `${positionPgn.slice(0, -1)}1. e4 *` },
+    fake.positionRepository,
+  );
+
+  assert.match(mismatched.error ?? "", /must start from this FEN/);
+  assert.match(withMoves.error ?? "", /must start from this FEN/);
+  assert.equal(fake.createdStudies.length, 0);
+  assert.equal(fake.createdPositionChapters.length, 0);
+});
+
+test("position live setup rejects a non-student before creating Lessons", async () => {
+  const fake = makePositionRepository({ isStudent: async () => false });
+
+  const result = await startLiveFromPositionWorkflow(positionInput, fake.positionRepository);
+
+  assert.equal(result.error, "Choose a valid student.");
+  assert.equal(fake.createdStudies.length, 0);
 });

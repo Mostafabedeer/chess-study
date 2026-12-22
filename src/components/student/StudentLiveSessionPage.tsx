@@ -29,6 +29,7 @@ import {
   parsePgn,
   type PgnPath,
 } from "@/src/lib/chess/pgn";
+import { getMoveNavigationBoundary } from "@/src/lib/chess/keyboard-navigation";
 import { createStudentLiveSessionChannel } from "@/src/lib/live/channel";
 import {
   mergeLiveShapesByOwner,
@@ -712,6 +713,14 @@ export default function StudentLiveSessionPage({
       }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
 
+      const boundary = getMoveNavigationBoundary(event.key);
+      if (boundary) {
+        event.preventDefault();
+        if (boundary === "start") navigateToPath(null);
+        else if (lastPath) navigateToPath(lastPath);
+        return;
+      }
+
       switch (event.key) {
         case "ArrowLeft":
           event.preventDefault();
@@ -720,15 +729,6 @@ export default function StudentLiveSessionPage({
         case "ArrowRight":
           event.preventDefault();
           if (nextPath) navigateToPath(nextPath);
-          break;
-        case "Home":
-          event.preventDefault();
-          navigateToPath(null);
-          break;
-        case "End":
-          if (!lastPath) return;
-          event.preventDefault();
-          navigateToPath(lastPath);
           break;
       }
     };

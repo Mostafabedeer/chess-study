@@ -118,6 +118,66 @@ export function getExercisePosition(
   }
 }
 
+export function getExerciseStartingPosition(
+  fen: string,
+  lines: string[][],
+  startMoveIndex: number | null,
+): string | null {
+  if (startMoveIndex === null) return fen;
+  const firstLine = lines[0];
+  if (
+    !Number.isInteger(startMoveIndex) ||
+    startMoveIndex < 0 ||
+    !firstLine ||
+    firstLine.length <= startMoveIndex
+  ) {
+    return null;
+  }
+  return getExercisePosition(fen, firstLine.slice(0, startMoveIndex));
+}
+
+export function getExerciseStartingPoint(
+  fen: string,
+  lines: string[][],
+  lineIndex: number,
+  moveIndex: number,
+): { lines: string[][]; activeLineIndex: number; startMoveIndex: number } | null {
+  const selectedLine = lines[lineIndex];
+  if (!selectedLine || moveIndex < 0 || moveIndex >= selectedLine.length) return null;
+
+  const prefix = selectedLine.slice(0, moveIndex);
+  if (!getExercisePosition(fen, prefix)) return null;
+
+  const compatibleLines = lines
+    .map((line, index) => ({
+      index,
+      line,
+      matches: prefix.every((move, prefixIndex) => line[prefixIndex] === move),
+    }))
+    .filter(({ matches, line }) => matches && line.length > 0);
+  const activeLineIndex = compatibleLines.findIndex(({ index }) => index === lineIndex);
+
+  if (activeLineIndex < 0) return null;
+  return {
+    lines: compatibleLines.map(({ line }) => line),
+    activeLineIndex,
+    startMoveIndex: moveIndex,
+  };
+}
+
+export function isValidExerciseStartMoveIndex(
+  startMoveIndex: number | null,
+  lines: string[][],
+): boolean {
+  if (startMoveIndex === null) return true;
+  if (!Number.isInteger(startMoveIndex) || startMoveIndex < 0 || lines.length === 0) return false;
+  const firstLine = lines[0];
+  return lines.every((line) =>
+    line.length > startMoveIndex &&
+    line.slice(0, startMoveIndex).every((move, index) => move === firstLine[index]),
+  );
+}
+
 export function getUciMove(
   from: Square,
   to: Square,

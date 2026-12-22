@@ -8,6 +8,7 @@ import {
 } from "@/src/components/ui";
 import ActiveSessionBanner from "@/src/components/coach/ActiveSessionBanner";
 import SessionStartDialog from "@/src/components/coach/SessionStartDialog";
+import SiteFooter from "@/src/components/SiteFooter";
 import { getCoachDashboardPageData } from "@/src/lib/data/dashboard";
 import { getCoachActiveLiveSession } from "@/src/lib/data/live-sessions";
 
@@ -21,7 +22,8 @@ export default async function DashboardPage() {
   const latestQuestion = data.recentComments[0];
 
   return (
-    <PageContainer width="1100" className="coach-dashboard-page">
+    <>
+      <PageContainer width="1100" className="coach-dashboard-page">
       <PageHeader
         title="Good morning, Coach"
         subtitle="Your studies, students and questions in one place."
@@ -114,6 +116,33 @@ export default async function DashboardPage() {
         </ul>
       </Card>
 
+      <Card className="coach-dashboard-today">
+        <div className="coach-dashboard-today__heading">
+          <div>
+            <h2>Homework</h2>
+            <p>Keep track of work between lessons.</p>
+          </div>
+          <ButtonLink href="/homework/new" variant="secondary" size="44">New homework</ButtonLink>
+        </div>
+        <div className="coach-dashboard-homework__metrics">
+          <DashboardTile
+            label="Overdue"
+            count={data.homeworkSummary.overdue}
+            href="/homework?tab=active"
+          />
+          <DashboardTile
+            label="Due soon"
+            count={data.homeworkSummary.dueSoon}
+            href="/homework?tab=active"
+          />
+          <DashboardTile
+            label="Needs review"
+            count={data.homeworkSummary.needsReview}
+            href="/homework?tab=needs-review"
+          />
+        </div>
+      </Card>
+
       <div className="coach-dashboard-stats">
         <DashboardTile
           label='Studies'
@@ -169,7 +198,9 @@ export default async function DashboardPage() {
             <p className='coach-dashboard-comments__empty'>No new comments.</p>
           )}
       </Card>
-    </PageContainer>
+      </PageContainer>
+      <SiteFooter />
+    </>
   );
 }
 

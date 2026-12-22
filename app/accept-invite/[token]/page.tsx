@@ -29,7 +29,7 @@ export default async function AcceptInvitePage({
   return (
     <AuthShell
       title="Join your coach on ChessStudy"
-      subtitle="You were invited to view studies. Set a password to continue."
+      subtitle="You were invited to join a coach. Create an account or sign in with your existing student account."
     >
       {message ? (
         <div role="alert" className="auth-form__error">

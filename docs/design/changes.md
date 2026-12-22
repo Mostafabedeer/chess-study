@@ -9,6 +9,7 @@ Keep this list up to date. Add a line for every screen you change on purpose.
 | (example) Study editor | Moved the comment box above the move list | no           |
 | Coach dashboard        | Added an active-session resume banner and student-aware session start action | no |
 | Studies                | Added the active-session resume banner | no |
+| Study chapter management | Kept chapter controls aligned on phones, tightened row spacing and let full chapter titles wrap | no |
 | Manage categories      | Replaced arrow controls with accessible drag-and-drop ordering | no |
 | Student management     | Added live-session start/resume to the selected student panel | no |
 | Coach session mode     | Added live status, sharing and end controls around the existing board | no |

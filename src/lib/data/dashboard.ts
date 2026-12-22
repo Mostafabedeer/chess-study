@@ -1,5 +1,6 @@
 import "server-only";
 import { getCoachNewCommentCount, loadCoachStudentComments } from "@/src/lib/data/comments";
+import { getCoachHomeworkDashboardSummary } from "@/src/lib/data/homework";
 import { requireCoach } from "@/src/lib/data/studies";
 
 export async function getCoachDashboardPageData() {
@@ -11,6 +12,7 @@ export async function getCoachDashboardPageData() {
     { data: latestStudy, error: latestStudyError },
     comments,
     newCommentCount,
+    homeworkSummary,
   ] = await Promise.all([
     supabase.from("studies").select("id", { count: "exact", head: true }),
     supabase
@@ -26,6 +28,7 @@ export async function getCoachDashboardPageData() {
       .maybeSingle(),
     loadCoachStudentComments(supabase, user.id),
     getCoachNewCommentCount(supabase, user.id),
+    getCoachHomeworkDashboardSummary(supabase, user.id),
   ]);
 
   if (studiesError) {
@@ -106,6 +109,7 @@ export async function getCoachDashboardPageData() {
     studentCount: studentCount ?? 0,
     gamesCount: gamesCount ?? 0,
     newCommentCount,
+    homeworkSummary,
     recentComments: comments
       .filter((comment) => comment.reply === null)
       .slice(0, 5),

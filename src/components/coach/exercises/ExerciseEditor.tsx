@@ -2,7 +2,7 @@
 
 import { Chess, type PieceSymbol, type Square } from "chess.js";
 import { useId, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import Button, { ButtonLink } from "@/src/components/ui/Button";
 import Card from "@/src/components/ui/Card";
@@ -12,6 +12,8 @@ import PageHeader from "@/src/components/ui/PageHeader";
 import {
   getExercisePosition,
   getExerciseQuestion,
+  getExerciseStartingPosition,
+  getExerciseStartingPoint,
   getUciMove,
   isValidExerciseFen,
 } from "@/src/lib/chess/exercises";
@@ -43,20 +45,36 @@ export default function ExerciseEditor({
   initialSource,
 }: ExerciseEditorProps) {
   const router = useRouter();
-  const defaultFen = exercise?.fen ?? initialFen ?? new Chess().fen();
+  const pathname = usePathname();
+  const hasExternalFen = initialFen !== undefined;
+  const defaultFen = hasExternalFen ? initialFen! : exercise?.fen ?? initialFen ?? new Chess().fen();
+  const initialStartingFen = hasExternalFen
+    ? defaultFen
+    : getExerciseStartingPosition(
+        defaultFen,
+        solution?.lines ?? [],
+        exercise?.start_move_index ?? null,
+      ) ?? defaultFen;
   const id = useId().replace(/:/g, "");
   const [startFen, setStartFen] = useState(defaultFen);
   const [fenDraft, setFenDraft] = useState(defaultFen);
   const [showFenInput, setShowFenInput] = useState(false);
-  const [orientation, setOrientation] = useState<"white" | "black">("white");
-  const savedLines = solution?.lines ?? initialLines ?? [];
+  const [orientation, setOrientation] = useState<"white" | "black">(() =>
+    new Chess(initialStartingFen).turn() === "b" ? "black" : "white",
+  );
+  const savedLines = hasExternalFen ? initialLines ?? [] : solution?.lines ?? initialLines ?? [];
   const [lines, setLines] = useState<string[][]>(() =>
     savedLines.length ? savedLines.map((line) => [...line]) : [[]],
   );
   const [activeLineIndex, setActiveLineIndex] = useState(0);
-  const [cursor, setCursor] = useState(savedLines[0]?.length ?? 0);
+  const [cursor, setCursor] = useState(0);
   const [title, setTitle] = useState(exercise?.title ?? "");
-  const [question, setQuestion] = useState(exercise?.question ?? getExerciseQuestion(defaultFen));
+  const [question, setQuestion] = useState(() => {
+    const savedQuestion = exercise?.question;
+    return savedQuestion && savedQuestion !== getExerciseQuestion(defaultFen)
+      ? savedQuestion
+      : getExerciseQuestion(initialStartingFen);
+  });
   const [tags, setTags] = useState(exercise?.tags ?? []);
   const [tagDraft, setTagDraft] = useState("");
   const [difficulty, setDifficulty] = useState(exercise?.difficulty ?? 3);
@@ -64,6 +82,9 @@ export default function ExerciseEditor({
   const [explanation, setExplanation] = useState(solution?.explanation ?? "");
   const [acceptAnyCheckmate, setAcceptAnyCheckmate] = useState(
     solution?.accept_any_checkmate ?? false,
+  );
+  const [startMoveIndex, setStartMoveIndex] = useState<number | null>(
+    hasExternalFen ? null : exercise?.start_move_index ?? null,
   );
   const [source, setSource] = useState<ExerciseSource>(
     exercise?.source ?? initialSource ?? { type: "manual" },
@@ -83,6 +104,12 @@ export default function ExerciseEditor({
       return "w";
     }
   }, [startFen]);
+  const returnTo = exercise
+    ? `/exercises/${exercise.id}/edit`
+    : source.type === "study"
+      ? `/exercises/new?study=${encodeURIComponent(source.study_id ?? "")}&chapter=${encodeURIComponent(source.chapter_id ?? "")}`
+      : pathname || "/exercises/new";
+  const positionEditorHref = `/board-editor?fen=${encodeURIComponent(currentFen)}&returnTo=${encodeURIComponent(returnTo)}`;
 
   function movePiece(from: Square, to: Square, promotion?: PieceSymbol): boolean {
     let game: Chess;
@@ -101,6 +128,7 @@ export default function ExerciseEditor({
     const uci = getUciMove(from, to, promotion);
     const nextLine = [...activeLine.slice(0, cursor), uci];
     setLines((previous) => previous.map((line, index) => index === activeLineIndex ? nextLine : line));
+    if (startMoveIndex !== null && cursor < startMoveIndex) setStartMoveIndex(null);
     setCursor(nextLine.length);
     return true;
   }
@@ -114,26 +142,54 @@ export default function ExerciseEditor({
     if (question === getExerciseQuestion(startFen)) {
       setQuestion(getExerciseQuestion(nextFen));
     }
-    setStartFen(new Chess(nextFen).fen());
-    setFenDraft(new Chess(nextFen).fen());
+    const normalizedFen = new Chess(nextFen).fen();
+    setStartFen(normalizedFen);
+    setFenDraft(normalizedFen);
+    setOrientation(new Chess(normalizedFen).turn() === "b" ? "black" : "white");
     setSource({ type: "manual" });
     setLines([[]]);
+    setStartMoveIndex(null);
     setActiveLineIndex(0);
     setCursor(0);
     setSaveError("");
     setShowFenInput(false);
   }
 
+  function setStartingMove(lineIndex: number, moveIndex: number) {
+    const currentStartingFen = getExerciseStartingPosition(startFen, lines, startMoveIndex) ?? startFen;
+    const startingPoint = getExerciseStartingPoint(startFen, lines, lineIndex, moveIndex);
+    if (!startingPoint) return;
+
+    setLines(startingPoint.lines);
+    setActiveLineIndex(startingPoint.activeLineIndex);
+    setStartMoveIndex(startingPoint.startMoveIndex);
+    setCursor(startingPoint.startMoveIndex);
+    const checkpointFen = getExerciseStartingPosition(
+      startFen,
+      startingPoint.lines,
+      startingPoint.startMoveIndex,
+    );
+    if (checkpointFen) {
+      setOrientation(new Chess(checkpointFen).turn() === "b" ? "black" : "white");
+      if (question === getExerciseQuestion(currentStartingFen)) {
+        setQuestion(getExerciseQuestion(checkpointFen));
+      }
+    }
+    setSaveError("");
+  }
+
   function addLine() {
     setLines((previous) => [...previous, []]);
     setActiveLineIndex(lines.length);
     setCursor(0);
+    setStartMoveIndex(null);
   }
 
   function deleteLine(index: number) {
     if (lines.length <= 1) return;
     const nextLines = lines.filter((_, lineIndex) => lineIndex !== index);
     setLines(nextLines);
+    setStartMoveIndex(null);
     const nextActive = index === activeLineIndex
       ? Math.max(0, index - 1)
       : activeLineIndex > index
@@ -165,6 +221,7 @@ export default function ExerciseEditor({
       tags: [...tags, ...tagDraft.split(",")],
       difficulty,
       lines,
+      startMoveIndex,
       acceptAnyCheckmate,
       hint,
       explanation,
@@ -176,7 +233,7 @@ export default function ExerciseEditor({
         setSaveError(result.error);
         return;
       }
-      if (result.id) router.push(`/exercises/${result.id}/edit?saved=1`);
+      if (result.id) router.push("/exercises");
     } catch {
       setSaveError("Could not save this exercise. Please try again.");
     } finally {
@@ -194,6 +251,9 @@ export default function ExerciseEditor({
         <Button variant="secondary" size="40" onClick={() => setShowFenInput((open) => !open)}>
           Paste FEN
         </Button>
+        <ButtonLink href={positionEditorHref} variant="secondary" size="40">
+          Set up the position
+        </ButtonLink>
         <ButtonLink href="/studies" variant="secondary" size="40" title="Open a study and choose Make exercise from this position">
           From a study position
         </ButtonLink>
@@ -332,7 +392,7 @@ export default function ExerciseEditor({
               </Button>
             </div>
             <p className="exercise-help-text">
-              Play the correct moves on the board. The student’s moves are checked; the opponent’s reply is played automatically.
+              Choose “Start here” beside a move to keep the earlier line, pause students before that move, then continue solving from there.
             </p>
             <div className="exercise-line-tabs" role="tablist" aria-label="Solution lines">
               {lines.map((line, index) => (
@@ -360,10 +420,12 @@ export default function ExerciseEditor({
                 fen={startFen}
                 line={line}
                 active={activeLineIndex === index}
+                startMoveIndex={startMoveIndex}
                 onSelect={(moveIndex) => {
                   setActiveLineIndex(index);
                   setCursor(moveIndex + 1);
                 }}
+                onSetStartingMove={(moveIndex) => setStartingMove(index, moveIndex)}
                 onDelete={() => deleteLine(index)}
                 canDelete={lines.length > 1}
               />
@@ -408,12 +470,14 @@ export default function ExerciseEditor({
         className="exercise-preview-dialog"
       >
         <ExercisePreview
-          key={`${startFen}-${JSON.stringify(lines)}-${previewOpen}`}
+          key={`${startFen}-${JSON.stringify(lines)}-${startMoveIndex}-${previewOpen}`}
           fen={startFen}
+          orientation={orientation}
           question={question}
           lines={lines.filter((line) => line.length > 0)}
           acceptAnyCheckmate={acceptAnyCheckmate}
           explanation={explanation}
+          startMoveIndex={startMoveIndex}
         />
       </Dialog>
     </>
@@ -424,14 +488,18 @@ function SolutionLine({
   fen,
   line,
   active,
+  startMoveIndex,
   onSelect,
+  onSetStartingMove,
   onDelete,
   canDelete,
 }: {
   fen: string;
   line: string[];
   active: boolean;
+  startMoveIndex: number | null;
   onSelect: (moveIndex: number) => void;
+  onSetStartingMove: (moveIndex: number) => void;
   onDelete: () => void;
   canDelete: boolean;
 }) {
@@ -454,6 +522,15 @@ function SolutionLine({
               <button type="button" onClick={() => onSelect(index)} aria-label={`Select move ${move.san}`}>
                 {move.san}
               </button>
+              <button
+                type="button"
+                className={`exercise-move-start${startMoveIndex === index ? " is-selected" : ""}`}
+                onClick={() => onSetStartingMove(index)}
+                aria-label={`Make ${move.san} the starting move`}
+                aria-pressed={startMoveIndex === index}
+              >
+                Start here
+              </button>
             </li>
           ))}
         </ol>
@@ -471,18 +548,23 @@ function SolutionLine({
 
 function ExercisePreview({
   fen,
+  orientation,
   question,
   lines,
   acceptAnyCheckmate,
   explanation,
+  startMoveIndex,
 }: {
   fen: string;
+  orientation: "white" | "black";
   question: string;
   lines: string[][];
   acceptAnyCheckmate: boolean;
   explanation: string;
+  startMoveIndex: number | null;
 }) {
-  const [moves, setMoves] = useState<string[]>([]);
+  const initialMoves = startMoveIndex === null ? [] : lines[0]?.slice(0, startMoveIndex) ?? [];
+  const [moves, setMoves] = useState<string[]>(initialMoves);
   const [feedback, setFeedback] = useState("");
   const [solved, setSolved] = useState(false);
   const currentFen = getExercisePosition(fen, moves) ?? fen;
@@ -531,7 +613,7 @@ function ExercisePreview({
     <div className="exercise-preview">
       <p className="exercise-preview__question">{question}</p>
       <div className="exercise-preview__board">
-        <ChessBoard fen={currentFen} symbolsHostId={boardId} viewOnly={false} onMove={checkMove} />
+        <ChessBoard fen={currentFen} orientation={orientation} symbolsHostId={boardId} viewOnly={false} onMove={checkMove} />
       </div>
       <p role="status" className="exercise-preview__feedback">{feedback || "Make a move to test this exercise."}</p>
       {solved && explanation && (
@@ -545,7 +627,7 @@ function ExercisePreview({
           variant="secondary"
           size="40"
           onClick={() => {
-            setMoves([]);
+            setMoves(initialMoves);
             setFeedback("");
             setSolved(false);
           }}

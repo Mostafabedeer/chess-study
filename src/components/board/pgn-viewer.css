@@ -157,6 +157,41 @@
   max-width: none;
 }
 
+.pgn-editor-heading {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.pgn-editor-heading .board-page-breadcrumbs {
+  min-width: 0;
+  flex: 1 1 320px;
+  margin-bottom: 0;
+}
+
+.pgn-editor-heading__details {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: baseline;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.pgn-editor-heading__title {
+  max-width: min(48vw, 36rem);
+  overflow: hidden;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (min-width: 1024px) {
   .pgn-viewer-layout-with-context {
     grid-template-areas:
@@ -426,10 +461,7 @@
   }
 
   main.game-detail-page .pgn-viewer-layout-with-context .chess-board-frame,
-  main.game-detail-page
-    .pgn-viewer-layout-with-context
-    .pgn-viewer-board
-    > * {
+  main.game-detail-page .pgn-viewer-layout-with-context .pgn-viewer-board > * {
     max-width: none;
   }
 }
@@ -447,11 +479,11 @@
     display: grid;
     min-height: 0;
     flex: 1 1 auto;
-    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
   }
 
   .study-editor-page .pgn-editor-layout {
-    grid-row: 4;
+    grid-row: 5;
     height: 100%;
     min-height: 0;
     grid-template-areas: "board aside";
@@ -539,7 +571,7 @@
   main.game-detail-page {
     width: 100%;
     max-width: none;
-    height: 100%;
+    height: calc(100dvh - var(--spacing-app-nav-slot));
     min-height: 0;
     overflow: hidden;
     padding: 8px 16px;

@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
 import { Inter, Newsreader } from "next/font/google";
 import "./globals.css";
+import "./(coach)/exercises/exercises.css";
+import "./(coach)/homework/homework.css";
+import "./(student)/student.css";
+import "./(student)/student-homework.css";
+import "@/src/styles/board/chess-board.css";
+import "@/src/components/board/pgn-viewer.css";
+import "@/src/components/coach/session-mode.css";
+import "@/src/components/coach/analysis-board.css";
+import "@/src/components/coach/position-editor.css";
 import { switchDemoRoleAction } from "@/src/lib/auth/actions";
 
 const inter = Inter({

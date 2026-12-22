@@ -321,6 +321,7 @@ export type Database = {
           id: string
           question: string
           source: NonNullable<Json>
+          start_move_index: number | null
           tags: string[]
           title: string
           updated_at: string
@@ -334,6 +335,7 @@ export type Database = {
           id?: string
           question: string
           source?: NonNullable<Json>
+          start_move_index?: number | null
           tags?: string[]
           title: string
           updated_at?: string
@@ -346,6 +348,7 @@ export type Database = {
           id?: string
           question?: string
           source?: NonNullable<Json>
+          start_move_index?: number | null
           tags?: string[]
           title?: string
           updated_at?: string
@@ -439,6 +442,7 @@ export type Database = {
           completed_at: string | null
           created_at: string
           homework_id: string
+          last_reminded_at: string | null
           reviewed_at: string | null
           started_at: string | null
           status: string
@@ -451,6 +455,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           homework_id: string
+          last_reminded_at?: string | null
           reviewed_at?: string | null
           started_at?: string | null
           status?: string
@@ -462,6 +467,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           homework_id?: string
+          last_reminded_at?: string | null
           reviewed_at?: string | null
           started_at?: string | null
           status?: string
@@ -519,6 +525,37 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "homework_assignees"
             referencedColumns: ["homework_id", "student_id"]
+          },
+        ]
+      }
+      homework_draft_students: {
+        Row: {
+          homework_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          homework_id: string
+          student_id: string
+        }
+        Update: {
+          homework_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_draft_students_homework_id_fkey"
+            columns: ["homework_id"]
+            isOneToOne: false
+            referencedRelation: "homeworks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_draft_students_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -581,8 +618,11 @@ export type Database = {
           coach_id: string
           created_at: string
           due_at: string | null
+          due_timezone: string
           id: string
           instructions: string
+          is_draft: boolean
+          last_reminded_at: string | null
           title: string
           updated_at: string
         }
@@ -592,8 +632,11 @@ export type Database = {
           coach_id: string
           created_at?: string
           due_at?: string | null
+          due_timezone?: string
           id?: string
           instructions?: string
+          is_draft?: boolean
+          last_reminded_at?: string | null
           title: string
           updated_at?: string
         }
@@ -602,8 +645,11 @@ export type Database = {
           coach_id?: string
           created_at?: string
           due_at?: string | null
+          due_timezone?: string
           id?: string
           instructions?: string
+          is_draft?: boolean
+          last_reminded_at?: string | null
           title?: string
           updated_at?: string
         }
@@ -885,6 +931,25 @@ export type Database = {
         Returns: boolean
       }
       finish_homework: { Args: { p_homework_id: string }; Returns: Json }
+      get_homework_chapter_for_student: {
+        Args: { p_homework_id: string; p_item_id: string }
+        Returns: {
+          chapter_id: string
+          chapter_title: string
+          orientation: string
+          pgn: string
+          study_id: string
+          study_title: string
+        }[]
+      }
+      get_student_exercise_hint: {
+        Args: { p_homework_id: string; p_item_id: string }
+        Returns: string
+      }
+      get_student_exercise_start_moves: {
+        Args: { p_homework_id: string }
+        Returns: Json
+      }
       give_up_exercise: {
         Args: { p_homework_id: string; p_item_id: string }
         Returns: Json
@@ -893,18 +958,61 @@ export type Database = {
       is_assigned: { Args: { p_study: string }; Returns: boolean }
       is_coach: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_demo: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_homework_assigned: {
+        Args: { p_homework_id: string }
+        Returns: boolean
+      }
+      is_homework_owner: { Args: { p_homework_id: string }; Returns: boolean }
+      is_homework_student: { Args: { p_student_id: string }; Returns: boolean }
       is_live_participant: { Args: { p_topic: string }; Returns: boolean }
       is_student_comment_thread: {
         Args: { p_comment: string }
         Returns: boolean
       }
+      list_coach_homework_students: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          id: string
+        }[]
+      }
       mark_chapter_reviewed: {
         Args: { p_homework_id: string; p_item_id: string }
         Returns: Json
       }
+      mark_homework_reviewed: {
+        Args: {
+          p_feedback: string
+          p_homework_id: string
+          p_student_id: string
+        }
+        Returns: Json
+      }
       mark_study_viewed: { Args: { p_study: string }; Returns: undefined }
+      record_homework_reminder: {
+        Args: { p_homework_id: string; p_student_id?: string | null }
+        Returns: Json
+      }
+      record_homework_visible_time: {
+        Args: { p_homework_id: string; p_item_id: string; p_seconds: number }
+        Returns: Json
+      }
       request_exercise_hint: {
         Args: { p_homework_id: string; p_item_id: string }
+        Returns: Json
+      }
+      save_coach_homework: {
+        Args: {
+          p_assign: boolean
+          p_confirm_remove_attempted?: boolean
+          p_due_at: string | null
+          p_due_timezone: string
+          p_homework_id: string | null
+          p_instructions: string
+          p_item_specs: Json
+          p_student_ids: string[]
+          p_title: string
+        }
         Returns: Json
       }
       set_study_assignments: {

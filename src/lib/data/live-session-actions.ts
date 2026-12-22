@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireCoach, isUuid } from "@/src/lib/data/studies";
+import { requireCoach, isUuid, isValidOrientation } from "@/src/lib/data/studies";
 import type {
   LiveSharingPausedPayload,
   LiveStateEventPayload,
@@ -16,8 +16,14 @@ import {
 } from "@/src/lib/live/lesson-cleanup";
 import {
   startLiveFromGameWorkflow,
+  startLiveFromPositionWorkflow,
   type LessonChapterInput,
+  type LessonPositionChapterInput,
 } from "@/src/lib/live/teach-game";
+import {
+  createPositionPgn,
+  validatePositionFen,
+} from "@/src/lib/chess/position";
 
 export async function startLiveSession(
   studyId: string,
@@ -235,6 +241,124 @@ export async function startLiveFromGame(
   }
 
   revalidatePath("/games");
+  revalidatePath("/studies");
+  revalidatePath("/my-studies");
+  return {
+    sessionId: result.sessionId,
+    url: getLiveSessionHref({
+      id: result.sessionId,
+      studyId: result.studyId,
+      studentId,
+      chapterId: result.chapterId,
+    }),
+  };
+}
+
+export async function startLiveFromPosition(
+  fen: string,
+  orientation: string,
+  studentId: string,
+): Promise<{ sessionId?: string; url?: string; error?: string }> {
+  const { supabase, user } = await requireCoach();
+  if (
+    typeof fen !== "string" ||
+    typeof studentId !== "string" ||
+    !isUuid(studentId) ||
+    !isValidOrientation(orientation)
+  ) {
+    return { error: "Choose a valid position, board orientation and student." };
+  }
+  const positionErrors = validatePositionFen(fen);
+  if (positionErrors.length) {
+    return { error: `This position cannot be taught: ${positionErrors.join(" ")}` };
+  }
+
+  const result = await startLiveFromPositionWorkflow(
+    {
+      coachId: user.id,
+      studentId,
+      title: "Position lesson",
+      fen,
+      pgn: createPositionPgn(fen),
+      orientation,
+    },
+    {
+      isStudent: async (requestedStudentId) => {
+        const { data: student, error } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("id", requestedStudentId)
+          .eq("role", "student")
+          .maybeSingle();
+        if (error) throw new Error(`Could not verify the student: ${error.message}`);
+        return Boolean(student);
+      },
+      findLessonsStudy: async (coachId, requestedStudentId) => {
+        const { data: study, error } = await supabase
+          .from("studies")
+          .select("id")
+          .eq("owner_id", coachId)
+          .eq("kind", "lessons")
+          .eq("lesson_student_id", requestedStudentId)
+          .maybeSingle();
+        if (error) throw new Error(`Could not load the student's Lessons: ${error.message}`);
+        return study;
+      },
+      createLessonsStudy: async (coachId, requestedStudentId) => {
+        const { data: study, error } = await supabase
+          .from("studies")
+          .insert({
+            owner_id: coachId,
+            title: "Live lessons",
+            kind: "lessons",
+            lesson_student_id: requestedStudentId,
+            category_id: null,
+            is_published: true,
+          })
+          .select("id")
+          .single();
+        if (error) throw error;
+        return study;
+      },
+      ensureAssignment: async (studyId, requestedStudentId) => {
+        const { error } = await supabase.from("assignments").upsert(
+          { study_id: studyId, student_id: requestedStudentId },
+          { onConflict: "study_id,student_id", ignoreDuplicates: true },
+        );
+        if (error) throw new Error(`Could not assign Lessons to the student: ${error.message}`);
+      },
+      createPositionChapter: async (chapter: LessonPositionChapterInput) => {
+        const { data: lastChapter, error: listError } = await supabase
+          .from("chapters")
+          .select("position")
+          .eq("study_id", chapter.studyId)
+          .order("position", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (listError) throw new Error(`Could not load Lessons chapters: ${listError.message}`);
+        const { data: created, error } = await supabase
+          .from("chapters")
+          .insert({
+            study_id: chapter.studyId,
+            title: chapter.title,
+            position: (lastChapter?.position ?? -1) + 1,
+            pgn: chapter.pgn,
+            start_fen: chapter.startFen,
+            orientation: chapter.orientation,
+          })
+          .select("id")
+          .single();
+        if (error) throw error;
+        return created;
+      },
+      startSession: (studyId, requestedStudentId, chapterId, keep) =>
+        startLiveSession(studyId, requestedStudentId, chapterId, keep),
+    },
+  );
+  if (result.error || !result.sessionId || !result.studyId || !result.chapterId) {
+    return { error: result.error ?? "Could not start the live session." };
+  }
+
   revalidatePath("/studies");
   revalidatePath("/my-studies");
   return {

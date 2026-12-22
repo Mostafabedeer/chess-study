@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
 import Dialog from "@/src/components/ui/Dialog";
-import Button from "@/src/components/ui/Button";
+import Button, { ButtonLink } from "@/src/components/ui/Button";
 import { InlineError } from "@/src/components/coach/studies/StudiesDialogs";
 import {
   createChapterAction,
@@ -10,14 +11,35 @@ import {
   updateChapterPgnAction,
 } from "@/src/lib/data/study-actions";
 import type { ActionState } from "@/src/lib/data/types";
+import { STARTING_POSITION_FEN } from "@/src/lib/chess/position";
 
 const initialState: ActionState | null = null;
 const MAX_FILE_BYTES = 1_048_576;
 
-export function AddChapterDialog({ studyId }: { studyId: string }) {
-  const [open, setOpen] = useState(false);
+export function AddChapterDialog({
+  studyId,
+  initialFen = "",
+  initialOrientation = "white",
+  openOnLoad = false,
+}: {
+  studyId: string;
+  initialFen?: string;
+  initialOrientation?: "white" | "black";
+  openOnLoad?: boolean;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(openOnLoad);
+  const fen = initialFen;
+  const [orientation, setOrientation] = useState<"white" | "black">(initialOrientation);
   const action = createChapterAction.bind(null, studyId);
   const [state, formAction, pending] = useActionState(action, initialState);
+  const returnTo = `/studies/${studyId}?addChapter=1&orientation=${orientation}`;
+  const positionEditorHref = `/board-editor?fen=${encodeURIComponent(fen || STARTING_POSITION_FEN)}&returnTo=${encodeURIComponent(returnTo)}`;
+
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (!nextOpen && openOnLoad) router.replace(`/studies/${studyId}`);
+  }
 
   return (
     <>
@@ -29,9 +51,10 @@ export function AddChapterDialog({ studyId }: { studyId: string }) {
       >
         Add chapter
       </Button>
-      <Dialog open={open} onOpenChange={setOpen} title="Add chapter">
+      <Dialog open={open} onOpenChange={handleOpenChange} title="Add chapter">
         <form action={formAction} className="flex flex-col gap-5">
           {state?.error && <InlineError>{state.error}</InlineError>}
+          <input type="hidden" name="fen" value={fen} />
           <label className="flex flex-col gap-2 text-[15px] text-text-soft">
             Title
             <input
@@ -55,13 +78,21 @@ export function AddChapterDialog({ studyId }: { studyId: string }) {
           </label>
           <label className="flex flex-col gap-2 text-[15px] text-text-soft">
             Board orientation
-            <select name="orientation" defaultValue="white" className={inputClass}>
+            <select
+              name="orientation"
+              value={orientation}
+              onChange={(event) => setOrientation(event.target.value as "white" | "black")}
+              className={inputClass}
+            >
               <option value="white">White at bottom</option>
               <option value="black">Black at bottom</option>
             </select>
           </label>
+          <ButtonLink href={positionEditorHref} variant="secondary" size="44">
+            From a position (board editor)
+          </ButtonLink>
           <div className="flex justify-end gap-3">
-            <Button type="button" variant="secondary" size="44" onClick={() => setOpen(false)}>
+            <Button type="button" variant="secondary" size="44" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" size="44" disabled={pending}>

@@ -10,7 +10,6 @@ import {
   getPgnNodeShapes,
   getPgnRootShapes,
 } from "@/src/components/board/annotation-shapes";
-import "./pgn-viewer.css";
 import {
   getMainLine,
   getNextPath,
@@ -23,6 +22,7 @@ import {
 } from "@/src/lib/chess/pgn";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
+import { getMoveNavigationBoundary } from "@/src/lib/chess/keyboard-navigation";
 
 export interface PgnViewerProps {
   pgn: string;
@@ -173,24 +173,6 @@ function PgnViewerContent({
     setCurrentPath(getPreviousPath(tree, currentPath));
   }, [currentPath, tree]);
 
-  const moveToVariation = useCallback(
-    (direction: "up" | "down") => {
-      if (currentPath === null) return;
-      const node = getNodeForPath(tree, currentPath);
-      if (!node) return;
-
-      if (direction === "down" && node.variations.length > 0) {
-        setCurrentPath([...currentPath, 0, 0]);
-      } else if (direction === "up" && currentPath.length >= 3) {
-        setCurrentPath([
-          ...currentPath.slice(0, -3),
-          currentPath[currentPath.length - 3],
-        ]);
-      }
-    },
-    [currentPath, tree],
-  );
-
   useEffect(() => {
     onMoveSelected?.(selectedNode, currentPath);
   }, [currentPath, onMoveSelected, selectedNode]);
@@ -198,12 +180,22 @@ function PgnViewerContent({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        target.closest(
-          "button, input, textarea, select, [contenteditable=true]",
-        )
-      ) {
+      const boundary = getMoveNavigationBoundary(event.key);
+      if (target instanceof HTMLElement) {
+        if (target.closest("input, textarea, select, [contenteditable=true]")) {
+          return;
+        }
+        if (target.closest("button") && !boundary) return;
+      }
+      if (boundary) {
+        event.preventDefault();
+        setCurrentPath(
+          boundary === "start"
+            ? null
+            : tree.moves.length > 0
+              ? [tree.moves.length - 1]
+              : null,
+        );
         return;
       }
 
@@ -216,20 +208,12 @@ function PgnViewerContent({
           event.preventDefault();
           moveNext();
           break;
-        case "ArrowUp":
-          event.preventDefault();
-          moveToVariation("up");
-          break;
-        case "ArrowDown":
-          event.preventDefault();
-          moveToVariation("down");
-          break;
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [moveNext, movePrevious, moveToVariation]);
+  }, [moveNext, movePrevious, tree]);
 
   return (
     <div

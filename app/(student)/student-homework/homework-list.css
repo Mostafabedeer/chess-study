@@ -1,0 +1,146 @@
+.student-homework-page {
+  min-height: calc(100dvh - var(--spacing-app-nav-slot));
+  padding-block: 28px 56px;
+}
+
+.student-homework-section {
+  margin-top: 32px;
+}
+
+.student-homework-section__heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.student-homework-section__heading h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 1.65rem;
+  font-weight: 500;
+}
+
+.student-homework-section__heading > span {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.student-homework-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1118px;
+}
+
+.student-homework-card {
+  display: flex;
+  min-width: 0;
+  min-height: 150px;
+  flex-direction: column;
+  padding: 20px;
+  background: var(--color-card);
+}
+
+.student-homework-card--due {
+  border-color: var(--category-tactics-text);
+}
+
+.student-homework-card__topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.student-homework-status--new {
+  border: 1px solid var(--move-quality-good);
+  background: var(--color-card-2);
+  color: var(--move-quality-good);
+}
+
+.student-homework-status--active {
+  color: var(--color-text-soft);
+}
+
+.student-homework-status--overdue {
+  border: 1px solid var(--category-tactics-text);
+  background: var(--color-error-bg);
+  color: var(--category-tactics-text);
+}
+
+.student-homework-status--complete {
+  border: 1px solid var(--color-border);
+  background: var(--color-card-2);
+  color: var(--move-quality-good);
+}
+
+.student-homework-card__title {
+  margin: 18px 0 6px;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 1.45rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.student-homework-card__title a {
+  text-decoration: none;
+}
+
+.student-homework-card__title a:hover {
+  color: var(--color-accent);
+}
+
+.student-homework-card__title a:focus-visible,
+.student-homework-card__action:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.student-homework-card__meta,
+.student-homework-card__due,
+.student-homework-card__score,
+.student-homework-muted {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.student-homework-card__meta,
+.student-homework-card__due {
+  margin: 0;
+}
+
+.student-homework-card__due {
+  margin-top: 8px;
+}
+
+.student-homework-card__score {
+  margin: 12px 0 0;
+}
+
+.student-homework-card__score strong {
+  margin-left: 5px;
+  color: var(--color-text);
+}
+
+.student-homework-card__action {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.student-homework-muted {
+  margin: 0;
+}
+
+@media (max-width: 639px) {
+  .student-homework-page {
+    padding-block: 20px 36px;
+  }
+
+  .student-homework-card {
+    padding: 16px;
+  }
+}

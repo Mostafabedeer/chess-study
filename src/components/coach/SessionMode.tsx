@@ -45,6 +45,7 @@ import {
   type PgnPath,
   type PgnTree,
 } from "@/src/lib/chess/pgn";
+import { getMoveNavigationBoundary } from "@/src/lib/chess/keyboard-navigation";
 import {
   createStudyEditorState,
   getLegalDestinations,
@@ -71,7 +72,6 @@ import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
 import Button from "@/src/components/ui/Button";
 import Dialog from "@/src/components/ui/Dialog";
 import type { Tables } from "@/src/types/database.types";
-import "./session-mode.css";
 
 type Chapter = Pick<
   Tables<"chapters">,
@@ -789,43 +789,6 @@ function SessionBoardContent({
     if (next) dispatch({ type: "select", path: next });
   }, [displayPath, dispatch, firstPath, tree]);
 
-  const moveVariation = useCallback(
-    (direction: "up" | "down") => {
-      if (!displayPath || !displayNode) return;
-      if (displayPath.length >= 3) {
-        const linePath = displayPath.slice(0, -1);
-        const parentLinePath = linePath.slice(0, -2);
-        const anchorIndex = linePath[linePath.length - 2];
-        const variationIndex = linePath[linePath.length - 1];
-        const anchor = getNodeForPath(tree, [...parentLinePath, anchorIndex]);
-        const siblingIndex = variationIndex + (direction === "up" ? -1 : 1);
-        const sibling = anchor?.variations[siblingIndex];
-        if (sibling) {
-          dispatch({
-            type: "select",
-            path: [
-              ...parentLinePath,
-              anchorIndex,
-              siblingIndex,
-              Math.min(displayPath[displayPath.length - 1], sibling.length - 1),
-            ],
-          });
-          return;
-        }
-        if (direction === "up") {
-          dispatch({
-            type: "select",
-            path: [...parentLinePath, anchorIndex],
-          });
-          return;
-        }
-      }
-      if (direction === "down" && displayNode.variations.length > 0) {
-        dispatch({ type: "select", path: [...displayPath, 0, 0] });
-      }
-    },
-    [displayNode, displayPath, dispatch, tree],
-  );
 
   const addTemporaryLineToChapter = useCallback(() => {
     if (
@@ -930,6 +893,13 @@ function SessionBoardContent({
         }
         return;
       }
+      const boundary = getMoveNavigationBoundary(event.key);
+      if (boundary) {
+        event.preventDefault();
+        if (boundary === "start") dispatch({ type: "select", path: null });
+        else if (lastPath) dispatch({ type: "select", path: lastPath });
+        return;
+      }
       switch (event.key) {
         case "ArrowLeft":
           event.preventDefault();
@@ -938,22 +908,6 @@ function SessionBoardContent({
         case "ArrowRight":
           event.preventDefault();
           moveNext();
-          break;
-        case "ArrowUp":
-          event.preventDefault();
-          moveVariation("up");
-          break;
-        case "ArrowDown":
-          event.preventDefault();
-          moveVariation("down");
-          break;
-        case "Home":
-          event.preventDefault();
-          dispatch({ type: "select", path: null });
-          break;
-        case "End":
-          event.preventDefault();
-          if (lastPath) dispatch({ type: "select", path: lastPath });
           break;
         case "e":
         case "E":
@@ -971,7 +925,7 @@ function SessionBoardContent({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [dispatch, lastPath, moveNext, movePrevious, moveVariation, saveState]);
+  }, [dispatch, lastPath, moveNext, movePrevious, saveState]);
 
   return (
     <div className='session-board-layout'>

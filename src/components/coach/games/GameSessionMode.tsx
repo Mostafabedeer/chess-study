@@ -28,11 +28,11 @@ import {
   parsePgn,
   type PgnPath,
 } from "@/src/lib/chess/pgn";
+import { getMoveNavigationBoundary } from "@/src/lib/chess/keyboard-navigation";
 import { getLegalDestinations, playEditorMove } from "@/src/lib/chess/editor";
 import { getMoveQualitySymbol } from "@/src/lib/chess/annotations";
 import type { EngineLine } from "@/src/lib/chess/engine";
 import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
-import "./../session-mode.css";
 
 export default function GameSessionMode({
   gameId,
@@ -126,12 +126,14 @@ export default function GameSessionMode({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        target.closest(
-          "button, input, textarea, select, [contenteditable=true]",
-        )
-      ) {
+      const boundary = getMoveNavigationBoundary(event.key);
+      if (target instanceof HTMLElement) {
+        if (target.closest("input, textarea, select, [contenteditable=true]")) return;
+        if (target.closest("button") && !boundary) return;
+      }
+      if (boundary) {
+        event.preventDefault();
+        setCurrentPath(boundary === "start" ? null : lastPath);
         return;
       }
       if (event.key === "ArrowLeft") {
@@ -140,12 +142,6 @@ export default function GameSessionMode({
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
         moveNext();
-      } else if (event.key === "Home") {
-        event.preventDefault();
-        setCurrentPath(null);
-      } else if (event.key === "End" && lastPath) {
-        event.preventDefault();
-        setCurrentPath(lastPath);
       } else if (event.key.toLowerCase() === "f") {
         event.preventDefault();
         setOrientation((current) => (current === "white" ? "black" : "white"));

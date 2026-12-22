@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Chess } from "chess.js";
 import ChessBoard from "@/src/components/board/ChessBoard";
 import ExerciseDeleteButton from "@/src/components/coach/exercises/ExerciseDeleteButton";
 import {
@@ -109,7 +110,8 @@ function ExerciseCard({
       >
         <div className="exercise-card__board">
           <ChessBoard
-            fen={exercise.fen}
+            fen={exercise.previewFen}
+            orientation={new Chess(exercise.previewFen).turn() === "b" ? "black" : "white"}
             symbolsHostId={`exercise-library-board-${exercise.id}`}
             viewOnly
             showCoordinates

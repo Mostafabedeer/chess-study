@@ -8,6 +8,7 @@ export type MobileNavigationLink = {
   label: string;
   href: string;
   badgeCount?: number;
+  badgeDescription?: string;
   group?: string;
 };
 
@@ -117,7 +118,7 @@ export default function MobileNavigationMenu({
                     aria-current={active ? "page" : undefined}
                     aria-label={
                       link.badgeCount
-                        ? `${link.label}, ${link.badgeCount} new`
+                        ? `${link.label}, ${link.badgeCount} ${link.badgeDescription ?? "new"}`
                         : undefined
                     }
                     onClick={() => setOpen(false)}

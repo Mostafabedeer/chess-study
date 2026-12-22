@@ -79,6 +79,12 @@
   touch-action: none;
 }
 
+@media (any-pointer: coarse) {
+  .exercise-editor-board .chess-board {
+    touch-action: pan-y;
+  }
+}
+
 .chess-board-coordinates {
   position: absolute;
   inset: 0;

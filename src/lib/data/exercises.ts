@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getExerciseStartingPosition } from "@/src/lib/chess/exercises";
 import { requireCoach, isUuid } from "@/src/lib/data/studies";
 import type { ExerciseDbClient } from "@/src/lib/data/exercise-db";
 
@@ -11,6 +12,7 @@ export interface ExerciseRow {
   question: string;
   tags: string[];
   difficulty: number;
+  start_move_index: number | null;
   source: ExerciseSource;
   created_at: string;
   updated_at: string;
@@ -33,6 +35,7 @@ export interface ExerciseSolution {
 
 export interface ExerciseLibraryItem extends ExerciseRow {
   homeworkCount: number;
+  previewFen: string;
 }
 
 export async function getExerciseLibraryData(query = "", tag = "all") {
@@ -40,14 +43,27 @@ export async function getExerciseLibraryData(query = "", tag = "all") {
   const db = supabase as unknown as ExerciseDbClient;
   const { data: exercises, error } = await db
     .from("exercises")
-    .select("id,coach_id,fen,title,question,tags,difficulty,source,created_at,updated_at")
+    .select("id,coach_id,fen,title,question,tags,difficulty,start_move_index,source,created_at,updated_at")
     .eq("coach_id", user.id)
     .order("updated_at", { ascending: false });
   if (error) throw new Error("Could not load exercises. Please try again.");
 
   const exerciseRows = Array.isArray(exercises) ? exercises as ExerciseRow[] : [];
   const usageCounts = new Map<string, Set<string>>();
+  const solutionLines = new Map<string, string[][]>();
   if (exerciseRows.length > 0) {
+    const { data: solutions, error: solutionsError } = await db
+      .from("exercise_solutions")
+      .select("exercise_id,lines")
+      .in("exercise_id", exerciseRows.map((exercise) => exercise.id));
+    if (solutionsError) throw new Error("Could not load exercise preview positions. Please try again.");
+    const solutionRows = Array.isArray(solutions)
+      ? solutions as { exercise_id: string; lines: string[][] }[]
+      : [];
+    for (const solution of solutionRows) {
+      solutionLines.set(solution.exercise_id, solution.lines);
+    }
+
     const { data: items, error: itemsError } = await db
       .from("homework_items")
       .select("exercise_id,homework_id")
@@ -80,6 +96,11 @@ export async function getExerciseLibraryData(query = "", tag = "all") {
     exercises: filteredExercises.map((exercise) => ({
       ...exercise,
       homeworkCount: usageCounts.get(exercise.id)?.size ?? 0,
+      previewFen: getExerciseStartingPosition(
+        exercise.fen,
+        solutionLines.get(exercise.id) ?? [],
+        exercise.start_move_index,
+      ) ?? exercise.fen,
     })),
     tags: [...new Set(exerciseRows.flatMap((exercise) => exercise.tags))].sort(),
     isDemo: Boolean(process.env.NEXT_PUBLIC_DEMO_MODE === "true" || profile.is_demo),
@@ -92,7 +113,7 @@ export async function getExerciseForEditor(id: string) {
   const db = supabase as unknown as ExerciseDbClient;
   const { data: exercise, error } = await db
     .from("exercises")
-    .select("id,coach_id,fen,title,question,tags,difficulty,source,created_at,updated_at")
+    .select("id,coach_id,fen,title,question,tags,difficulty,start_move_index,source,created_at,updated_at")
     .eq("id", id)
     .eq("coach_id", user.id)
     .maybeSingle();

@@ -14,4 +14,4 @@ Email field, "Send reset link", "Back to sign in" link.
 
 ### Student: accept invite: `/accept-invite/[token]`
 ![Student: accept invite](../design/images/student-accept-invite.png)
-Email is prefilled from `invites.email` (read-only). Student sets a password (8 characters or more) and taps "Create account". On success, mark `invites.accepted_at`, create the account on the server with the Supabase secret key, and go to `/my-studies`. Reject invites that are expired (`expires_at`) or already used (`accepted_at`), and require the email to match the invite.
+Email is prefilled from `invites.email` (read-only). The student can create an account with a new password or sign in with an existing student account. On success, mark `invites.accepted_at` and go to `/my-studies`. Reject invites that are expired (`expires_at`) or already used (`accepted_at`), require the signed-in email to match the invite, and do not allow coach accounts to accept student invitations.

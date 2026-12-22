@@ -45,12 +45,18 @@ export default function ChapterManager({
   activeChapterId,
   demoMode,
   studies,
+  initialChapterFen = "",
+  initialChapterOrientation = "white",
+  openAddChapter = false,
 }: {
   studyId: string;
   chapters: ManagedChapter[];
   activeChapterId: string | null;
   demoMode: boolean;
   studies: { id: string; title: string }[];
+  initialChapterFen?: string;
+  initialChapterOrientation?: "white" | "black";
+  openAddChapter?: boolean;
 }) {
   const router = useRouter();
   const [optimisticOrder, setOptimisticOrder] = useState<{
@@ -118,7 +124,13 @@ export default function ChapterManager({
       <header className="coach-chapter-manager__heading">
         <h2 id="chapter-list-heading">Chapters</h2>
         <div className="coach-chapter-manager__actions">
-          <AddChapterDialog studyId={studyId} />
+          <AddChapterDialog
+            key={`${openAddChapter}-${initialChapterFen}-${initialChapterOrientation}`}
+            studyId={studyId}
+            initialFen={initialChapterFen}
+            initialOrientation={initialChapterOrientation}
+            openOnLoad={openAddChapter}
+          />
           <PgnImportDialog
             studies={studies}
             defaultDestination="study"

@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import type {
   CSSProperties,
+  DragEvent,
   ReactNode,
 } from "react";
 import { Chess } from "chess.js";
@@ -24,6 +25,7 @@ import {
   type ChessboardOptions,
   type BoardOrientation,
   type BoardShape,
+  type PositionDataType,
 } from "@/src/lib/board/board";
 import {
   BOARD_BRUSH_COLORS,
@@ -32,11 +34,13 @@ import {
   getCheckedSquare,
   getLegalDestinations,
   getPromotionChoices,
+  getSquareAtPoint,
   getVisibleBoardShapes,
   isLightSquare,
   toggleBoardShape,
 } from "@/src/lib/board/board-logic";
 import { getClearedShapesAfterClick } from "@/src/components/board/annotation-shapes";
+import { parsePalettePieceCode, type PositionPiece } from "@/src/lib/chess/position";
 import Dialog from "@/src/components/ui/Dialog";
 import {
   MOVE_QUALITY_ANNOTATIONS,
@@ -112,6 +116,12 @@ export interface ChessBoardProps {
   showSymbols?: boolean;
   annotationVisibility?: BoardAnnotationVisibility;
   viewOnly?: boolean;
+  editMode?: boolean;
+  editablePosition?: PositionDataType;
+  onEditSquareClick?: (square: Square, pieceType: string | null) => void;
+  onEditPieceDrop?: (from: Square, to: Square) => boolean;
+  onEditRemovePiece?: (square: Square) => boolean;
+  onPalettePieceDrop?: (square: Square, piece: PositionPiece) => void;
   legalDests?: Map<Square, Square[]>;
   onMove?: (from: Square, to: Square, promotion?: PieceSymbol) => boolean | void;
   moveNags?: number[];
@@ -136,6 +146,12 @@ export default function ChessBoard({
   showSymbols = false,
   annotationVisibility,
   viewOnly = true,
+  editMode = false,
+  editablePosition,
+  onEditSquareClick,
+  onEditPieceDrop,
+  onEditRemovePiece,
+  onPalettePieceDrop,
   legalDests,
   onMove,
   moveNags,
@@ -296,10 +312,11 @@ export default function ChessBoard({
       ? [moveAnnotation]
       : [];
   const availableDestinations = useMemo(
-    () => legalDests ?? getLegalDestinations(fen),
-    [fen, legalDests],
+    () => editMode ? new Map<Square, Square[]>() : legalDests ?? getLegalDestinations(fen),
+    [editMode, fen, legalDests],
   );
   const occupiedSquares = useMemo(() => {
+    if (editMode) return new Set(Object.keys(editablePosition ?? {}) as Square[]);
     const occupied = new Set<Square>();
     for (const row of new Chess(fen).board()) {
       for (const piece of row) {
@@ -307,8 +324,11 @@ export default function ChessBoard({
       }
     }
     return occupied;
-  }, [fen]);
-  const checkedSquare = useMemo(() => getCheckedSquare(fen), [fen]);
+  }, [editMode, editablePosition, fen]);
+  const checkedSquare = useMemo(
+    () => editMode ? null : getCheckedSquare(fen),
+    [editMode, fen],
+  );
   const touchDestinations = useMemo(
     () => new Set(selectedSquare ? availableDestinations.get(selectedSquare) ?? [] : []),
     [availableDestinations, selectedSquare],
@@ -541,6 +561,11 @@ export default function ChessBoard({
   }) => {
     const target = square as Square;
 
+    if (editMode) {
+      onEditSquareClick?.(target, piece?.pieceType ?? null);
+      return;
+    }
+
     if (touchDrawingTool && drawing !== "off") {
       if (touchDrawingTool === "highlight") {
         addShape({ orig: target, brush: touchBrush, by: drawingOwner });
@@ -609,7 +634,45 @@ export default function ChessBoard({
     touchBrush,
     touchDrawingTool,
     viewOnly,
+    editMode,
+    onEditSquareClick,
   ]);
+
+  const handleEditSquareRightClick = useCallback(({ square }: { square: string }) => {
+    if (editMode) onEditRemovePiece?.(square as Square);
+  }, [editMode, onEditRemovePiece]);
+
+  const handlePaletteDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
+    const types = Array.from(event.dataTransfer.types);
+    if (
+      !editMode ||
+      (!types.includes("application/x-chess-piece") && !types.includes("text/plain"))
+    ) {
+      return;
+    }
+    event.preventDefault();
+  }, [editMode]);
+
+  const handlePaletteDrop = useCallback((event: DragEvent<HTMLDivElement>) => {
+    if (!editMode) return;
+    const piece = parsePalettePieceCode(
+      event.dataTransfer.getData("application/x-chess-piece") ||
+      event.dataTransfer.getData("text/plain"),
+    );
+    if (!piece) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const board = event.currentTarget.querySelector(".chess-board");
+    if (!board) return;
+    const rect = board.getBoundingClientRect();
+    const square = getSquareAtPoint(
+      event.clientX,
+      event.clientY,
+      { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      orientation,
+    );
+    if (square) onPalettePieceDrop?.(square, piece);
+  }, [editMode, onPalettePieceDrop, orientation]);
 
   function toggleSymbol(nag: number) {
     if (onToggleSymbol) {
@@ -690,7 +753,7 @@ export default function ChessBoard({
   const options = useMemo<ChessboardOptions>(
     () => ({
       id: boardId,
-      position: fen,
+      position: editMode ? editablePosition ?? {} : fen,
       boardOrientation: orientation,
       boardStyle: {
         width: "100%",
@@ -701,16 +764,26 @@ export default function ChessBoard({
       lightSquareStyle: { backgroundColor: "#dee3e6" },
       darkSquareStyle: { backgroundColor: "#8ca2ad" },
       showNotation: false,
-      allowDragging: !viewOnly && !touchDrawingTool,
+      allowDragging: (editMode || !viewOnly) && !touchDrawingTool,
+      allowDragOffBoard: editMode ? true : undefined,
       canDragPiece: ({ square }) =>
-        !viewOnly &&
+        (editMode || !viewOnly) &&
         !touchDrawingTool &&
-        Boolean(square && availableDestinations.get(square as Square)?.length),
-      onPieceDrop: ({ sourceSquare, targetSquare }) =>
-        targetSquare
+        Boolean(square && (editMode
+          ? editablePosition?.[square]
+          : availableDestinations.get(square as Square)?.length)),
+      onPieceDrop: ({ sourceSquare, targetSquare }) => {
+        if (editMode) {
+          return targetSquare
+            ? onEditPieceDrop?.(sourceSquare as Square, targetSquare as Square) ?? false
+            : onEditRemovePiece?.(sourceSquare as Square) ?? false;
+        }
+        return targetSquare
           ? movePiece(sourceSquare as Square, targetSquare as Square)
-          : false,
+          : false;
+      },
       onSquareClick: handleSquareClick,
+      onSquareRightClick: editMode ? handleEditSquareRightClick : undefined,
       squareStyles,
       dropSquareStyle: {
         boxShadow: "inset 0 0 0 4px rgba(21, 120, 27, .7)",
@@ -723,7 +796,7 @@ export default function ChessBoard({
         defaultArrowOptions.colors.default,
       ),
       arrowOptions: DRAWING_ARROW_OPTIONS,
-      allowDrawingArrows: drawing !== "off" && !touchDrawingTool,
+      allowDrawingArrows: !editMode && drawing !== "off" && !touchDrawingTool,
       onArrowsChange: handleArrowsChange,
       onSquareMouseDown: handleBoardSquareMouseDown,
       onSquareMouseUp: handleBoardSquareMouseUp,
@@ -735,11 +808,16 @@ export default function ChessBoard({
       boardId,
       drawing,
       fen,
+      editMode,
+      editablePosition,
       handleArrowsChange,
+      handleEditSquareRightClick,
       handleBoardSquareMouseDown,
       handleBoardSquareMouseUp,
       handleSquareClick,
       movePiece,
+      onEditPieceDrop,
+      onEditRemovePiece,
       orientation,
       squareStyles,
       touchDrawingTool,
@@ -832,7 +910,11 @@ export default function ChessBoard({
   return (
     <>
       <div className="chess-board-frame">
-        <div className="chess-board-position">
+        <div
+          className="chess-board-position"
+          onDragOverCapture={handlePaletteDragOver}
+          onDropCapture={handlePaletteDrop}
+        >
           <div
             className="chess-board"
             role={viewOnly && drawing === "off" ? "img" : "group"}

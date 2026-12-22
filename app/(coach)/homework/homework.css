@@ -1,0 +1,837 @@
+.homework-list-page,
+.homework-progress-page,
+.homework-review-page {
+  display: grid;
+  gap: 22px;
+}
+
+.homework-page-title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+.homework-list-card,
+.homework-progress-table-card {
+  overflow: hidden;
+  padding: 0;
+}
+
+.homework-list-row {
+  display: grid;
+  min-height: 92px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(170px, 0.8fr) auto 18px;
+  align-items: center;
+  gap: 22px;
+  border-top: 1px solid var(--color-border);
+  padding: 16px 22px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.homework-list-row:first-child {
+  border-top: 0;
+}
+
+.homework-list-row:hover,
+.homework-list-row:focus-visible {
+  background: var(--color-card-2);
+  outline: none;
+}
+
+.homework-list-row:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.homework-list-row__main,
+.homework-list-row__progress {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.homework-list-row__main strong {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.homework-list-row__main > span,
+.homework-list-row__progress > span {
+  color: var(--color-text-2);
+  font-size: var(--text-secondary);
+}
+
+.homework-row-chevron {
+  color: var(--color-muted);
+  font-size: 24px;
+}
+
+.homework-status-pill {
+  width: fit-content;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.homework-status-pill--overdue {
+  border-color: var(--color-danger-border);
+  background: var(--color-error-bg);
+  color: var(--color-danger-text);
+}
+
+.homework-status-pill--draft,
+.homework-status-pill--muted {
+  background: var(--color-card-2);
+  color: var(--color-text-2);
+}
+
+.homework-status-pill--on-track,
+.homework-status-pill--complete {
+  background: color-mix(in srgb, var(--move-quality-good) 18%, var(--color-card));
+  color: var(--move-quality-good);
+}
+
+.homework-status-pill--review {
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-card));
+  color: var(--color-accent);
+}
+
+.homework-editor-page {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 26px 0 56px;
+}
+
+.homework-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(250px, 0.8fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.homework-editor-main {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+
+.homework-form-section {
+  display: grid;
+  gap: 18px;
+}
+
+.homework-form-section > h2,
+.homework-summary-card > h2,
+.homework-section-heading h2,
+.homework-review-item__heading h2,
+.homework-review-feedback-card h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: var(--text-section-title);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.homework-due-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 0.6fr);
+  gap: 14px;
+}
+
+.homework-timezone-note,
+.homework-summary-note {
+  margin: -8px 0 0;
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+}
+
+.homework-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.homework-section-heading > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.homework-section-heading p {
+  margin: 0;
+  color: var(--color-text-2);
+  font-size: var(--text-secondary);
+}
+
+.homework-section-actions,
+.homework-progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.homework-item-list,
+.homework-student-picker-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.homework-item-row {
+  display: grid;
+  min-height: 62px;
+  grid-template-columns: 22px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-card-2);
+  padding: 8px 10px;
+}
+
+.homework-item-row[draggable="true"] {
+  cursor: grab;
+}
+
+.homework-item-row:active {
+  cursor: grabbing;
+}
+
+.homework-item-grip {
+  color: var(--color-muted);
+  font-size: 20px;
+  text-align: center;
+}
+
+.homework-item-title {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.homework-item-title strong {
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.homework-item-title span {
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+}
+
+.homework-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.homework-reorder-button,
+.homework-remove-item {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-2);
+  font-size: 18px;
+}
+
+.homework-reorder-button:hover:not(:disabled),
+.homework-remove-item:hover {
+  background: var(--color-card-3);
+  color: var(--color-text);
+}
+
+.homework-reorder-button:disabled {
+  opacity: 0.4;
+}
+
+.homework-remove-item {
+  color: var(--color-danger-text);
+}
+
+.homework-reorder-button:focus-visible,
+.homework-remove-item:focus-visible,
+.homework-student-choice:focus-within,
+.homework-picker-option:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.homework-list-empty {
+  margin: 0;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 22px;
+  color: var(--color-text-2);
+  text-align: center;
+}
+
+.homework-student-choice {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-border);
+  padding: 5px 2px;
+  cursor: pointer;
+}
+
+.homework-student-choice input,
+.homework-picker-option input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  accent-color: var(--color-accent);
+}
+
+.homework-student-choice input:disabled {
+  cursor: not-allowed;
+}
+
+.homework-student-choice__name {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.homework-student-choice__meta {
+  margin-left: auto;
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+}
+
+.homework-editor-aside {
+  position: sticky;
+  top: 20px;
+}
+
+.homework-summary-card {
+  display: grid;
+  gap: 18px;
+}
+
+.homework-summary-card dl,
+.homework-review-exercise__details dl {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+}
+
+.homework-summary-card dl > div,
+.homework-review-exercise__details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.homework-summary-card dt,
+.homework-review-exercise__details dt {
+  color: var(--color-text-2);
+}
+
+.homework-summary-card dd,
+.homework-review-exercise__details dd {
+  margin: 0;
+  color: var(--color-text);
+  text-align: right;
+}
+
+.homework-submit-button {
+  width: 100%;
+}
+
+.homework-error,
+.homework-success {
+  margin: 0;
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-control);
+  background: var(--color-error-bg);
+  padding: 11px 12px;
+  color: var(--color-danger-text);
+  font-size: var(--text-secondary);
+}
+
+.homework-success {
+  border-color: color-mix(in srgb, var(--move-quality-good) 42%, var(--color-border));
+  background: color-mix(in srgb, var(--move-quality-good) 12%, var(--color-card));
+  color: var(--move-quality-good);
+}
+
+.homework-confirm-removal {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-control);
+  background: var(--color-error-bg);
+  padding: 12px;
+}
+
+.homework-confirm-removal p {
+  margin: 0;
+  color: var(--color-danger-text);
+  font-size: var(--text-secondary);
+}
+
+.homework-picker-dialog {
+  width: min(640px, calc(100% - 28px));
+  max-height: min(82dvh, 760px);
+}
+
+.homework-picker-content {
+  display: grid;
+  gap: 14px;
+  padding: 16px 20px 20px;
+}
+
+.homework-picker-list {
+  max-height: min(50dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.homework-picker-group {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+
+.homework-picker-group h3 {
+  margin: 10px 0 4px;
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.homework-picker-option {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-border);
+  padding: 8px 4px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.homework-picker-option input:disabled {
+  cursor: default;
+}
+
+.homework-picker-exercise {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.homework-picker-exercise span {
+  overflow: hidden;
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.homework-picker-added {
+  margin-left: auto;
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+}
+
+.homework-picker-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.homework-progress-page .ui-page-header {
+  align-items: flex-start;
+}
+
+.homework-progress-actions {
+  align-items: flex-start;
+}
+
+.homework-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.homework-overview-card {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.homework-overview-card > span {
+  color: var(--color-text-2);
+  font-size: var(--text-secondary);
+}
+
+.homework-overview-card strong {
+  color: var(--color-text);
+  font-size: var(--text-card-title);
+  font-weight: 600;
+}
+
+.homework-overview-card__overdue {
+  color: var(--color-danger-text) !important;
+}
+
+.homework-insight-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  border-color: color-mix(in srgb, var(--color-accent) 38%, var(--color-border));
+  background: var(--color-card-2);
+}
+
+.homework-insight-card__eyebrow {
+  border-radius: var(--radius-pill);
+  background: var(--color-card-3);
+  padding: 7px 10px;
+  color: var(--color-accent);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.homework-insight-card h2 {
+  margin: 0 0 3px;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: var(--text-section-title);
+  font-weight: 500;
+}
+
+.homework-insight-card p {
+  margin: 0;
+  color: var(--color-text-2);
+  font-size: var(--text-secondary);
+}
+
+.homework-first-try-section {
+  display: grid;
+  gap: 12px;
+}
+
+.homework-first-try-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.homework-first-try-card {
+  display: grid;
+  gap: 8px;
+}
+
+.homework-first-try-card > span:first-child {
+  overflow: hidden;
+  color: var(--color-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.homework-first-try-card strong {
+  color: var(--color-accent);
+  font-size: var(--text-card-title);
+}
+
+.homework-first-try-card > span:nth-child(3) {
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+}
+
+.homework-progress-table-heading {
+  padding: 18px 20px;
+}
+
+.homework-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+}
+
+.homework-progress-table {
+  width: 100%;
+  min-width: 840px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-secondary);
+}
+
+.homework-progress-table th {
+  background: var(--color-card-2);
+  padding: 12px 14px;
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.homework-progress-table td {
+  border-top: 1px solid var(--color-border);
+  padding: 13px 14px;
+  color: var(--color-text-2);
+  vertical-align: middle;
+}
+
+.homework-progress-table td strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.homework-progress-table td:nth-child(3) {
+  min-width: 150px;
+}
+
+.homework-table-progress-label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.homework-row-action {
+  min-width: 100px;
+  text-align: right;
+}
+
+.homework-reminder-control {
+  display: inline-grid;
+  gap: 5px;
+}
+
+.homework-reminder-message {
+  max-width: 260px;
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+}
+
+.homework-error-text {
+  color: var(--color-danger-text);
+}
+
+.homework-reminder-summary {
+  margin: 0;
+  border-top: 1px solid var(--color-border);
+  padding: 12px 18px;
+  color: var(--color-text-2);
+  font-size: var(--text-caption);
+}
+
+.homework-review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.homework-review-items {
+  display: grid;
+  gap: 14px;
+}
+
+.homework-review-item {
+  display: grid;
+  gap: 16px;
+}
+
+.homework-review-item__heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.homework-review-item__heading > div {
+  display: grid;
+  gap: 8px;
+}
+
+.homework-review-item__number {
+  color: var(--color-muted);
+  font-family: var(--font-heading);
+  font-size: var(--text-card-title);
+}
+
+.homework-review-exercise {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+
+.homework-review-board {
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-board);
+}
+
+.homework-review-exercise__details {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+}
+
+.homework-review-exercise__details p,
+.homework-chapter-review-state {
+  margin: 0;
+  color: var(--color-text-2);
+  line-height: 1.55;
+}
+
+.homework-review-feedback-card {
+  display: grid;
+  gap: 18px;
+}
+
+.homework-review-form {
+  display: grid;
+  gap: 14px;
+}
+
+.homework-error-page {
+  display: grid;
+  min-height: 70dvh;
+  place-items: center;
+  padding: 24px;
+}
+
+.homework-error-card {
+  display: grid;
+  max-width: 480px;
+  gap: 14px;
+}
+
+.homework-error-card h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-section-title);
+  font-weight: 500;
+}
+
+.homework-error-card p {
+  margin: 0;
+  color: var(--color-text-2);
+}
+
+@media (max-width: 760px) {
+  .homework-list-row {
+    grid-template-columns: minmax(0, 1fr) auto 18px;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .homework-list-row__progress {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .homework-list-row > .ui-pill {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .homework-row-chevron {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .homework-editor-grid,
+  .homework-review-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .homework-editor-aside {
+    position: static;
+  }
+
+  .homework-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .homework-insight-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .homework-insight-card__eyebrow {
+    grid-column: 1 / -1;
+    width: fit-content;
+  }
+}
+
+@media (max-width: 520px) {
+  .homework-editor-page {
+    width: min(100% - 24px, 1120px);
+    padding-top: 18px;
+  }
+
+  .homework-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .homework-section-actions {
+    width: 100%;
+  }
+
+  .homework-section-actions > .ui-button {
+    flex: 1 1 0;
+    padding-inline: 8px;
+  }
+
+  .homework-item-row {
+    grid-template-columns: 18px auto minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .homework-item-title {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+
+  .homework-item-controls {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .homework-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .homework-insight-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .homework-insight-card__eyebrow {
+    grid-column: auto;
+  }
+
+  .homework-review-exercise {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .homework-review-board {
+    max-width: 250px;
+  }
+}

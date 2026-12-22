@@ -4,7 +4,7 @@
 --  1. In the demo Supabase project, create two users (Authentication > Users > Add user):
 --       demo-coach@example.com   and   demo-student@example.com
 --     (use strong random passwords; put them in the demo deployment's server env vars)
---  2. Run migrations 0001 and 0002 on the demo project.
+--  2. Run all application migrations on the demo project before running this reset script.
 --  3. Run this file. It creates public.reset_demo_data() and runs it once.
 --
 -- Reset every night: enable pg_cron in Supabase, then run:
@@ -27,9 +27,16 @@ begin
   update public.profiles set role = 'student', is_demo = true, full_name = 'Demo Student' where id = student;
 
   -- wipe the demo coach's content (chapters, assignments and comments cascade)
+  delete from public.homeworks where coach_id = coach;
+  delete from public.exercises where coach_id = coach;
   delete from public.studies where owner_id = coach;
   delete from public.games   where owner_id = coach;
   delete from public.invites where invited_by = coach;
+
+  insert into public.invites (email, full_name, invited_by, accepted_at, expires_at)
+  select u.email, 'Demo Student', coach, now(), now() + interval '100 years'
+  from auth.users u
+  where u.id = student;
 
   select id into cat_open from public.categories where name = 'Opening';
   select id into cat_tac  from public.categories where name = 'Tactics';

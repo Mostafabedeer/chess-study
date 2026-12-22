@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import AccountChrome from "@/src/components/settings/AccountChrome";
-import SiteFooter from "@/src/components/SiteFooter";
 import { getCoachNewCommentCount } from "@/src/lib/data/comments";
 import { createClient } from "@/supabase/server";
 import {
@@ -123,7 +122,6 @@ export default async function AboutPage() {
           </p>
         </Card>
       </PageContainer>
-      <SiteFooter />
     </>
   );
 }

@@ -14,6 +14,7 @@ import ChessBoard from "@/src/components/board/ChessBoard";
 import EnginePanel from "@/src/components/board/EnginePanel";
 
 import BoardStage from "@/src/components/board/BoardStage";
+import Breadcrumbs from "@/src/components/ui/Breadcrumbs";
 
 import {
   getPgnAnnotationsFromShapes,
@@ -22,7 +23,6 @@ import {
 } from "@/src/components/board/annotation-shapes";
 import type { BoardShape } from "@/src/lib/board/board";
 import MoveList from "@/src/components/board/MoveList";
-import "../../board/pgn-viewer.css";
 import SessionStartDialog, {
   type SessionStudentOption,
 } from "@/src/components/coach/SessionStartDialog";
@@ -38,6 +38,7 @@ import {
   type PgnPositionReference,
   type PgnTree,
 } from "@/src/lib/chess/pgn";
+import { getMoveNavigationBoundary } from "@/src/lib/chess/keyboard-navigation";
 import {
   createStudyEditorState,
   getLegalDestinations,
@@ -61,18 +62,30 @@ interface PgnEditorProps {
 }
 
 export default function PgnEditor(props: PgnEditorProps) {
+  const chapterNumber =
+    props.chapters.findIndex((item) => item.id === props.chapter.id) + 1;
   const parsed = useMemo(
     () => parsePgn(props.chapter.pgn),
     [props.chapter.pgn],
   );
   if (!parsed.ok) {
     return (
-      <div
-        role='alert'
-        className='rounded-xl border border-error-border bg-error-bg p-5 text-text'
-      >
-        {parsed.error}
-      </div>
+      <section className='pgn-editor min-w-0'>
+        <div className='pgn-editor-heading'>
+          <ChapterBreadcrumbs
+            studyId={props.studyId}
+            studyTitle={props.studyTitle}
+            chapterNumber={chapterNumber}
+          />
+          <h1 className='pgn-editor-heading__title'>{props.chapter.title}</h1>
+        </div>
+        <div
+          role='alert'
+          className='rounded-xl border border-error-border bg-error-bg p-5 text-text'
+        >
+          {parsed.error}
+        </div>
+      </section>
     );
   }
 
@@ -80,7 +93,29 @@ export default function PgnEditor(props: PgnEditorProps) {
     <EditorContent
       key={props.chapter.id}
       {...props}
+      chapterNumber={chapterNumber}
       initialTree={parsed.tree}
+    />
+  );
+}
+
+function ChapterBreadcrumbs({
+  studyId,
+  studyTitle,
+  chapterNumber,
+}: {
+  studyId: string;
+  studyTitle: string;
+  chapterNumber: number;
+}) {
+  return (
+    <Breadcrumbs
+      className='board-page-breadcrumbs'
+      items={[
+        { label: "Studies", href: "/studies" },
+        { label: studyTitle, href: `/studies/${studyId}` },
+        { label: `Chapter ${chapterNumber}` },
+      ]}
     />
   );
 }
@@ -89,12 +124,13 @@ function EditorContent({
   studyId,
   studyTitle,
   chapter,
+  chapterNumber,
   chapters,
   sessionStudents,
   activeSession,
   initialPosition,
   initialTree,
-}: PgnEditorProps & { initialTree: PgnTree }) {
+}: PgnEditorProps & { chapterNumber: number; initialTree: PgnTree }) {
   const initialOrientation: "white" | "black" =
     chapter.orientation === "black" ? "black" : "white";
   const [state, dispatch] = useReducer(
@@ -149,10 +185,6 @@ function EditorContent({
     state.currentPath === null
       ? firstPath
       : getNextPath(state.tree, state.currentPath);
-  const nextNode =
-    state.currentPath === null
-      ? null
-      : getNodeForPath(state.tree, state.currentPath);
   const isLastMainMove =
     state.currentPath?.length === 1 &&
     lastPath !== null &&
@@ -264,49 +296,6 @@ function EditorContent({
     }
   }, [firstPath, state.currentPath, state.tree]);
 
-  const moveVariation = useCallback(
-    (direction: "up" | "down") => {
-      if (!state.currentPath || !nextNode) return;
-      if (state.currentPath.length >= 3) {
-        const linePath = state.currentPath.slice(0, -1);
-        const parentLinePath = linePath.slice(0, -2);
-        const anchorIndex = linePath[linePath.length - 2];
-        const variationIndex = linePath[linePath.length - 1];
-        const anchor = getNodeForPath(state.tree, [
-          ...parentLinePath,
-          anchorIndex,
-        ]);
-        const siblingIndex = variationIndex + (direction === "up" ? -1 : 1);
-        const sibling = anchor?.variations[siblingIndex];
-        if (sibling) {
-          const moveIndex = Math.min(
-            state.currentPath[state.currentPath.length - 1],
-            sibling.length - 1,
-          );
-          dispatch({
-            type: "select",
-            path: [...parentLinePath, anchorIndex, siblingIndex, moveIndex],
-          });
-          return;
-        }
-        if (direction === "up") {
-          dispatch({
-            type: "select",
-            path: [...parentLinePath, anchorIndex],
-          });
-          return;
-        }
-      }
-      if (direction === "down" && nextNode.variations.length > 0) {
-        dispatch({
-          type: "select",
-          path: [...state.currentPath, 0, 0],
-        });
-      }
-    },
-    [nextNode, state.currentPath, state.tree],
-  );
-
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && keyboardOpen) {
@@ -325,6 +314,13 @@ function EditorContent({
         dispatch({ type: event.shiftKey ? "redo" : "undo" });
         return;
       }
+      const boundary = getMoveNavigationBoundary(event.key);
+      if (boundary) {
+        event.preventDefault();
+        if (boundary === "start") selectFirst();
+        else if (lastPath) dispatch({ type: "select", path: lastPath });
+        return;
+      }
       switch (event.key) {
         case "ArrowLeft":
           event.preventDefault();
@@ -333,22 +329,6 @@ function EditorContent({
         case "ArrowRight":
           event.preventDefault();
           moveNext();
-          break;
-        case "ArrowUp":
-          event.preventDefault();
-          moveVariation("up");
-          break;
-        case "ArrowDown":
-          event.preventDefault();
-          moveVariation("down");
-          break;
-        case "Home":
-          event.preventDefault();
-          selectFirst();
-          break;
-        case "End":
-          event.preventDefault();
-          if (lastPath) dispatch({ type: "select", path: lastPath });
           break;
         case "f":
         case "F":
@@ -359,9 +339,19 @@ function EditorContent({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [keyboardOpen, lastPath, moveNext, movePrevious, moveVariation, selectFirst]);
+  }, [
+    keyboardOpen,
+    lastPath,
+    moveNext,
+    movePrevious,
+    selectFirst,
+  ]);
 
-  function onBoardMove(from: Square, to: Square, promotion?: PieceSymbol): boolean {
+  function onBoardMove(
+    from: Square,
+    to: Square,
+    promotion?: PieceSymbol,
+  ): boolean {
     const result = playEditorMove(
       state.tree,
       state.currentPath,
@@ -441,6 +431,9 @@ function EditorContent({
     chapter: chapter.id,
   });
   const exerciseHref = `/exercises/new?${exerciseParams.toString()}`;
+  const chapterPositionFen = currentNode?.fen ?? state.tree.initialFen;
+  const chapterReturnTo = `/studies/${studyId}?addChapter=1&orientation=${state.orientation}`;
+  const positionChapterHref = `/board-editor?fen=${encodeURIComponent(chapterPositionFen)}&returnTo=${encodeURIComponent(chapterReturnTo)}`;
   const navigationControls = (
     <>
       <button
@@ -484,12 +477,17 @@ function EditorContent({
 
   return (
     <section className='pgn-editor min-w-0'>
-      <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
-        <div className='flex min-w-0 flex-1 items-center gap-3'>
-          <h1 className='truncate text-xl font-semibold'>{chapter.title}</h1>
+      <div className='pgn-editor-heading'>
+        <ChapterBreadcrumbs
+          studyId={studyId}
+          studyTitle={studyTitle}
+          chapterNumber={chapterNumber}
+        />
+        <div className='pgn-editor-heading__details'>
+          <h1 className='pgn-editor-heading__title'>{chapter.title}</h1>
           <span
             role='status'
-            className='min-w-[4.5rem] whitespace-nowrap text-sm text-text-muted'
+            className='whitespace-nowrap text-sm text-text-muted'
           >
             {saveState === "saved" && (dirty ? "Saving..." : "Saved")}
             {saveState === "saving" && "Saving..."}
@@ -518,6 +516,11 @@ function EditorContent({
               </span>
             )}
           </span>
+        </div>
+      </div>
+
+      <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
+        <div className='flex min-w-0 flex-1 items-center'>
           <nav
             aria-label='Move navigation'
             className='pgn-editor-toolbar-navigation hidden shrink-0 items-center gap-0 xl:flex'
@@ -529,8 +532,9 @@ function EditorContent({
           <Link href={`/studies/${studyId}`} className={toolbarButton}>
             Manage chapters
           </Link>
+
           <Link href={exerciseHref} className={toolbarButton}>
-            Make exercise from this position
+            Make an exercise
           </Link>
           <SessionStartDialog
             studies={[
@@ -583,8 +587,12 @@ function EditorContent({
                 <p>F — flip board</p>
                 <p>Ctrl+Z / Ctrl+Shift+Z — undo / redo</p>
                 <p className='mt-2 font-semibold text-text'>Drawing tips</p>
-                <p>Right-click or Shift-click/drag to draw a circle or arrow.</p>
-                <p>Ctrl/Shift: red · Alt/Meta: blue · both: yellow · none: green</p>
+                <p>
+                  Right-click or Shift-click/drag to draw a circle or arrow.
+                </p>
+                <p>
+                  Ctrl/Shift: red · Alt/Meta: blue · both: yellow · none: green
+                </p>
               </div>
             )}
           </div>
@@ -624,8 +632,10 @@ function EditorContent({
                 annotationSquare={currentNode?.to}
                 moveAnnotation={getMoveQualitySymbol(currentNode?.nags)}
                 shapes={displayedShapes}
-                drawing={state.currentPath === null || currentNode ? 'save' : 'off'}
-                positionKey={state.currentPath?.join('.') ?? 'start'}
+                drawing={
+                  state.currentPath === null || currentNode ? "save" : "off"
+                }
+                positionKey={state.currentPath?.join(".") ?? "start"}
                 symbolsHostId='board-symbol-tools'
                 showSymbols
                 moveNags={currentNode?.nags ?? []}

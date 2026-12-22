@@ -55,6 +55,8 @@ How to export: open the canvas, select a screen, and export it as PNG. Use the C
 | Student: exercise (correct)                | exercise-correct.png           | /homework/[id]/play                |
 | Student: exercise (phone)                  | exercise-phone.png             | /homework/[id]/play                |
 | Student: homework result                   | homework-result.png            | /homework/[id]/results             |
+| Coach: board editor                        | board-editor.png               | /board-editor                      |
+| Dialog: add position as chapter            | board-editor-chapter.png       | dialog on /board-editor            |
 | States: loading and error                  | `states-loading-error.png`     | loading and error states           |
 | Not found (404)                            | `not-found.png`                | 404 page                           |
 

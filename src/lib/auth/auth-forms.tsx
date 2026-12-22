@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   acceptInviteAction,
   demoSignInAction,
@@ -146,6 +146,7 @@ export function AcceptInviteForm({
   token: string;
   email: string;
 }) {
+  const [accountMode, setAccountMode] = useState<"create" | "existing">("create");
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     async (_state, formData) => acceptInviteAction(token, formData),
     null,
@@ -162,15 +163,38 @@ export function AcceptInviteForm({
           autoComplete: "email",
         }}
       />
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-1 text-sm font-medium text-text-soft">Account</legend>
+        <label className="flex items-center gap-3 text-sm text-text-soft">
+          <input
+            type="radio"
+            name="accountMode"
+            value="create"
+            checked={accountMode === "create"}
+            onChange={() => setAccountMode("create")}
+          />
+          Create a new account
+        </label>
+        <label className="flex items-center gap-3 text-sm text-text-soft">
+          <input
+            type="radio"
+            name="accountMode"
+            value="existing"
+            checked={accountMode === "existing"}
+            onChange={() => setAccountMode("existing")}
+          />
+          I already have an account
+        </label>
+      </fieldset>
       <Field
-        label="Create password"
+        label={accountMode === "create" ? "Create password" : "Current password"}
         inputProps={{
           name: "password",
           type: "password",
-          placeholder: "At least 8 characters",
-          autoComplete: "new-password",
+          placeholder: accountMode === "create" ? "At least 8 characters" : "Your current password",
+          autoComplete: accountMode === "create" ? "new-password" : "current-password",
           required: true,
-          minLength: 8,
+          minLength: accountMode === "create" ? 8 : undefined,
           maxLength: 128,
         }}
       />
@@ -181,7 +205,9 @@ export function AcceptInviteForm({
         disabled={pending}
         className="auth-form__button"
       >
-        {pending ? "Creating account..." : "Create account"}
+        {pending
+          ? accountMode === "create" ? "Creating account..." : "Accepting invitation..."
+          : accountMode === "create" ? "Create account" : "Sign in and join"}
       </Button>
     </form>
   );

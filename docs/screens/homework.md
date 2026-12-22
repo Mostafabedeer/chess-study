@@ -37,7 +37,7 @@ Toolbar: Paste FEN, From a study position, Flip board. Left: the board (play the
 ![Student: exercise, wrong answer](../design/images/exercise-wrong.png)
 ![Student: exercise, correct](../design/images/exercise-correct.png)
 ![Student: exercise, phone](../design/images/exercise-phone.png)
-Breadcrumbs "Homework / {homework} / Exercise N of N", progress dots, the board (a wrong move is marked and the piece goes back), the question, a feedback banner (Not quite, attempt N / Correct, with tries and hints), Hint and "Show solution (after 3 tries)". After solving: "Why it works" (explanation), "Ask your coach about this" and "Next exercise". On phones the board is full width, sticky.
+Breadcrumbs "Homework / {homework} / Exercise N of N", progress dots, the board (a dropped move stays visible while checking; a wrong move is marked before returning), the question, a feedback banner (Not quite, attempt N / Correct, with tries and hints), Hint and "Show solution (after 3 tries)". If the coach selected a start move, the moves before it play automatically and the student starts from that position. After solving: "Why it works" (explanation), "Ask your coach about this" and "Next exercise". On phones the board is full width, sticky.
 
 ### Student: results `/homework/[id]/results`
 

@@ -56,10 +56,15 @@ export default async function StudiesPage({
         title="Studies"
         subtitle={`${data.studies.length} ${data.studies.length === 1 ? "study" : "studies"} in your library`}
         actions={
-          <ManageCategoriesDialog
-            categories={data.categories}
-            demoMode={process.env.NEXT_PUBLIC_DEMO_MODE === "true"}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink href="/board-editor" variant="secondary" size="44">
+              Board editor
+            </ButtonLink>
+            <ManageCategoriesDialog
+              categories={data.categories}
+              demoMode={process.env.NEXT_PUBLIC_DEMO_MODE === "true"}
+            />
+          </div>
         }
       />
 

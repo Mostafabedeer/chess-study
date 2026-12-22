@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Chess } from "chess.js";
 import {
   buildCheckmateMoveSets,
+  isValidExerciseStartMoveIndex,
   validateExerciseLines,
 } from "@/src/lib/chess/exercises";
 import { isUuid, requireCoach } from "@/src/lib/data/studies";
@@ -18,6 +19,7 @@ export interface ExerciseSaveInput {
   tags: string[];
   difficulty: number;
   lines: string[][];
+  startMoveIndex: number | null;
   acceptAnyCheckmate: boolean;
   hint: string;
   explanation: string;
@@ -59,6 +61,9 @@ export async function saveExerciseAction(
   }
   const validatedLines = validateExerciseLines(canonicalFen, input.lines);
   if (!validatedLines.ok) return { error: validatedLines.error };
+  if (!isValidExerciseStartMoveIndex(input.startMoveIndex, validatedLines.lines)) {
+    return { error: "The selected starting move must be present in every matching solution line." };
+  }
 
   const tags = normalizeTags(input.tags);
   if (!tags) return { error: "Use up to 16 tags, each no longer than 32 characters." };
@@ -71,6 +76,7 @@ export async function saveExerciseAction(
     question,
     tags,
     difficulty: input.difficulty,
+    start_move_index: input.startMoveIndex,
     source,
     updated_at: new Date().toISOString(),
   };
@@ -169,6 +175,7 @@ function isExerciseSaveInput(value: unknown): value is ExerciseSaveInput {
     input.tags.every((tag) => typeof tag === "string") &&
     typeof input.difficulty === "number" &&
     Array.isArray(input.lines) &&
+    (input.startMoveIndex === null || Number.isInteger(input.startMoveIndex)) &&
     typeof input.acceptAnyCheckmate === "boolean" &&
     typeof input.hint === "string" &&
     typeof input.explanation === "string" &&

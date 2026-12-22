@@ -1,9 +1,8 @@
 import { io } from "next/cache";
 import { Suspense, type ReactNode } from "react";
 import StudentNavigation from "@/src/components/student/StudentNavigation";
-import SiteFooter from "@/src/components/SiteFooter";
+import { getStudentHomeworkBadgeCount } from "@/src/lib/data/homework-student";
 import { requireStudent } from "@/src/lib/data/students";
-import "./student.css";
 
 export const instant = false;
 
@@ -20,7 +19,6 @@ export default function StudentLayout({
         <AuthenticatedStudentNavigation demoMode={demoMode} />
       </Suspense>
       {children}
-      <SiteFooter />
     </div>
   );
 }
@@ -31,17 +29,19 @@ async function AuthenticatedStudentNavigation({
   demoMode: boolean;
 }) {
   await io();
-  const { profile } = await requireStudent();
+  const { supabase, profile } = await requireStudent();
+  const homeworkCount = await getStudentHomeworkBadgeCount(supabase, profile.id);
 
   return (
     <StudentNavigation
       name={profile.full_name ?? "Student"}
       studentId={profile.id}
       demoMode={demoMode}
+      homeworkCount={homeworkCount}
     />
   );
 }
 
 function StudentNavigationFallback({ demoMode }: { demoMode: boolean }) {
-  return <StudentNavigation name="Student" studentId="" demoMode={demoMode} />;
+  return <StudentNavigation name="Student" studentId="" demoMode={demoMode} homeworkCount={0} />;
 }

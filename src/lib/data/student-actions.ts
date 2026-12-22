@@ -84,19 +84,6 @@ export async function inviteStudentAction(
     return { error: "NEXT_PUBLIC_SITE_URL must be a valid http(s) URL." };
   }
 
-  const { data: accountExists, error: accountError } =
-    await context.supabase.rpc("invite_email_has_account", {
-      p_email: email,
-    });
-  if (accountError) {
-    return {
-      error: `Could not check whether that email already has an account: ${accountError.message}`,
-    };
-  }
-  if (accountExists) {
-    return { error: "An account already exists for that email." };
-  }
-
   const { data: pendingInvites, error: pendingError } = await context.supabase
     .from("invites")
     .select("id,email,expires_at")

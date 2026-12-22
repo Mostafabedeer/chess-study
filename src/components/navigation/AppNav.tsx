@@ -14,9 +14,11 @@ type CoachNavigationLink =
 const coachLinks: CoachNavigationLink[] = [
   { label: "Studies", href: "/studies" },
   { label: "Games", href: "/games" },
+  { label: "Board editor", href: "/board-editor" },
   { label: "Students", href: "/students" },
-  { label: "Homework", children: [{ label: "Exercises", href: "/exercises" }] },
+  { label: "Homework", href: "/homework" },
   { label: "Comments", href: "/comments" },
+  { label: "Exercises", href: "/exercises" },
 ];
 
 export default function AppNav({
@@ -24,6 +26,8 @@ export default function AppNav({
   name,
   demoMode = false,
   newCommentCount = 0,
+  homeworkReviewCount = 0,
+  studentHomeworkCount = 0,
   liveActive = false,
   notificationsEnabled = false,
   onEnableNotifications,
@@ -32,6 +36,8 @@ export default function AppNav({
   name: string;
   demoMode?: boolean;
   newCommentCount?: number;
+  homeworkReviewCount?: number;
+  studentHomeworkCount?: number;
   liveActive?: boolean;
   notificationsEnabled?: boolean;
   onEnableNotifications?: () => void;
@@ -48,13 +54,24 @@ export default function AppNav({
             return [{
                   ...link,
                   badgeCount:
-                    link.href === "/comments" ? newCommentCount : undefined,
+                    link.href === "/comments"
+                      ? newCommentCount
+                      : link.href === "/homework"
+                        ? homeworkReviewCount
+                        : undefined,
+                  badgeDescription: link.href === "/homework" ? "submissions to review" : undefined,
                 }];
           }),
           { label: "Settings", href: "/settings" },
         ]
       : [
           { label: "My studies", href: "/my-studies" },
+          {
+            label: "Homework",
+            href: "/homework",
+            badgeCount: studentHomeworkCount,
+            badgeDescription: "new or due soon",
+          },
           { label: "Settings", href: "/settings" },
         ];
 
@@ -96,16 +113,32 @@ export default function AppNav({
                 href={link.href}
                 label={link.label}
                 pathname={pathname}
-                badgeCount={link.href === "/comments" ? newCommentCount : undefined}
+                badgeCount={
+                  link.href === "/comments"
+                    ? newCommentCount
+                    : link.href === "/homework"
+                      ? homeworkReviewCount
+                      : undefined
+                }
+                badgeDescription={link.href === "/homework" ? "submissions to review" : undefined}
               />
             )
           ))
         ) : (
-          <NavigationLink
-            href="/my-studies"
-            label="My studies"
-            pathname={pathname}
-          />
+          <>
+            <NavigationLink
+              href="/my-studies"
+              label="My studies"
+              pathname={pathname}
+            />
+            <NavigationLink
+              href="/homework"
+              label="Homework"
+              pathname={pathname}
+              badgeCount={studentHomeworkCount}
+              badgeDescription="new or due soon"
+            />
+          </>
         )}
       </nav>
 
@@ -153,10 +186,12 @@ function NavigationGroup({
   label,
   items,
   pathname,
+  badgeCount,
 }: {
   label: string;
   items: { label: string; href: string }[];
   pathname: string;
+  badgeCount?: number;
 }) {
   const active = items.some(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
@@ -169,6 +204,7 @@ function NavigationGroup({
         aria-current={active ? "page" : undefined}
       >
         {label}
+        {!!badgeCount && <span className="app-nav__badge" aria-hidden="true">{badgeCount > 99 ? "99+" : badgeCount}</span>}
       </summary>
       <div className="app-nav__submenu">
         {items.map((item) => (
@@ -189,12 +225,14 @@ function NavigationLink({
   label,
   pathname,
   badgeCount,
+  badgeDescription,
   className = "",
 }: {
   href: string;
   label: string;
   pathname: string;
   badgeCount?: number;
+  badgeDescription?: string;
   className?: string;
 }) {
   const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -203,7 +241,7 @@ function NavigationLink({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      aria-label={badgeCount ? `${label}, ${badgeCount} new` : undefined}
+      aria-label={badgeCount ? `${label}, ${badgeCount} ${badgeDescription ?? "new"}` : undefined}
       className={`app-nav__link ${className}`.trim()}
     >
       {label}

@@ -30,10 +30,12 @@ export function ProgressRing({
   value,
   max = 100,
   label = "Progress",
+  displayLabel,
 }: {
   value: number;
   max?: number;
   label?: string;
+  displayLabel?: string;
 }) {
   const progress = getProgress(value, max);
 
@@ -59,7 +61,7 @@ export function ProgressRing({
         />
       </svg>
       <span className="ui-progress-ring__label">
-        {Math.round(progress.percentage)}%
+        {displayLabel ?? `${Math.round(progress.percentage)}%`}
       </span>
     </span>
   );

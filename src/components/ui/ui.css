@@ -1388,7 +1388,7 @@ textarea.ui-field__control {
   text-transform: uppercase;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .app-nav {
     gap: 12px;
     margin-inline: var(--spacing-mobile-gutter);
@@ -1411,7 +1411,7 @@ textarea.ui-field__control {
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 901px) {
   .mobile-nav {
     display: none;
   }
@@ -1513,6 +1513,18 @@ textarea.ui-field__control {
     margin-top: 12px;
   }
 }
+
+.coach-app-shell.coach-app-shell:has(.coach-dashboard-page) {
+  display: block;
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+.coach-app-shell.coach-app-shell:has(.coach-dashboard-page) > footer {
+  display: block;
+}
+
 .coach-dashboard-page .ui-page-header {
   margin-bottom: 28px;
 }
@@ -1626,6 +1638,13 @@ textarea.ui-field__control {
 .coach-dashboard-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.coach-dashboard-homework__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   margin-top: 18px;
 }
@@ -1851,6 +1870,11 @@ textarea.ui-field__control {
     gap: 10px;
   }
 
+  .coach-dashboard-homework__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
   .coach-dashboard-stat {
     padding: 15px;
   }
@@ -1919,8 +1943,6 @@ textarea.ui-field__control {
 
 .coach-study-management {
   width: 100%;
-  max-width: 1100px;
-  margin-inline: auto;
   padding: 28px var(--spacing-page-gutter) 56px;
 }
 
@@ -2206,7 +2228,7 @@ textarea.ui-field__control {
   .coach-study-overview {
     align-items: stretch;
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
   }
 
   .coach-study-overview__actions {
@@ -2216,6 +2238,8 @@ textarea.ui-field__control {
   .coach-chapter-manager__heading {
     align-items: flex-start;
     flex-direction: column;
+    gap: 12px;
+    margin-bottom: 12px;
   }
 
   .coach-chapter-manager__actions {
@@ -2227,13 +2251,35 @@ textarea.ui-field__control {
   }
 
   .coach-chapter-item {
-    grid-template-columns: minmax(0, 1fr) 44px;
-    padding-inline: 12px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 4px;
+    padding: 8px;
   }
 
   .coach-chapter-row {
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 10px;
+    min-height: 48px;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .coach-chapter-row__content {
+    gap: 2px;
+  }
+
+  .coach-chapter-row__content strong {
+    min-width: 0;
+    overflow: visible;
+    font-size: var(--text-secondary);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .coach-chapter-row__content > span {
+    font-size: var(--text-caption);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 }
 

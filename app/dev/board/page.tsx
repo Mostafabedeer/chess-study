@@ -27,7 +27,8 @@ export default async function BoardDevPage() {
       <header>
         <h1 className='text-[28px] font-semibold'>Board and PGN viewer</h1>
         <p className='mt-2 text-sm text-text-muted'>
-          Development preview. Use arrow keys to navigate moves and variations.
+          Development preview. Use left and right to navigate moves, up to return to
+          the start, and down to jump to the last move.
         </p>
       </header>
       <div className='dev-board-workspace'>

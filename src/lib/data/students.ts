@@ -65,11 +65,7 @@ export async function getCoachStudentsPageData(studentId?: string | null) {
     { data: categories, error: categoriesError },
     { data: sessions, error: sessionsError },
   ] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("id,full_name")
-      .eq("role", "student")
-      .order("full_name"),
+    supabase.rpc("list_coach_homework_students"),
     supabase
       .from("invites")
       .select("id,email,full_name,token,created_at,expires_at")

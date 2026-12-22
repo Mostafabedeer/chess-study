@@ -11,7 +11,7 @@ Goal: the coach assigns work between lessons and sees who did it; the student pr
 
 ## Creating exercises (coach)
 
-- **From scratch:** set up a position (paste a FEN, or from a study position), then record the solution by playing the moves on the board: the moves of the side to move are what the student must find; the other side's replies are played automatically. Add alternative correct lines. Optional switch: also accept any move that gives checkmate.
+- **From scratch:** set up a position with the board editor (place the pieces, paste a FEN, or take it from a study position), then record the solution by playing the moves on the board: the moves of the side to move are what the student must find; the other side's replies are played automatically. Add alternative correct lines. Optional switch: also accept any move that gives checkmate.
 - **From a study:** a button "Make exercise from this position" in the study editor copies the position (and the next moves of the chapter as a first solution line, if any).
 - **Later:** from the mistakes found in a student's game.
 - A "Test it" button lets the coach solve the exercise as a student would.

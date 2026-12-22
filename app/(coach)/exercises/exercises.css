@@ -12,6 +12,17 @@
   margin-inline: auto;
 }
 
+.coach-app-shell.coach-app-shell:has(.exercise-editor-page) {
+  display: block;
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+.coach-app-shell.coach-app-shell:has(.exercise-editor-page) > footer {
+  display: block;
+}
+
 .exercise-library-actions,
 .exercise-editor-toolbar,
 .exercise-editor-actions,
@@ -449,6 +460,26 @@
 .exercise-solution-moves button:hover {
   background: var(--color-accent);
   filter: brightness(1.08);
+}
+
+.exercise-solution-moves .exercise-move-start {
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-2);
+  padding: 4px 8px;
+  font-size: 0.75rem;
+}
+
+.exercise-solution-moves .exercise-move-start:hover {
+  background: var(--color-card-2);
+  color: var(--color-text);
+  filter: none;
+}
+
+.exercise-solution-moves .exercise-move-start.is-selected {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 
 .exercise-move-number,

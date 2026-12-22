@@ -7,6 +7,7 @@ import {
   splitPgnGames,
   type PgnNode,
 } from "@/src/lib/chess/pgn";
+import { createPositionPgn, validatePositionFen } from "@/src/lib/chess/position";
 import {
   isUuid,
   isValidOrientation,
@@ -302,10 +303,12 @@ export async function createChapterAction(
   const { supabase } = await requireCoach();
   const title = validateText(formData, "title", "Chapter title", 120);
   const pgn = validateText(formData, "pgn", "PGN", MAX_PGN_BYTES, false);
+  const fen = validateText(formData, "fen", "Starting FEN", 128, false);
   const orientation = String(formData.get("orientation") ?? "white");
 
   if (title.error) return { error: title.error };
   if (pgn.error) return { error: pgn.error };
+  if (fen.error) return { error: fen.error };
   if (!isValidOrientation(orientation)) {
     return { error: "Choose a valid board orientation." };
   }
@@ -313,8 +316,19 @@ export async function createChapterAction(
     return { error: "PGN must be 1 MB or smaller." };
   }
 
-  const parsed = pgn.value ? parsePgn(pgn.value) : null;
+  if (fen.value) {
+    const positionErrors = validatePositionFen(fen.value);
+    if (positionErrors.length) {
+      return { error: `Starting position is invalid: ${positionErrors.join(" ")}` };
+    }
+  }
+
+  const pgnToSave = pgn.value || (fen.value ? createPositionPgn(fen.value) : "");
+  const parsed = pgnToSave ? parsePgn(pgnToSave) : null;
   if (parsed && !parsed.ok) return { error: parsed.error };
+  if (fen.value && parsed?.ok && parsed.tree.initialFen !== fen.value) {
+    return { error: "The PGN starting position does not match the selected FEN." };
+  }
 
   const { data: chapters, error: chaptersError } = await supabase
     .from("chapters")
@@ -336,7 +350,7 @@ export async function createChapterAction(
       study_id: studyId,
       title: title.value,
       position: chapters.length,
-      pgn: pgn.value,
+      pgn: pgnToSave,
       orientation,
       start_fen: parsed?.ok ? (parsed.tree.headers.FEN ?? null) : null,
     })
