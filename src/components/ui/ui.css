@@ -1465,6 +1465,54 @@ textarea.ui-field__control {
   overflow: visible;
 }
 
+@media (min-width: 901px) {
+  .coach-app-shell.coach-app-shell:has(.coach-games-page):not(:has(.game-detail-page)) {
+    display: grid;
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: var(--spacing-app-nav-slot) minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .coach-games-page {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .coach-games-page .ui-page-header {
+    flex: 0 0 auto;
+    margin-bottom: 16px;
+  }
+
+  .coach-games-table-card {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  .coach-games-filter {
+    flex: 0 0 auto;
+    padding-block: 14px;
+  }
+
+  .coach-games-table-scroll {
+    min-height: 0;
+    max-height: none;
+    flex: 1 1 auto;
+  }
+
+  .coach-games-empty-card {
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+
+  .coach-games-pagination {
+    flex: 0 0 auto;
+    margin-top: 12px;
+  }
+}
 .coach-dashboard-page .ui-page-header {
   margin-bottom: 28px;
 }
